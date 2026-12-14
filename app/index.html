@@ -1917,7 +1917,7 @@ function confirmButton(id,label,question,action,cls,frage){
 const HILFE_KEY="karpfen-hilfe-offen", HILFE_MAX=3;
 const hilfeZahl=()=>{try{return parseInt(localStorage.getItem(HILFE_KEY),10)||0}catch(e){return 0}};
 let hilfeAufStart=hilfeZahl()<HILFE_MAX;
-const geheZu=tab=>{state.teilnahme=null;state.tab=tab;state.confirm=null;state.sonder=null;state.mEdit=null;if(tab==="start") hilfeAufStart=hilfeZahl()<HILFE_MAX;render();window.scrollTo(0,0)};
+const geheZu=tab=>{state.teilnahme=null;state.tab=tab;state.confirm=null;state.sonder=null;state.mEdit=null;state.brEdit=null;if(tab==="start") hilfeAufStart=hilfeZahl()<HILFE_MAX;render();window.scrollTo(0,0)};
 const zurStartseite=()=>{state.termForm=null;state.zurueck=null;geheZu("start")};
 
 /* ---------- Abend ---------- */
@@ -3430,7 +3430,7 @@ function anzeigeKarte(){
 /* Online-Fassung: von diesem Gerät abmelden (zum Beispiel bei einem geteilten Handy) */
 function abmeldenKarte(){
  return card("Anmeldung",h("div",{class:"pad form",id:"online-karte"},
-  h("div",{class:"small"},chef()?"Du bist als Kassier angemeldet.":"Du bist mit deinem Code angemeldet."),
+  h("div",{class:"small"},chef()?"Du bist als Kassier und Administrator angemeldet.":"Du bist mit deinem Code angemeldet."),
   btn("online-abmelden","Auf diesem Gerät abmelden",ev=>{
    const b=ev&&ev.currentTarget; if(!b) return;
    if(b.dataset.sicher==="1"){if(window.STK_ONLINE_API) window.STK_ONLINE_API.abmelden(); return}
@@ -3561,7 +3561,7 @@ function viewEinstellungen(){
   h("div",{},"Derzeit: "+memberName(conf.kassier)),
   btn("uebergabe","Kassier übergeben",()=>geheZu("uebergabe")))));
  out.push(card("Rechte der Funktionäre",h("div",{class:"pad form",id:"funk-rechte"},
-  h("div",{},"Nur du kannst etwas eintragen oder ändern. Funktionäre sehen zusätzlich das volle Geburtsdatum und das Jubiläum der Mitglieder."),
+  h("div",{},"Nur du als Administrator der App kannst etwas eintragen oder ändern. Funktionäre sehen zusätzlich das volle Geburtsdatum und das Jubiläum der Mitglieder."),
   h("div",{},"Wollen sie etwas melden (Anwesenheit, Termin, Mitteilung), schicken sie dir eine WhatsApp über „Meldung an den Kassier“. Du fügst sie auf der Startseite unter „Meldung übernehmen“ ein. Obmann und Schriftführer können dir zusätzlich Mitglieder, Austritte, Funktionen und Planer melden."),
   btn("meld-probe","Meldung ausprobieren",()=>geheZu("meldung")),
   ONLINE?null:h("div",{class:"small"},"Lade niemanden als „Editor“ ein. Ein Editor könnte die App umbauen und alle Daten sehen. Immer nur „Viewer“."))));
@@ -3573,11 +3573,33 @@ const bereiche=()=>{const l=(docs("bereiche").liste||{}).namen; return Array.isA
 function bereicheKarte(){
  const liste=bereiche(), leute=aktive();
  return klapp("bereiche","Funktionen & Bereiche",
-  h("div",{class:"pad small"},"Wer macht was im Verein? Für eine neue Aufgabe einfach einen Bereich dazugeben."),
+  h("div",{class:"pad small"},canEdit()?"Wer macht was im Verein? Wechselt jemand, tippe bei der Aufgabe auf „Person ändern“. Für eine neue Aufgabe einfach einen Bereich dazugeben.":"Wer macht was im Verein? Für eine neue Aufgabe einfach einen Bereich dazugeben."),
   h("div",{},liste.map((n,i)=>{
-   const wer=leute.filter(m=>m.funktion===n).map(m=>m.name);
-   return h("div",{class:"row line"},h("span",{},h("span",{class:"name"},n),h("span",{class:"small",style:"display:block"},wer.join(", ")||"noch niemand")),
-    wer.length?null:confirmButton("br-"+i,"Entfernen","Wirklich?",()=>save("bereiche/liste",{namen:liste.filter(x=>x!==n)})));
+   const inhaber=leute.filter(m=>m.funktion===n), wer=inhaber.map(m=>m.name), offen=canEdit()&&state.brEdit===n;
+   const zeile=h("div",{class:"row line"},h("span",{},h("span",{class:"name"},n),h("span",{class:"small",style:"display:block"},wer.join(", ")||"noch niemand")),
+    h("span",{class:"chips",style:"margin:0"},
+     canEdit()?btn("brp-"+i,offen?"Fertig":"Person ändern",()=>{state.brEdit=offen?null:n;state.brWahl="";state.confirm=null;render()},offen?"primary":""):null,
+     wer.length?null:confirmButton("br-"+i,"Entfernen","Wirklich?",()=>save("bereiche/liste",{namen:liste.filter(x=>x!==n)}))));
+   if(!offen) return zeile;
+   const frei=leute.filter(m=>m.funktion!==n).sort((x,y)=>amtlich(x).localeCompare(amtlich(y),"de"));
+   const zuweisen=()=>{
+    const m=leute.find(x=>x.id===state.brWahl); if(!m) return toast("Bitte zuerst ein Mitglied wählen.");
+    const vorher=m.funktion||"";
+    if(!setzeMitglied(m.id,{funktion:n})) return;
+    state.brWahl=""; render();
+    toast(m.name+" ist jetzt "+n+"."+(vorher?" (Vorher: "+vorher+".)":""));
+   };
+   return h("div",{class:"wrap-bereich"},zeile,
+    h("div",{class:"pad form",style:"background:var(--soft)"},
+     inhaber.length?h("div",{class:"small"},"Zurzeit:"):null,
+     inhaber.map(m=>h("div",{class:"row line"},h("span",{class:"name"},m.name),
+      confirmButton("brx-"+i+"-"+m.id,"Entfernen","Wirklich?",()=>{if(setzeMitglied(m.id,{funktion:""})) toast(m.name+" ist nicht mehr "+n+".")}))),
+     h("label",{class:"field"},h("span",{},inhaber.length?"Neue Person für „"+n+"“":"Wer macht „"+n+"“?"),
+      h("select",{id:"br-wahl-"+i,onchange:e=>state.brWahl=e.target.value},
+       h("option",{value:""},"Mitglied wählen"),
+       frei.map(m=>h("option",{value:m.id,selected:state.brWahl===m.id},m.name+(m.funktion?" (jetzt: "+m.funktion+")":""))))),
+     btn("brz-"+i,"Zuweisen",zuweisen,"primary"),
+     h("div",{class:"small"},"Bei einem Wechsel: die bisherige Person entfernen und die neue wählen. Der Funktionärs-Code wechselt von selbst mit.")));
   })),
   h("div",{class:"pad form",style:"border-top:1px solid var(--line);padding-top:12px"},
    feld("br-neu",state.neuWert,"bereich",{placeholder:"Neuer Bereich, z. B. Fischwart",maxlength:40,"aria-label":"Neuer Bereich"}),
@@ -5334,13 +5356,13 @@ function hilfeKarte(ort){
    "Der Stammtisch steht schon unter „Termine“. Anderer Ort oder Absage: beim Termin auf „Ändern“.",
    "Neues Mitglied oder neue Nummer: „Mitglieder“.",
    "Nachricht an alle: „Mitteilungen“.",
-   "Das Geld macht der Kassier. Beträge kannst du nicht ändern."]
+   "Das Geld macht der Kassier. Er ist der Administrator der App. Beträge kannst du nicht ändern."]
   :[
    "„Was muss ich zahlen?“ zeigt dir deinen offenen Betrag.",
    "„Termine“ zeigt, wann und wo wir uns treffen.",
    "„Anwesenheit“ zeigt, wer da war.",
    "Bezahlt wird beim Kassier am Stammtisch.",
-   "Du kannst nichts kaputt machen: ändern kann nur der Kassier."];
+   "Du kannst nichts kaputt machen: ändern kann nur der Kassier. Er ist der Administrator der App."];
  const aufStart=ort!=="einstellungen";
  const wo=aufStart?h("p",{class:"small pad",id:"hilfe-wo",hidden:true},"Ab dem nächsten Mal findest du „So geht’s“ in den Einstellungen (Zahnrad oben rechts), ganz oben."):null;
  /* gezählt wird nur, wenn jemand die Hilfe auf der Startseite selbst aufklappt */
@@ -6325,7 +6347,7 @@ function viewMeldung(){
  const zeile=(label,el)=>h("label",{class:"field"},h("span",{},label),el);
  out.push(card("1. Anwesenheit",
   h("div",{class:"pad form"},
-   h("div",{class:"small"},"Du kannst nur lesen. Hier sammelst du, was der Kassier eintragen soll."),
+   h("div",{class:"small"},"Du kannst nur lesen. Hier sammelst du, was der Kassier (Administrator der App) eintragen soll."),
    zeile("Abend",h("input",{type:"date",id:"md-datum",value:d,max:heute,min:plusTage(heute,-14),onchange:e=>{f.datum=e.target.value; merkeEntwurf(); render()}})),
    h("b",{id:"md-zahl"},anders?anders+(anders===1?" Änderung":" Änderungen")+" für "+tagText(d):"Noch nichts angekreuzt"),
    rest.length?h("div",{class:"controls",style:"margin:0"},
