@@ -3414,7 +3414,7 @@ function viewEinstellungen(){
  const codes=zugangCodes();
  const fcodes=zugangFcodes();
  const fcodeText=(m,code)=>"Servus "+m.vor+", dein Funktionärs-Code für die Stammtisch-App: "+fcodeAnzeige(code)+"\n\nDamit siehst du in der App alle Geburtstage, den Eintritt und die Jubiläen. Eingeben auf der Startseite unter „Geburtstage & Jubiläen“. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.";
- const codeText=(m,code)=>"Servus "+m.vor+", dein Code für die Stammtisch-App: "+codeAnzeige(code)+(ONLINE?"\n\nApp öffnen:\n"+(window.STK_ONLINE_URL||"")+"\nDort den Code eingeben. Ein Konto brauchst du nicht. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.":"\n\nApp öffnen:\n"+APP_URL+
+ const codeText=(m,code)=>"Servus "+m.vor+", dein Code für die Stammtisch-App: "+codeAnzeige(code)+(ONLINE?"\n\nStartknopf holen (blaues Angler-Symbol):\n"+String(window.STK_ONLINE_URL||"").replace(/app\/?$/,"")+"\nDen Startknopf öffnen und dort den Code eingeben. Ein Konto brauchst du nicht. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.":"\n\nApp öffnen:\n"+APP_URL+
   "\nBitte im Browser bei Claude anmelden, mit der E-Mail deiner Einladung (Konto ist gratis). Dann in der App deinen Namen wählen und den Code eingeben. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.");
  if(!HANDY&&(!FREI||ONLINE)) out.push(klapp("zugang","Anmelde-Codes der Mitglieder",
   h("div",{class:"pad"},"Ohne eigenen Code kommt kein Mitglied in die App. Mit dem Code sieht jeder auch den eigenen offenen Betrag. Schick jedem seinen Code. Funktionäre bekommen zusätzlich einen Funktionärs-Code für Geburtstage und Jubiläen."),
