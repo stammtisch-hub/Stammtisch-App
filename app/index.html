@@ -351,7 +351,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
    });
   }).catch(function(e){
    fehlZahl++;
-   if(fehlZahl>=2&&!Object.keys(daten).length) statusText("Keine Verbindung zur Datenbank"+(e&&e.status?" (Fehler "+e.status+")":"")+". Bitte Internet prüfen und die Seite neu öffnen.");
+   if(fehlZahl>=2&&!Object.keys(daten).length) statusText("Keine Verbindung zur Datenbank"+(e&&e.status?" (Fehler "+e.status+")":"")+". Bitte Internet prüfen. Es wird von selbst nochmal versucht.");
   }).then(function(){laeuft=false; if(nochmal) setTimeout(poll,50)});
  }
  var planen=function(){clearTimeout(timer); timer=setTimeout(poll,30)};
