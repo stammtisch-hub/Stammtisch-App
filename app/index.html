@@ -6917,13 +6917,13 @@ async function dateiSpeichern(name,inhalt){
  }
 }
 function offlineKarte(){
- return klapp("offline","Datei für Mitglieder ohne Claude",h("div",{class:"pad form"},
-  h("div",{},"So geht's: Datei erzeugen, in WhatsApp an die Gruppe schicken. Jeder tippt sie an und sieht den Stand von heute. Kein Konto, kein Internet nötig. Vor dem nächsten Stammtisch einfach eine neue schicken."),
+ return klapp("offline",ONLINE?"Notlösung: Datei zum Weiterschicken":"Datei für Mitglieder ohne Claude",h("div",{class:"pad form"},
+  h("div",{},ONLINE?"Die App läuft im Internet. Alle Mitglieder öffnen sie mit ihrem Link oder Code, auch ohne Netz, wenn sie vorher einmal geöffnet war. Nur wenn jemand die App gar nicht öffnen kann (zum Beispiel ein sehr altes Handy), schickst du ihm hier eine Datei mit dem Stand von heute per WhatsApp. Sie ändert sich nicht von selbst. Vor dem nächsten Stammtisch eine neue schicken.":"So geht's: Datei erzeugen, in WhatsApp an die Gruppe schicken. Jeder tippt sie an und sieht den Stand von heute. Kein Konto, kein Internet nötig. Vor dem nächsten Stammtisch einfach eine neue schicken."),
   downloads?[btn("off-m","Datei für alle Mitglieder",()=>dateiSpeichern("Stammtisch Karpfen Mitglieder "+today()+".html",offlineSeite(false)),"primary"),
    btn("off-v","Datei für den Vorstand",()=>dateiSpeichern("Stammtisch Karpfen Vorstand "+today()+".html",offlineSeite(true))),
    btn("off-k","Termine für den Handy-Kalender",()=>dateiSpeichern("Stammtisch Karpfen Kalender.ics",kalenderDatei()))]
    :h("div",{class:"small"},"Speichern geht hier nicht. Bitte den Link im Browser öffnen."),
-  h("div",{class:"small"},"Beträge stehen in keiner Datei. Die für den Vorstand enthält zusätzlich Handynummern, Geburtstage und eine Liste zum Ankreuzen. Ändern geht nur in der App.")));
+  h("div",{class:"small"},ONLINE?"Beträge stehen in keiner Datei. Die für den Vorstand enthält zusätzlich Handynummern und Geburtstage, bitte nur an den Vorstand schicken. Ändern geht nur in der App.":"Beträge stehen in keiner Datei. Die für den Vorstand enthält zusätzlich Handynummern, Geburtstage und eine Liste zum Ankreuzen. Ändern geht nur in der App.")));
 }
 
 /* ---------- PDF (Look wie die App: Waldgrün, Papier, Messing, Oswald und Figtree) ---------- */
