@@ -45,6 +45,8 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  if(!S||typeof S!=="object") S=null;
  var speichereS=function(){try{S?localStorage.setItem(SK,JSON.stringify(S)):localStorage.removeItem(SK)}catch(e){}};
  var istKassier=function(){return !!S&&S.rolle==="kassier"};
+ /* Solange keine Anmeldung besteht (oder ein Link anmeldet), soll die App den Willkommensbildschirm noch nicht spielen */
+ window.STK_LOGIN_OFFEN=!S||(!!linkCode&&!istKassier()&&!(S&&S.rolle==="mitglied"&&S.code===linkCode));
  /* Das Mitglied steht für die App wie nach einer Anmeldung auf dem Gerät: der Name kommt aus dem Code */
  if(S&&S.rolle==="mitglied"&&!S.token) S=null;
  if(S&&S.rolle==="mitglied"&&S.id&&S.code){try{localStorage.setItem(MEIN,JSON.stringify({id:S.id,code:S.code}))}catch(e){}}
@@ -3379,7 +3381,8 @@ function anzeigeKarte(){
   h("label",{class:"field"},h("span",{},"Willkommensbildschirm zeigen"),
    h("select",{id:"auftakt-wahl","aria-label":"Willkommensbildschirm",onchange:e=>{try{localStorage.setItem(AUFTAKT_WIE,e.target.value)}catch(x){} render()}},
     AUFTAKT_WAHL.map(([k,t])=>h("option",{value:k,selected:auftaktWie()===k},t)))),
-  h("div",{class:"small"},"Gilt nur auf diesem Handy.")));
+  h("div",{class:"small"},"Gilt nur auf diesem Handy."),
+  h("div",{class:"small",id:"teich-status"},teichStatus())));
 }
 /* Einstellungen für Mitglieder und Funktionäre */
 /* Online-Fassung: von diesem Gerät abmelden (zum Beispiel bei einem geteilten Handy) */
@@ -4813,6 +4816,14 @@ window.addEventListener("scroll",()=>{if(!teich.laeuft&&teich.c) teichStart()},{
 let webglDa=null;
 const kannWebGL=()=>{if(webglDa===null){try{const g=document.createElement("canvas").getContext("webgl"); webglDa=!!g; const x=g&&g.getExtension("WEBGL_lose_context"); if(x) x.loseContext()}catch(e){webglDa=false}} return webglDa};
 /*TEICHCODE-ENDE*/
+/* Sagt in den Einstellungen, ob der Teich mit den Fischen läuft und wenn nicht, warum */
+function teichStatus(){
+ if(bildGezeigt) return "Teich: aus, weil ein eigenes Hintergrundbild eingestellt ist.";
+ if(ruhig()) return "Teich: aus, weil dein Handy „Animationen reduzieren“ eingeschaltet hat (Einstellungen des Handys, Bedienungshilfen).";
+ if(!kannWebGL()) return "Teich: aus, weil dieser Browser die Grafik (WebGL) nicht anbietet. Versuch Chrome oder Safari und schalte den Energiesparmodus aus.";
+ if(teich.c&&!teich.z) return "Teich: aus, weil die Grafik nicht gestartet werden konnte. Seite neu laden.";
+ return "Teich: an. Fische schwimmen auf der Startseite.";
+}
 function held(){
  const lebt=!bildGezeigt&&!ruhig()&&kannWebGL(); let getippt=null; try{getippt=localStorage.getItem("karpfen-getippt")}catch(e){}
  return h("div",{class:"held"+(lebt?" teich":""),"aria-hidden":"true",onclick:lebt?teichTipp:null},lebt&&!getippt?h("span",{class:"teich-hinweis"},"Tipp ins Wasser"):null);
@@ -4828,6 +4839,7 @@ function auftaktWie(){try{const w=localStorage.getItem(AUFTAKT_WIE); if(AUFTAKT_
 const tageSeit=(alt,neu)=>Math.round((Date.parse(neu+"T00:00:00Z")-Date.parse(alt+"T00:00:00Z"))/864e5);
 function auftakt(){
  if(ruhig()) return;
+ if(window.STK_LOGIN_OFFEN) return; /* Online: erst nach der Anmeldung, sonst läuft er unsichtbar hinter dem Anmeldefenster und gilt dann als gezeigt */
  const wie=auftaktWie(); if(wie==="nie") return;
  const tag=today();
  try{
@@ -5110,6 +5122,8 @@ function funkLaden(){
  entschluesseln(fmein.code,box,FITER).then(daten=>{if(funkErgebnis.k===k){funkErgebnis={k,daten,laeuft:false}; if(!daten) merkeF(null); render()}});
 }
 const funkDaten=()=>{if(chef()||HANDY||state.vorschau||!window.crypto||!crypto.subtle||!istAmt()) return null; funkLaden(); return funkErgebnis.daten};
+/* Meldungen an den Kassier: nur Funktionäre, und erst wenn sie ihren Funktionärs-Code eingegeben haben */
+const meldenDarf=()=>istAmt()&&!!funkDaten();
 const funkSichtbar=()=>!chef()&&!alsFunk()&&!!funkDaten();
 const istLeitung=()=>{const d=funkDaten(); return !!d&&d.rolle==="leitung"};
 const ehrenLeute=()=>darf?aktive():oeffMitglieder().filter(m=>m.aktiv!==false);
@@ -5333,7 +5347,10 @@ function viewStart(c){
  if(HANDY&&chef()){const n=agOffen().length; out.push(btn("start-abgleich",n?"Abgleichen · "+n+(n===1?" Änderung":" Änderungen")+" offen":"Abgleichen · alles übertragen",()=>{state.ag={};geheZu("abgleich")},n?"primary ag-start":"ag-start"))}
  else if(chef()&&!FREI) out.push(btn("start-abgleich","Mit Handy-App abgleichen",()=>{state.ag={};geheZu("abgleich")},"ag-start"));
  if(k) out.push(btn("start-uebernehmen","Meldung übernehmen",()=>{state.ueb={};geheZu("uebernehmen")},"ag-start"));
- else if(!HANDY&&!state.vorschau&&istAmt()) out.push(btn("start-melden","Meldung an den Kassier",()=>geheZu("meldung"),"primary ag-start"));
+ else if(!HANDY&&!state.vorschau&&istAmt()){
+  if(meldenDarf()) out.push(btn("start-melden","Meldung an den Kassier",()=>geheZu("meldung"),"primary ag-start"));
+  else out.push(h("p",{class:"small",id:"start-melden-hinweis"},"Du hast eine Funktion. Gib bei „Geburtstage“ deinen Funktionärs-Code ein. Dann kannst du Meldungen an den Kassier schicken."));
+ }
  if(k&&!HANDY&&today()>="2026-12-28"&&today()<="2027-01-31"&&testPlan().schritte.length) out.push(btn("start-echt","Echtbetrieb ab 1.1.2027: Testdaten löschen",()=>{state.klapp.echtbetrieb=true;state.zurueck="start";geheZu("einstellungen");zeigeEcht()},"ag-start"));
  if(OEFFENTLICH&&k&&!members().length) out.push(card("Erste Schritte",h("div",{class:"pad form",id:"erste-schritte"},
   h("div",{},"Diese App ist noch leer. So legst du los:"),
@@ -6471,7 +6488,7 @@ function render(){
  if(leerApp) tab="abgleich";
  document.querySelector("nav").hidden=leerApp;
  if(!k&&tab==="monat") tab="abend";
- if(!k&&(!SEITEN_MITGLIED.includes(tab)||tab==="mitglieder"&&!alsFunk()||tab==="geburtstage"&&!alsFunk()&&(HANDY||state.vorschau||!istAmt())||tab==="meldung"&&(HANDY||state.vorschau||!istAmt()))) tab="start";
+ if(!k&&(!SEITEN_MITGLIED.includes(tab)||tab==="mitglieder"&&!alsFunk()||tab==="geburtstage"&&!alsFunk()&&(HANDY||state.vorschau||!istAmt())||tab==="meldung"&&(HANDY||state.vorschau||!meldenDarf()))) tab="start";
  const gruppe=!k&&tab==="versorger"?"versorger":Object.keys(NAV).find(n=>NAV[n].includes(tab));
  for(const n of Object.keys(NAV)){const b=$("nav-"+n); if(n===gruppe) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current")}
  $("nav-kassa").hidden=!k;
@@ -6490,7 +6507,7 @@ function render(){
  const zuordnen=k&&ready()&&state.teilnahme;
  if(zuordnen){$("monatsleiste").hidden=true;$("teile").hidden=true}
  const inhalt=gesperrt?(ready()?[held(),viewAnmeldung()]:[held()]):zuordnen?viewTeilnahme():tab==="start"?viewStart(c):!ready()?[]:!k&&tab==="abend"?(alsFunk()?viewFunkAbend():viewMitgliedAnwesenheit()):!k&&tab==="versorger"?viewMitgliedVersorger():ANSICHT[tab](c);
- if(!k&&!HANDY&&!state.vorschau&&!gesperrt&&ready()&&["abend","termine","mitteilungen"].includes(tab)&&istAmt()) inhalt.unshift(btn("seite-melden","Meldung an den Kassier",()=>geheZu("meldung"),"primary ag-start"));
+ if(!k&&!HANDY&&!state.vorschau&&!gesperrt&&ready()&&["abend","termine","mitteilungen"].includes(tab)&&meldenDarf()) inhalt.unshift(btn("seite-melden","Meldung an den Kassier",()=>geheZu("meldung"),"primary ag-start"));
  /* Auf jeder Unterseite steht oben ein Knopf „Startseite“; bei Seiten mit „Zurück“ in derselben Zeile */
  if(tab!=="start"&&!gesperrt&&!leerApp&&!zuordnen&&ready()){
   const heim=btn("zur-start","Startseite",zurStartseite,"home",{"aria-label":"Zur Startseite"}), z0=inhalt[0];
