@@ -62,6 +62,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   var m=body&&body.message||"";
   if(status===401||status===403) return {code:"permission_denied",status:status,message:m};
   if(status===404) return {code:"not_found",status:status,message:m};
+  if(status===409) return {code:"aborted",status:status,message:m};   /* Dokument hat sich inzwischen geändert (Versionsprüfung) */
   if(status===429) return {code:"resource_exhausted",status:status,message:m};
   if(status>=400&&status<500) return {code:"invalid_argument",status:status,message:m};
   return {code:"unavailable",status:status,message:m};
@@ -150,6 +151,8 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   "#stk-login input.mail{font-size:17px}"+
   "#stk-login button{width:100%;font-size:18px;padding:13px;border-radius:10px;border:0;background:#e8b84a;color:#1b1b1b;font-weight:700;cursor:pointer}"+
   "#stk-login button.leise{background:transparent;color:#c9d6d2;font-weight:500;text-decoration:underline;margin-top:8px;font-size:15px}"+
+  "#stk-login .kopf{display:flex;align-items:center;gap:14px;margin:0 0 18px}#stk-login .kopf img{width:72px;height:72px;border-radius:16px;flex:none}#stk-login .kopf h1{margin:0}#stk-login .verein{color:#c9d6d2;font-size:17px}"+
+  "#stk-login #login-kassier{margin-top:28px;font-size:14px;color:#9fb3ae}"+
   "#stk-login .fehler{background:#5a1f1f;color:#ffe3e0;border-radius:8px;padding:10px;margin:0 0 12px;display:none}"+
   "#stk-login input:focus,#stk-login button:focus{outline:3px solid #fff}";
  }
@@ -165,7 +168,10 @@ window.STK_FREI=true; window.STK_ONLINE=true;
     var zeichne=function(){
      box.innerHTML="";
      var el=function(tag,att,text){var e=document.createElement(tag); for(var k in (att||{})) e.setAttribute(k,att[k]); if(text!=null) e.textContent=text; return e};
-     box.appendChild(el("h1",{},"Stammtisch"));
+     var kopf=el("div",{"class":"kopf"},null), bild=el("img",{src:"icon-192.png",alt:"",width:"72",height:"72"},null);
+     bild.addEventListener("error",function(){bild.remove()}); kopf.appendChild(bild);
+     var name=el("div",{},null); name.appendChild(el("h1",{},"Stammtisch")); name.appendChild(el("div",{"class":"verein"},"zum schwulen Karpfen")); kopf.appendChild(name);
+     box.appendChild(kopf);
      var fe=el("div",{"class":"fehler",id:"login-fehler",role:"alert"},"");
      var zeigeFehler=function(t){fe.textContent=t; fe.style.display=t?"block":"none"};
      if(!kassier){
@@ -175,7 +181,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
       var inp=el("input",{id:"login-code",type:"text",inputmode:"numeric",autocomplete:"one-time-code",maxlength:"14",placeholder:"1234 5678"});
       box.appendChild(inp);
       var ok=el("button",{id:"login-ok",type:"button"},"Anmelden"); box.appendChild(ok);
-      var wechsel=el("button",{id:"login-kassier",type:"button","class":"leise"},"Ich bin der Kassier"); box.appendChild(wechsel);
+      var wechsel=el("button",{id:"login-kassier",type:"button","class":"leise"},"Anmeldung für den Kassier (Admin)"); box.appendChild(wechsel);
       var los=function(){
        var code=inp.value.replace(/\D/g,"");
        if(code.length!==8) return zeigeFehler("Der Code hat 8 Ziffern.");
@@ -251,7 +257,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
     if(ios){box.appendChild(b)} else {box.appendChild(a); box.appendChild(b)}
     if(!android&&!ios) box.appendChild(el("p",{},"Die App ist für das Handy gedacht."));
     box.appendChild(el("p",{"style":"font-size:14px;margin:6px 0 10px"},"Hast du den Startknopf schon? Dann tippe ihn an. Deinen Code brauchst du erst danach."));
-    var k=el("button",{id:"start-kassier",type:"button","class":"leise"},"Ich bin der Kassier");
+    var k=el("button",{id:"start-kassier",type:"button","class":"leise"},"Anmeldung für den Kassier (Admin)");
     k.addEventListener("click",function(){zeigeAnmeldung("",true).then(fertig)});
     box.appendChild(k);
     document.body.appendChild(overlay);
@@ -329,6 +335,10 @@ window.STK_FREI=true; window.STK_ONLINE=true;
 
  /* ---------- Datenbank-Nachbildung ---------- */
  var daten={}, etags={}, subs={}, laeuft=false, nochmal=false, schreibNr=0, timer=null, fehlerMelden={};
+ /* Version jedes Dokuments laut Datenbank. Beim Speichern wird sie mitgeschickt: Hat inzwischen ein anderes Gerät etwas geändert,
+    lehnt die Datenbank das Überschreiben ab, statt Neueres zu verlieren. */
+ var vers={};
+ var stab=function(v){return Array.isArray(v)?"["+v.map(stab).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+":"+stab(v[k])}).join(",")+"}":JSON.stringify(v)};
  var snap=function(c){var m=daten[c]||{}; return {docs:Object.keys(m).sort().map(function(id){var d=m[id]; return {id:id,data:function(){return kopie(d)}}}),metadata:{fromCache:false}}};
  var melde=function(c){var s=subs[c]; if(s&&s.cb&&daten[c]) setTimeout(function(){try{s.cb(snap(c))}catch(e){console.error(e)}},0)};
  var codeUngueltig=function(){
@@ -346,7 +356,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  function standSpeichern(){
   if(!S) return;
   if(window.STK_AUS_CACHE||!Object.keys(daten).length||!standSchmutz) return;
-  try{localStorage.setItem(STAND,JSON.stringify({v:1,wer:standWer(),zeit:Date.now(),daten:daten})); standSchmutz=false; standVorhanden=true}catch(e){}
+  try{localStorage.setItem(STAND,JSON.stringify({v:1,wer:standWer(),zeit:Date.now(),daten:daten,vers:vers})); standSchmutz=false; standVorhanden=true}catch(e){}
  }
  function standLaden(){
   if(!S||!standVorhanden) return false;
@@ -355,7 +365,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
    if(!r||r.v!==1||r.wer!==standWer()||!r.daten||typeof r.zeit!=="number"||Date.now()-r.zeit>STAND_MAX||r.zeit>Date.now()+3600000){standLoeschen(); standVorhanden=false; return false}
    var cols=Object.keys(subs).filter(function(c){return r.daten[c]&&typeof r.daten[c]==="object"});
    if(!cols.length) return false;
-   cols.forEach(function(c){daten[c]=r.daten[c]});
+   cols.forEach(function(c){daten[c]=r.daten[c]; if(r.vers&&r.vers[c]&&typeof r.vers[c]==="object") vers[c]=r.vers[c]});
    window.STK_AUS_CACHE=r.zeit;
    cols.forEach(function(c){melde(c)});
    return true;
@@ -377,7 +387,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
     var x=sam[c]; if(!x) return;
     if(x.fehler){var s=subs[c]; if(s&&s.err&&!fehlerMelden[c]){fehlerMelden[c]=true; try{s.err({code:x.fehler==="verboten"?"permission_denied":"not_found"})}catch(e){}} return}
     etags[c]=x.etag;
-    if(x.docs){var m={}; x.docs.forEach(function(d){m[d.id]=d.data}); daten[c]=m; standSchmutz=true; melde(c)}
+    if(x.docs){var m={}, vv={}, ganz=true; x.docs.forEach(function(d){m[d.id]=d.data; if(typeof d.v==="number") vv[d.id]=d.v; else ganz=false}); daten[c]=m; if(ganz) vers[c]=vv; else delete vers[c]; standSchmutz=true; melde(c)}
     else if(x.gleich&&!daten[c]) {daten[c]={}; standSchmutz=true; melde(c)}
    });
    standSpeichern();
@@ -392,9 +402,37 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  document.addEventListener("visibilitychange",function(){if(!document.hidden) poll()});
  window.addEventListener("online",poll); window.addEventListener("focus",poll);
 
+ /* Eine Sammlung frisch von der Datenbank holen (nach einer abgelehnten Eingabe) */
+ function neuLesen(c){
+  return rpc("stk_lesen_alle",{p_colls:[c],p_token:istKassier()?null:S&&S.token,p_etags:{}}).then(function(r){
+   var x=r&&r.sammlungen&&r.sammlungen[c]; if(!x||!x.docs) return;
+   var m={}, vv={}, ganz=true; x.docs.forEach(function(d){m[d.id]=d.data; if(typeof d.v==="number") vv[d.id]=d.v; else ganz=false});
+   daten[c]=m; if(ganz) vers[c]=vv; else delete vers[c];
+   etags[c]=x.etag; standSchmutz=true; melde(c);
+  });
+ }
  function schreibe(c,id,op,d){
   schreibNr++;
-  return rpc("stk_schreiben",{p_coll:c,p_id:id,p_op:op,p_data:d===undefined?null:d});
+  var body={p_coll:c,p_id:id,p_op:op,p_data:d===undefined?null:d};
+  var alt=vers[c]&&vers[c][id];
+  if(op==="set"&&vers[c]) body.p_basis=typeof alt==="number"?alt:0;   /* 0 = "das Dokument gibt es noch nicht" */
+  return rpc("stk_schreiben",body).then(function(v){
+   var vc=vers[c];
+   if(vc){
+    if(op==="delete") delete vc[id];
+    else if(op==="set"){if(typeof v==="number"&&v>0) vc[id]=v}
+    else if(typeof v==="number"&&typeof alt==="number"&&v===alt+1) vc[id]=v;   /* sonst hat jemand dazwischen geschrieben: alte Version behalten, die nächste Eingabe wird dann geprüft */
+   }
+   return v;
+  },function(e){
+   if(!(e&&e.code==="aborted"&&op==="set")) throw e;
+   /* Inzwischen geändert: neu lesen. Stimmt der neue Stand schon mit der Eingabe überein (die Antwort war nur verloren gegangen), ist alles gut. */
+   return neuLesen(c).then(function(){
+    var jetzt=daten[c]&&daten[c][id], eigen=null; try{eigen=JSON.parse(JSON.stringify(d))}catch(x){}
+    if(jetzt&&eigen&&stab(jetzt)===stab(eigen)) return 0;
+    throw e;
+   },function(){throw e});
+  });
  }
  var misch=function(a,b){for(var k in b){var v=b[k]; if(v&&typeof v==="object"&&!Array.isArray(v)&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k])) misch(a[k],v); else a[k]=kopie(v)}};
  var db={
@@ -1583,15 +1621,19 @@ async function flush(path){
   }
  }catch(e){
   if(netzFehler(e)){haengt=true; busy[path]=false; render(); return}
-  delete pending[path]; streicheEingabe(path);
-  toast("Speichern hat nicht geklappt. Bitte Verbindung prüfen und die letzte Eingabe wiederholen.");
+  delete pending[path]; delete teilPatch[path]; streicheEingabe(path);
+  if(veraltet(e)) toast(KONFLIKT,9000);
+  else toast("Speichern hat nicht geklappt. Bitte Verbindung prüfen und die letzte Eingabe wiederholen.");
  }
  busy[path]=false;
  if(haengt&&!Object.keys(gemerkt()).length){haengt=false; toast("Alles übertragen.")}
  render();
 }
 let toastTimer;
-function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,5000)}
+function toast(msg,ms){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,ms||5000)}
+/* Ein anderes Gerät war schneller: Die Datenbank hat die Eingabe abgelehnt, damit nichts Neueres verloren geht */
+const veraltet=e=>!!e&&e.code==="aborted";
+const KONFLIKT="Ein anderes Gerät hat inzwischen etwas geändert. Die Ansicht ist jetzt aktuell. Bitte prüfen und die letzte Eingabe noch einmal machen.";
 
 /* ---------- Eigener Kontostand je Mitglied ----------
    Mitglieder dürfen nur verein/* lesen. Dort liegt je Mitglied ein verschlüsselter Auszug,
@@ -1940,13 +1982,16 @@ function sonderForm(abend,wer){
   },"primary"),
   btn("s-ab","Abbrechen",()=>{state.sonder=null;render()}));
 }
+const stammtischHeute=()=>termine().some(x=>x.datum===today()&&!x.faellt&&terminArtVon(x)==="stammtisch");
+function abendHeute(){const d=today();state.datum=d;save("abende/"+d,{datum:d,preise:copy(cfg().preise),eintraege:{}})}
 function viewAbend(c){
  const list=c.abende, out=[], aktuell=cfg().preise;
  if(!list.some(a=>a.datum===state.datum)){const f=list.filter(bisHeute); state.datum=f.length?f[f.length-1].datum:list.length?list[0].datum:null}
  if(list.length) out.push(h("div",{class:"chips"},list.map(a=>
   btn("d-"+a.datum,dlong(a.datum),()=>{state.datum=a.datum;state.confirm=null;state.sonder=null;render()},"chip",{"aria-pressed":String(a.datum===state.datum)}))));
  if(canEdit()&&state.ym===today().slice(0,7)&&!docs("abende")[today()]) out.push(h("div",{class:"aktionen"},
-  btn("heute-neu","Abend für heute anlegen",()=>{const d=today();state.datum=d;save("abende/"+d,{datum:d,preise:copy(cfg().preise),eintraege:{}})},"primary gross-knopf")));
+  stammtischHeute()?btn("heute-neu","Abend für heute anlegen",abendHeute,"primary gross-knopf")
+   :confirmButton("heute-neu","Abend für heute anlegen","Heute ist kein Stammtisch eingetragen. Trotzdem anlegen?",abendHeute)));
  const andererTag=()=>klapp("anderertag","Anderen Tag anlegen",h("div",{class:"pad controls",style:"margin:0"},
   h("input",{type:"date",id:"neu",value:state.neu,"aria-label":"Datum",onchange:e=>{state.neu=e.target.value}}),
   btn("anlegen","Abend anlegen",()=>{
@@ -2213,7 +2258,7 @@ function bierkontrolle(){
  const mi=ersterMittwoch(state.ym), vm=vormonat(state.ym), id=versorgerId(vm), text="Bierstrafe Versorger "+monthLabel(vm);
  const hinweis=t=>h("div",{class:"small"},t);
  if(mi>today()) return hinweis("Nächste Bierkontrolle: Mittwoch, "+dlong(mi)+".");
- if(!id) return hinweis("Bierkontrolle: Für "+monthLabel(vm)+" ist kein Versorger zugeordnet.");
+ if(!id) return hinweis("Bierkontrolle (geprüft wird der Versorger vom Vormonat): Für "+monthLabel(vm)+" ist kein Versorger eingetragen.");
  const abende=eveningsOfMonth(state.ym), tag=(abende.find(a=>a.datum>=mi&&bisHeute(a))||{datum:mi}).datum;
  if(abende.some(a=>(((a.eintraege||{})[id]||{}).sonder||[]).some(x=>x.text===text))) return hinweis("Die Bierstrafe über 50,00 € für "+memberName(id)+" ist eingetragen.");
  return h("div",{class:"form"},hinweis("Bierkontrolle am "+dlong(mi)+": weniger als 40 Flaschen?"),
@@ -3168,7 +3213,20 @@ function viewAbgleichHandy(){
 const viewAbgleich=()=>HANDY?viewAbgleichHandy():viewAbgleichClaude();
 
 /* ---------- Datensicherung ---------- */
-const SICHER_KEY="karpfen-gesichert";
+const SICHER_KEY="karpfen-gesichert", SICHER_ZEIT="karpfen-gesichert-zeit";
+/* Vor großen Schritten (Testdaten löschen, Sicherung zurückspielen) muss der Stand gerade erst gesichert worden sein */
+const geradeGesichert=()=>{let t=0; try{t=Number(localStorage.getItem(SICHER_ZEIT))||0}catch(e){} return Date.now()-t<30*60000};
+const sicherungPflicht=()=>!!downloads&&members().length>0&&!geradeGesichert();
+/* Erinnerung: länger als 7 Tage keine Datensicherung auf diesem Gerät */
+const tageSeitSicherung=()=>{let z=null; try{z=localStorage.getItem(SICHER_KEY)}catch(e){} if(!TAG.test(z||"")) return null; return Math.round((new Date(today())-new Date(z))/864e5)};
+function sicherungsErinnerung(){
+ if(!chef()||!canEdit()||!downloads||!members().length) return null;
+ const t=tageSeitSicherung(); if(t!==null&&t<=7) return null;
+ return h("div",{class:"note",id:"sicher-erinnerung",style:"margin:0 0 12px"},
+  h("b",{},t===null?"Auf diesem Gerät noch nie gesichert.":"Letzte Datensicherung vor "+t+" Tagen."),
+  h("div",{class:"small"},"Bitte einmal pro Woche eine Datensicherung speichern und gut aufheben. Dann geht nichts verloren."),
+  btn("erinnerung-sichern","Datensicherung jetzt speichern",sicherung,"primary"));
+}
 const SICHER_COLS=["abende","monate","einstellungen","mitglieder","bereiche","termine","mitteilungen","ausflug","design","spitznamen","ehrentage","dorffest"];
 const istObjekt=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const TAG=/^\d{4}-\d{2}-\d{2}$/, DOC_ID=/^[A-Za-z0-9_\-.~:@+]{1,200}$/;
@@ -3178,7 +3236,7 @@ async function sicherung(){
   const daten={app:"stammtisch-karpfen",version:1,stand:today()};
   for(const col of SICHER_COLS) daten[col]=docs(col);
   await downloads.save({filename:"Stammtisch Karpfen Sicherung "+today()+".json",data:JSON.stringify(daten,null,1)});
-  try{localStorage.setItem(SICHER_KEY,today())}catch(e){}
+  try{localStorage.setItem(SICHER_KEY,today()); localStorage.setItem(SICHER_ZEIT,String(Date.now()))}catch(e){}
   toast("Datensicherung gespeichert."); render();
  }catch(e){
   const code=e&&e.code;
@@ -3300,7 +3358,7 @@ async function loescheTestdaten(){
   if(stand) for(const key of ["kassastand","girostand"]) if(stand[1][key]===null) ende[key]=null;
   await schreib("einstellungen/verein",ende);
   state.geloescht=true; toast("Testdaten sind gelöscht.");
- }catch(e){toast("Das Löschen wurde unterbrochen. Bitte nochmal auf „Testdaten löschen“ tippen.")}
+ }catch(e){toast(veraltet(e)?"Ein anderes Gerät hat gerade etwas geändert. Die Ansicht ist jetzt aktuell. Bitte nochmal auf „Testdaten löschen“ tippen.":"Das Löschen wurde unterbrochen. Bitte nochmal auf „Testdaten löschen“ tippen.",veraltet(e)?9000:0)}
  spielt=false; state.loescht=false; kontoCache=null; render(); syncOeffentlich(); zeigeEcht();
 }
 function zeigeEcht(){const z=$("kl-echtbetrieb"); if(z) z.scrollIntoView({block:"center"})}
@@ -3318,7 +3376,8 @@ function echtKarte(){
     h("b",{},"1. Zur Vorsicht sichern"),
     downloads?btn("echt-sichern","Datensicherung speichern",sicherung):h("div",{class:"small"},"Speichern geht hier nicht. Bitte den Link im Browser öffnen."),
     h("b",{},"2. Löschen"),
-    confirmButton("echt-ok","Testdaten löschen","Alles Aufgezählte wirklich löschen?",loescheTestdaten,"primary")]
+    sicherungPflicht()?h("div",{class:"small",id:"echt-pflicht"},"Zuerst bei 1. die Datensicherung speichern. Danach erscheint hier der Knopf zum Löschen.")
+    :confirmButton("echt-ok","Testdaten löschen","Alles Aufgezählte wirklich löschen?",loescheTestdaten,"primary")]
   :h("div",{id:"echt-leer"},"Es gibt nichts zu löschen."),
   state.geloescht||!cfg().kassastand?[h("div",{class:"small"},"Danach: Zähl die Handkassa und schau auf den Kontoauszug. Beides im Kassabuch mit Stichtag "+dlong(ECHT_AB)+" eintragen."),
     btn("echt-kassabuch","Zum Kassabuch",()=>geheZu("kassabuch"))]:null));
@@ -3343,7 +3402,7 @@ async function zurueckspielen(){
   }
   state.sicherung=null;
   toast(n?"Datensicherung vom "+dlong(x.datum)+" ist zurückgespielt.":"Alles war schon auf diesem Stand.");
- }catch(e){x.laeuft=false; toast("Das Zurückspielen wurde unterbrochen. Bitte nochmal auf „Jetzt zurückspielen“ tippen.")}
+ }catch(e){x.laeuft=false; toast(veraltet(e)?"Ein anderes Gerät hat gerade etwas geändert. Die Ansicht ist jetzt aktuell. Bitte nochmal auf „Jetzt zurückspielen“ tippen.":"Das Zurückspielen wurde unterbrochen. Bitte nochmal auf „Jetzt zurückspielen“ tippen.",veraltet(e)?9000:0)}
  spielt=false; render(); syncOeffentlich();
 }
 function sicherungInhalt(){
@@ -3359,6 +3418,8 @@ function sicherungInhalt(){
      h("div",{},[anzahl(x.mitglieder,"Mitglied","Mitglieder"),anzahl(x.zahl.abende,"Abend","Abende"),anzahl(x.zahl.monate,"Monat Kassa","Monate Kassa"),anzahl(x.zahl.termine,"Termin","Termine"),anzahl(x.zahl.mitteilungen,"Mitteilung","Mitteilungen")].filter(Boolean).join(", ")),
      h("div",{class:"small"},"Was in der Datei steht, gilt danach wieder so wie damals; spätere Änderungen daran gehen verloren. Neu dazugekommene Abende und Termine bleiben erhalten.")),
     x.laeuft?h("div",{role:"status"},"Wird zurückgespielt … "+x.fertig+" von "+x.liste.length)
+     :sicherungPflicht()?[h("div",{class:"small",id:"wh-pflicht"},"Zuerst den jetzigen Stand sichern. So kannst du zurück, falls die alte Datei doch die falsche war."),
+       btn("wh-sichern","1. Jetzigen Stand sichern",sicherung,"primary"),btn("wh-ab","Abbrechen",()=>{state.sicherung=null;render()})]
      :[confirmButton("wh-ok","Jetzt zurückspielen","Wirklich zurückspielen?",zurueckspielen,"primary"),btn("wh-ab","Abbrechen",()=>{state.sicherung=null;render()})]]
    :HANDY?null:btn("wh-wahl","Sicherung zurückspielen",()=>$("sicherung-datei").click()));
 }
@@ -3794,7 +3855,8 @@ function viewFunkAbend(){
  if(listen.length>1) out.push(h("div",{class:"chips"},listen.map(a=>
   btn("d-"+a.datum,dlong(a.datum),()=>{state.datum=a.datum;state.confirm=null;render()},"chip",{"aria-pressed":String(a.datum===state.datum)}))));
  if(state.ym===heute.slice(0,7)&&!docs("anwesenheit")[heute]) out.push(h("div",{class:"aktionen"},
-  btn("f-neu","Abend für heute anlegen",()=>{state.datum=heute; kreuze(heute,{})},"primary")));
+  stammtischHeute()?btn("f-neu","Abend für heute anlegen",()=>{state.datum=heute; kreuze(heute,{})},"primary")
+   :confirmButton("f-neu","Abend für heute anlegen","Heute ist kein Stammtisch eingetragen. Trotzdem anlegen?",()=>{state.datum=heute; kreuze(heute,{})})));
  const a=listen.find(x=>x.datum===state.datum);
  if(!a) out.push(h("p",{class:"note"},"In diesem Monat gibt es noch keinen Abend."));
  else {
@@ -5291,7 +5353,7 @@ function meinKonto(){
     :h("div",{class:"konto-betrag good",id:"mk-betrag"},"Alles bezahlt ✓")),
   d.posten.map(p=>h("div",{class:"row line"},h("div",{},h("div",{},dlong(p[0])),h("div",{class:"small"},p[1])),h("span",{class:"amt"},eur(p[2])))),
   d.mehr?h("div",{class:"row small"},"und "+d.mehr+" ältere Posten"):null,
-  h("div",{class:"pad form"},h("div",{class:"small"},"Stand "+dlong(d.stand)),abmelden("Abmelden"))));
+  h("div",{class:"pad form"},h("div",{class:"small"},"Stand "+dlong(d.stand)),ONLINE?null:confirmButton("mk-ab","Abmelden","Wirklich abmelden? Danach brauchst du wieder deinen Code.",()=>{merke(null);meinErgebnis={k:"",daten:null};render()}))));
 }
 /* „Was muss ich zahlen?“ ist eine Kachel auf der Startseite und öffnet diese Seite */
 /* Geburtstage & Jubiläen: beim Kassier eine Kachel auf der Startseite */
@@ -5414,10 +5476,11 @@ function viewStart(c){
  /* Steht ein Geburtstag oder Jubiläum unmittelbar bevor, rückt er für Kassier und Funktionäre ganz nach oben */
  if(HANDY&&chef()){const n=agOffen().length; out.push(btn("start-abgleich",n?"Abgleichen · "+n+(n===1?" Änderung":" Änderungen")+" offen":"Abgleichen · alles übertragen",()=>{state.ag={};geheZu("abgleich")},n?"primary ag-start":"ag-start"))}
  else if(chef()&&!FREI) out.push(btn("start-abgleich","Mit Handy-App abgleichen",()=>{state.ag={};geheZu("abgleich")},"ag-start"));
+ if(k) out.push(sicherungsErinnerung());
  if(k) out.push(btn("start-uebernehmen","Meldung übernehmen",()=>{state.ueb={};geheZu("uebernehmen")},"ag-start"));
  else if(!HANDY&&!state.vorschau&&istAmt()){
   if(meldenDarf()) out.push(btn("start-melden","Meldung an den Kassier",()=>geheZu("meldung"),"primary ag-start"));
-  else out.push(h("p",{class:"small",id:"start-melden-hinweis"},"Du hast eine Funktion. Gib bei „Geburtstage“ deinen Funktionärs-Code ein. Dann kannst du Meldungen an den Kassier schicken."));
+  else out.push(h("div",{class:"note",id:"start-melden-hinweis",style:"margin:0 0 12px"},h("b",{},"Du hast eine Funktion im Verein."),h("div",{},"Tippe auf „Geburtstage“ und gib dort deinen Funktionärs-Code ein. Dann kannst du Meldungen an den Kassier schicken.")));
  }
  if(k&&!HANDY&&today()>="2026-12-28"&&today()<="2027-01-31"&&testPlan().schritte.length) out.push(btn("start-echt","Echtbetrieb ab 1.1.2027: Testdaten löschen",()=>{state.klapp.echtbetrieb=true;state.zurueck="start";geheZu("einstellungen");zeigeEcht()},"ag-start"));
  if(OEFFENTLICH&&k&&!members().length) out.push(card("Erste Schritte",h("div",{class:"pad form",id:"erste-schritte"},
@@ -6939,7 +7002,7 @@ async function dateiSpeichern(name,inhalt){
  }
 }
 function offlineKarte(){
- return klapp("offline",ONLINE?"Notlösung: Datei zum Weiterschicken":"Datei für Mitglieder ohne Claude",h("div",{class:"pad form"},
+ return klapp("offline","Notlösung: Datei zum Weiterschicken",h("div",{class:"pad form"},
   h("div",{},ONLINE?"Die App läuft im Internet. Alle Mitglieder öffnen sie mit ihrem Link oder Code, auch ohne Netz, wenn sie vorher einmal geöffnet war. Nur wenn jemand die App gar nicht öffnen kann (zum Beispiel ein sehr altes Handy), schickst du ihm hier eine Datei mit dem Stand von heute per WhatsApp. Sie ändert sich nicht von selbst. Vor dem nächsten Stammtisch eine neue schicken.":"So geht's: Datei erzeugen, in WhatsApp an die Gruppe schicken. Jeder tippt sie an und sieht den Stand von heute. Kein Konto, kein Internet nötig. Vor dem nächsten Stammtisch einfach eine neue schicken."),
   downloads?[btn("off-m","Datei für alle Mitglieder",()=>dateiSpeichern("Stammtisch Karpfen Mitglieder "+today()+".html",offlineSeite(false)),"primary"),
    btn("off-v","Datei für den Vorstand",()=>dateiSpeichern("Stammtisch Karpfen Vorstand "+today()+".html",offlineSeite(true))),
