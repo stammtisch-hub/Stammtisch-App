@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stammtisch-App: Download</title>
+<meta name="description" content="App für Stammtisch und Verein: Anwesenheit, Kassa, Termine. Online mit persönlichem Code, oder als Datei ohne Internet.">
+<style>
+:root{--bg:#e9e4d8;--card:#fbf8f1;--ink:#17211c;--muted:#55605a;--line:#ddd5c2;--brand:#1f4a36;--tief:#12261c;--messing:#b9975b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--tief);color:#f4efe2;padding:34px 20px 30px;border-bottom:3px solid var(--messing)}
+header div{max-width:680px;margin:0 auto}
+h1{margin:0 0 8px;font:700 2.1rem/1.1 Georgia,"Times New Roman",serif;letter-spacing:.01em}
+header p{margin:0;color:#d9d2bd;max-width:34em}
+main{max-width:680px;margin:0 auto;padding:18px 16px 40px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;margin:0 0 14px}
+h2{margin:0 0 6px;font:700 1.3rem/1.2 Georgia,"Times New Roman",serif}
+.klein{color:var(--muted);font-size:.9rem}
+a.knopf{display:inline-block;background:var(--brand);color:#fff;text-decoration:none;font-weight:700;border-radius:10px;padding:12px 18px;margin:8px 0 4px}
+a.knopf:focus-visible{outline:3px solid var(--messing);outline-offset:2px}
+ol{margin:8px 0 0;padding-left:22px} li{margin:0 0 6px}
+code{font:.8rem ui-monospace,Consolas,monospace;word-break:break-all;background:#eee7d6;border-radius:6px;padding:1px 5px}
+.hinweis{border-left:4px solid var(--messing);background:#fbf3dc;border-radius:8px;padding:10px 12px;margin:12px 0 0}
+</style></head><body>
+<header><div><h1>Stammtisch-App</h1><p>Anwesenheit, Kassa, Termine und Versorger für den Stammtisch. Online mit deinem persönlichen Code, oder als Datei ohne Internet.</p></div></header>
+<main>
+<section><h2>Online-App (für alle Mitglieder)</h2>
+<a class="knopf" href="app/">App öffnen</a>
+<ol><li>Den Link öffnen und den <b>8-stelligen Code</b> eingeben, den du vom Kassier bekommen hast. Das ist nur einmal nötig.</li>
+<li>Kein Konto nötig. Tipp: Im Browser-Menü <b>„Zum Startbildschirm hinzufügen“</b> wählen, dann öffnet die App mit einem Tipp.</li></ol>
+<p class="klein">Ohne Code kommt niemand hinein. Der Code gehört nur dir: bitte nicht weitergeben.</p></section>
+<section><h2>Android-Handy ohne Internet (für den Kassier)</h2>
+<a class="knopf" href="downloads/Stammtisch-App-Android.apk" download>App herunterladen (1.7 MB)</a>
+<ol><li>Die heruntergeladene Datei antippen.</li>
+<li>Android fragt, ob du Apps aus dieser Quelle zulassen willst. Tippe auf <b>Zulassen</b> und dann auf <b>Installieren</b>.</li>
+<li>Die App <b>„Stammtisch App“</b> öffnen. Sie startet leer.</li>
+<li>Mitglieder eintragen oder eine vorhandene Datensicherung einspielen: Zahnrad oben rechts, <b>Datensicherung</b>, <b>Sicherung zurückspielen</b>.</li></ol>
+<p class="klein">Android warnt bei Apps, die nicht aus dem Play Store kommen. Das ist normal. Prüfsumme (SHA-256): <code>d7f87f0faa8d1200c625486a1609f4527af1cc43da69c5ae4ecade48c5a13987</code></p></section>
+<section><h2>PC ohne Internet (für den Kassier)</h2>
+<a class="knopf" href="downloads/Stammtisch-App-PC.html" download>Datei herunterladen (2.6 MB)</a>
+<ol><li>Die Datei in einen eigenen Ordner legen, zum Beispiel „Dokumente / Stammtisch“.</li>
+<li>Doppelklick. Sie öffnet sich im Browser (Chrome, Edge oder Firefox). Immer denselben Browser benutzen, denn dort liegen die Daten.</li>
+<li>Ein Lesezeichen setzen (Strg + D).</li></ol>
+<p class="klein">Prüfsumme (SHA-256): <code>831193b09305894e73b8dc08f96bdfe29c3d2b4cc31046a9993d11168527f981</code></p></section>
+<section><h2>Ohne Internet</h2>
+<p style="margin:0">Der Kassier kann dir vor dem Stammtisch auch eine Datei in WhatsApp schicken. Tippe sie an und öffne sie mit deinem Browser. Kein Konto, kein Internet nötig.</p></section>
+<section><h2>Datenschutz</h2>
+<p style="margin:0">Diese Seite und die Apps enthalten keine Mitgliederdaten. Kein Tracking, keine Werbung. Die Online-App speichert die Daten des Vereins in einer Datenbank bei Supabase (Rechenzentrum in Irland, EU). Lesen geht nur mit dem persönlichen Code, ändern kann nur der Kassier. Die Apps ohne Internet speichern alles nur auf dem Gerät des Kassiers. Eine Datensicherung enthält Mitgliederdaten: Bitte nicht weitergeben und nicht öffentlich ablegen.</p>
+<p class="klein" style="margin:10px 0 0">Version 2.0</p></section>
+</main></body></html>
