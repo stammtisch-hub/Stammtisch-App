@@ -24,7 +24,8 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  /* Zugang nur über den Startknopf: Er öffnet die Seite mit der Marke ?via=knopf. Die Marke bleibt in der Adresse und wird zusätzlich
     für diesen Tab gemerkt. Die Startseite-Verknüpfung (Android und iPhone) startet im App-Modus und gilt ebenfalls.
     Der Kassier darf sich überall anmelden (PC, Browser). Das ist eine Hürde gegen versehentliche Wege, kein Ersatz für den persönlichen Code. */
- var startOk=false;
+ var STARTPFLICHT=false; /* Startknopf ist freiwillig: der Link im Browser und der Startknopf funktionieren beide */
+ var startOk=!STARTPFLICHT;
  try{
   if(/[?&]via=knopf(&|$)/.test(location.search||"")){startOk=true; try{sessionStorage.setItem("stammtisch-startknopf","1")}catch(e){}}
   else if(sessionStorage.getItem("stammtisch-startknopf")==="1") startOk=true;
@@ -32,6 +33,13 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  try{
   if(navigator.standalone===true||(window.matchMedia&&(matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||matchMedia("(display-mode: minimal-ui)").matches))) startOk=true;
  }catch(e){}
+ /* Persönlicher Link: ...app/#c=12345678 . Der Teil nach # geht nie an einen Server. Er wird sofort aus der Adresse entfernt. */
+ var linkCode=null;
+ try{
+  var lm=/^#c=(\d{8})$/.exec(location.hash||"");
+  if(lm){linkCode=lm[1]; if(window.history&&history.replaceState) history.replaceState(null,"",location.pathname+location.search)}
+ }catch(e){}
+ var linkLaeuft=false;
  var kopie=function(v){return JSON.parse(JSON.stringify(v))};
  var S=null; try{S=JSON.parse(localStorage.getItem(SK))}catch(e){}
  if(!S||typeof S!=="object") S=null;
@@ -257,7 +265,37 @@ window.STK_FREI=true; window.STK_ONLINE=true;
 
  /* ---------- Prüfung beim Start ---------- */
  var angemeldet;
+ function warteEwig(){return new Promise(function(){})}
+ function zeigeLaedt(text){
+  var bau=function(){
+   if(overlay) overlay.remove();
+   var st=document.createElement("style"); st.textContent=css();
+   overlay=document.createElement("div"); overlay.id="stk-login"; overlay.setAttribute("role","dialog"); overlay.setAttribute("aria-modal","true");
+   overlay.appendChild(st);
+   var box=document.createElement("div"); box.className="box"; overlay.appendChild(box);
+   var h=document.createElement("h1"); h.textContent="Stammtisch"; box.appendChild(h);
+   var p=document.createElement("p"); p.id="login-laedt"; p.textContent=text; box.appendChild(p);
+   document.body.appendChild(overlay);
+  };
+  if(document.body) bau(); else document.addEventListener("DOMContentLoaded",function(){if(!overlay&&document.body) bau()});
+ }
+ function linkAnmelden(code){
+  linkLaeuft=true; zeigeLaedt("Du wirst angemeldet …");
+  return holeJson("/rest/v1/rpc/stk_anmelden",{body:{p_code:code}}).then(function(j){
+   if(j&&j.id&&j.token){
+    S={rolle:"mitglied",id:j.id,code:code,token:j.token}; speichereS(); try{localStorage.setItem(MEIN,JSON.stringify({id:j.id,code:code}))}catch(e){}
+    linkLaeuft=false; neuLaden(); return warteEwig();
+   }
+   linkLaeuft=false;
+   return zeigeAnmeldung("Dieser Link passt nicht mehr. Bitte gib deinen Code ein oder frag den Kassier.").then(neuLaden).then(warteEwig);
+  },function(e){
+   linkLaeuft=false;
+   return zeigeAnmeldung(e&&e.code==="resource_exhausted"?"Zu viele falsche Versuche. Bitte in ein paar Minuten nochmal probieren.":"Keine Verbindung zur Datenbank. Bitte Internet prüfen und den Link nochmal antippen, oder den Code eingeben.").then(neuLaden).then(warteEwig);
+  });
+ }
  function pruefen(){
+  /* Persönlicher Link: ein Kassier-Gerät bleibt unberührt, dasselbe Mitglied bleibt einfach drin, alle anderen werden mit dem Code aus dem Link angemeldet */
+  if(linkCode&&!istKassier()&&!(S&&S.rolle==="mitglied"&&S.code===linkCode)) return linkAnmelden(linkCode);
   if(!startOk&&!istKassier()) return zeigeStartSperre().then(neuLaden).then(function(){return new Promise(function(){})});
   if(!S) return zeigeAnmeldung("").then(neuLaden).then(function(){return new Promise(function(){})});
   if(S.rolle==="mitglied"){
@@ -273,7 +311,14 @@ window.STK_FREI=true; window.STK_ONLINE=true;
    return zeigeAnmeldung("Bitte melde dich neu an.",!startOk).then(neuLaden).then(function(){return new Promise(function(){})});
   });
  }
- angemeldet=Promise.race([pruefen(),new Promise(function(ok){setTimeout(function(){if(!overlay&&!relogin) ok(true)},S?8000:2147483000)})]);
+ angemeldet=Promise.race([pruefen(),new Promise(function(ok){setTimeout(function(){if(!overlay&&!relogin&&!linkLaeuft) ok(true)},S?8000:2147483000)})]);
+ /* Wird der Link angetippt, während die App schon offen ist (nur der Teil nach # ändert sich), gilt er auch: dann ohne Neuladen der Seite erkennen */
+ window.addEventListener("hashchange",function(){
+  var m=/^#c=(\d{8})$/.exec(location.hash||""); if(!m) return;
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  if(istKassier()||linkLaeuft||(S&&S.rolle==="mitglied"&&S.code===m[1])) return;
+  linkAnmelden(m[1]);
+ });
 
  /* ---------- Datenbank-Nachbildung ---------- */
  var daten={}, etags={}, subs={}, laeuft=false, nochmal=false, schreibNr=0, timer=null, fehlerMelden={};
@@ -3414,8 +3459,10 @@ function viewEinstellungen(){
  const codes=zugangCodes();
  const fcodes=zugangFcodes();
  const fcodeText=(m,code)=>"Servus "+m.vor+", dein Funktionärs-Code für die Stammtisch-App: "+fcodeAnzeige(code)+"\n\nDamit siehst du in der App alle Geburtstage, den Eintritt und die Jubiläen. Eingeben auf der Startseite unter „Geburtstage & Jubiläen“. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.";
- const codeText=(m,code)=>"Servus "+m.vor+", dein Code für die Stammtisch-App: "+codeAnzeige(code)+(ONLINE?"\n\nStartknopf holen (blaues Angler-Symbol):\n"+String(window.STK_ONLINE_URL||"").replace(/app\/?$/,"")+"\nDen Startknopf öffnen und dort den Code eingeben. Ein Konto brauchst du nicht. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.":"\n\nApp öffnen:\n"+APP_URL+
-  "\nBitte im Browser bei Claude anmelden, mit der E-Mail deiner Einladung (Konto ist gratis). Dann in der App deinen Namen wählen und den Code eingeben. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.");
+ const codeText=(m,code)=>ONLINE
+  ?"Servus "+m.vor+", hier ist dein persönlicher Link zur Stammtisch-App:\n"+String(window.STK_ONLINE_URL||"")+"#c="+String(code||"").replace(/\D/g,"")+"\n\nEinfach antippen, fertig. Dein Handy merkt sich dich. Ein Konto brauchst du nicht.\n\nKlappt der Link nicht? Öffne "+String(window.STK_ONLINE_URL||"")+" und gib deinen Code ein: "+codeAnzeige(code)+"\n\nBitte nicht weitergeben."
+  :"Servus "+m.vor+", dein Code für die Stammtisch-App: "+codeAnzeige(code)+"\n\nApp öffnen:\n"+APP_URL+
+  "\nBitte im Browser bei Claude anmelden, mit der E-Mail deiner Einladung (Konto ist gratis). Dann in der App deinen Namen wählen und den Code eingeben. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.";
  if(!HANDY&&(!FREI||ONLINE)) out.push(klapp("zugang","Anmelde-Codes der Mitglieder",
   h("div",{class:"pad"},"Ohne eigenen Code kommt kein Mitglied in die App. Mit dem Code sieht jeder auch den eigenen offenen Betrag. Schick jedem seinen Code. Funktionäre bekommen zusätzlich einen Funktionärs-Code für Geburtstage und Jubiläen."),
   h("div",{},aktive().map(m=>h("div",{class:"row code-zeile"},
