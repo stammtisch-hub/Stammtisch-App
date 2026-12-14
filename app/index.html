@@ -43,7 +43,8 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  var kopie=function(v){return JSON.parse(JSON.stringify(v))};
  var S=null; try{S=JSON.parse(localStorage.getItem(SK))}catch(e){}
  if(!S||typeof S!=="object") S=null;
- var speichereS=function(){try{S?localStorage.setItem(SK,JSON.stringify(S)):localStorage.removeItem(SK)}catch(e){}};
+ var STAND="stammtisch-online-stand";
+ var speichereS=function(){try{if(S) localStorage.setItem(SK,JSON.stringify(S)); else {localStorage.removeItem(SK); localStorage.removeItem(STAND)}}catch(e){}};
  var istKassier=function(){return !!S&&S.rolle==="kassier"};
  /* Solange keine Anmeldung besteht (oder ein Link anmeldet), soll die App den Willkommensbildschirm noch nicht spielen */
  window.STK_LOGIN_OFFEN=!S||(!!linkCode&&!istKassier()&&!(S&&S.rolle==="mitglied"&&S.code===linkCode));
@@ -67,7 +68,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  var holeJson=function(pfad,opt,nr){
   if(nr==null) nr=keyNr;
   var ac=typeof AbortController!=="undefined"?new AbortController():null, tm=null;
-  var ms=pfad.indexOf("stk_schreiben")>=0?25000:15000;
+  var ms=opt.ms||(pfad.indexOf("stk_schreiben")>=0?25000:15000);
   var rennen=new Promise(function(ok,nein){tm=setTimeout(function(){try{if(ac) ac.abort()}catch(e){} nein({code:"unavailable",message:"Zeitüberschreitung"})},ms)});
   var echt=holeJson1(pfad,opt,nr,ac);
   var fertig=function(){clearTimeout(tm)};
@@ -126,8 +127,8 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   if(S.bis&&Date.now()<S.bis) return Promise.resolve(S.token);
   return tokenErneuern();
  };
- function rpc(name,body,nurMitglied){
-  var los=function(token){return holeJson("/rest/v1/rpc/"+name,{token:token,body:body})};
+ function rpc(name,body,nurMitglied,ms){
+  var los=function(token){return holeJson("/rest/v1/rpc/"+name,{token:token,body:body,ms:ms})};
   if(nurMitglied||!istKassier()) return los(null);
   return tokenJetzt().then(los).catch(function(e){
    if(e&&e.status===401) return tokenErneuern().then(los);
@@ -331,6 +332,32 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   relogin=true; S=null; speichereS(); try{localStorage.removeItem(MEIN)}catch(e){}
   zeigeAnmeldung("Dein Code gilt nicht mehr. Bitte gib den neuen Code ein.").then(neuLaden);
  };
+ /* Letzter Stand auf dem Gerät: nur für den Kassier und für Funktionäre (die App meldet das mit STK_CACHE_OK).
+    Er wird nur gezeigt, wenn die Datenbank beim Öffnen nicht erreichbar ist, und ersetzt, sobald sie wieder antwortet.
+    Er verschwindet beim Abmelden, wenn die Sitzung endet, nach 30 Tagen und wenn die App ihn nicht mehr erlaubt. */
+ var STAND_MAX=30*24*3600*1000, standWer=function(){return S?S.rolle+":"+(S.code||""):""};
+ var standLoeschen=function(){try{localStorage.removeItem(STAND)}catch(e){}};
+ var standVorhanden=false; try{standVorhanden=!!localStorage.getItem(STAND)}catch(e){}
+ var standSchmutz=true;
+ function standSpeichern(){
+  if(!S) return;
+  if(!istKassier()&&window.STK_CACHE_OK!==true){if(window.STK_CACHE_OK===false) standLoeschen(); return}
+  if(window.STK_AUS_CACHE||!Object.keys(daten).length||!standSchmutz) return;
+  try{localStorage.setItem(STAND,JSON.stringify({v:1,wer:standWer(),zeit:Date.now(),daten:daten})); standSchmutz=false; standVorhanden=true}catch(e){}
+ }
+ function standLaden(){
+  if(!S||!standVorhanden) return false;
+  try{
+   var r=JSON.parse(localStorage.getItem(STAND)||"null");
+   if(!r||r.v!==1||r.wer!==standWer()||!r.daten||typeof r.zeit!=="number"||Date.now()-r.zeit>STAND_MAX||r.zeit>Date.now()+3600000||(!istKassier()&&window.STK_CACHE_OK===false)){standLoeschen(); standVorhanden=false; return false}
+   var cols=Object.keys(subs).filter(function(c){return r.daten[c]&&typeof r.daten[c]==="object"});
+   if(!cols.length) return false;
+   cols.forEach(function(c){daten[c]=r.daten[c]});
+   window.STK_AUS_CACHE=r.zeit;
+   cols.forEach(function(c){melde(c)});
+   return true;
+  }catch(e){return false}
+ }
  var fehlZahl=0;
  function statusText(t){try{var e=document.getElementById("status"); if(e&&!e.hidden) e.textContent=t}catch(x){}}
  function poll(){
@@ -338,18 +365,21 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   if(laeuft){nochmal=true; return}
   laeuft=true; nochmal=false;
   var nr=schreibNr;
-  rpc("stk_lesen_alle",{p_colls:cols,p_token:istKassier()?null:S&&S.token,p_etags:etags}).then(function(r){
+  rpc("stk_lesen_alle",{p_colls:cols,p_token:istKassier()?null:S&&S.token,p_etags:etags},false,(standVorhanden&&!Object.keys(daten).length)?6000:undefined).then(function(r){
    if(r&&r.fehler==="code_ungueltig"){codeUngueltig(); return}
    if(nr!==schreibNr){nochmal=true; return}   /* währenddessen wurde geschrieben: Antwort kann veraltet sein */
    fehlZahl=0; var sam=(r&&r.sammlungen)||{};
+   if(window.STK_AUS_CACHE){window.STK_AUS_CACHE=0; standSchmutz=true}   /* Netz ist wieder da: die frische Antwort ersetzt den gesicherten Stand (beim Laden aus dem Stand war etags leer, es kommt alles) */
    cols.forEach(function(c){
     var x=sam[c]; if(!x) return;
     if(x.fehler){var s=subs[c]; if(s&&s.err&&!fehlerMelden[c]){fehlerMelden[c]=true; try{s.err({code:x.fehler==="verboten"?"permission_denied":"not_found"})}catch(e){}} return}
     etags[c]=x.etag;
-    if(x.docs){var m={}; x.docs.forEach(function(d){m[d.id]=d.data}); daten[c]=m; melde(c)}
-    else if(x.gleich&&!daten[c]) {daten[c]={}; melde(c)}
+    if(x.docs){var m={}; x.docs.forEach(function(d){m[d.id]=d.data}); daten[c]=m; standSchmutz=true; melde(c)}
+    else if(x.gleich&&!daten[c]) {daten[c]={}; standSchmutz=true; melde(c)}
    });
+   standSpeichern();
   }).catch(function(e){
+   if(e&&e.code==="unavailable"&&!Object.keys(daten).length&&standLaden()){fehlZahl=0; return}
    fehlZahl++;
    if(fehlZahl>=2&&!Object.keys(daten).length) statusText("Keine Verbindung zur Datenbank"+(e&&e.status?" (Fehler "+e.status+")":"")+". Bitte Internet prüfen. Es wird von selbst nochmal versucht.");
   }).then(function(){laeuft=false; if(nochmal) setTimeout(poll,50)});
@@ -1431,10 +1461,16 @@ function holeGemerkte(){
  merkeAlle(w); los.forEach(flush);
  if(alt) toast("Eine ältere Eingabe wurde nicht übertragen, weil dort inzwischen etwas anderes steht. Bitte nachsehen.");
 }
+/* Online-Fassung: Ohne Netz geöffnet zeigt die App den zuletzt auf diesem Gerät gesicherten Stand (nur Kassier und Funktionäre) */
+const standText=ms=>{const d=new Date(ms), p=x=>String(x).padStart(2,"0"); return p(d.getDate())+"."+p(d.getMonth()+1)+". um "+p(d.getHours())+":"+p(d.getMinutes())+" Uhr"};
 function funkloch(){
- const n=Object.keys(gemerkt()).length, aus=navigator.onLine===false, el=$("warten");
+ const n=Object.keys(gemerkt()).length, aus=navigator.onLine===false, el=$("warten"), alt=window.STK_AUS_CACHE||0;
  if(HANDY){el.hidden=true; return}
- el.hidden=!(aus||haengt&&n);
+ el.hidden=!(aus||alt||haengt&&n);
+ if(alt){
+  el.textContent="Kein Netz: Du siehst den Stand von "+standText(alt)+"."+(darf?(n?" "+n+(n===1?" Eingabe ist":" Eingaben sind")+" auf diesem Handy gemerkt und "+(n===1?"wird":"werden")+" nachgeschickt.":" Neue Eingaben werden auf diesem Handy gemerkt und später nachgeschickt."):"");
+  return;
+ }
  el.textContent=n&&(darf||funk)?"Kein Netz: "+n+(n===1?" Eingabe ist":" Eingaben sind")+" auf diesem Handy gemerkt und "+(n===1?"wird":"werden")+" nachgeschickt."
   :"Kein Netz: Du siehst den zuletzt geladenen Stand.";
 }
@@ -1505,6 +1541,7 @@ function vorgabenAnwenden(){
  if(Array.isArray(v.telok)) TELOK_IDS=v.telok.filter(x=>typeof x==="string");
 }
 function syncOeffentlich(){
+ if(window.STK_AUS_CACHE) return; /* Aus dem gesicherten Stand nichts für andere ableiten und schreiben */
  if(HANDY&&!HANDY.info().standId) return;
  if(spielt||!canEdit()||!ALLE.every(c=>frisch[c])) return;
  stelleMitgliederUm();
@@ -1518,6 +1555,7 @@ function syncOeffentlich(){
 }
 /* Ändert ein Funktionär ein Mitglied, sehen es alle sofort, auch ohne dass der Kassier die App öffnet */
 function funkVeroeffentlicht(){
+ if(window.STK_AUS_CACHE) return;
  if(!funk||darf||state.vorschau||!ready()||!["mitglieder","ehrentage","verein","spitznamen"].every(c=>frisch[c])||!Object.keys(docs("mitglieder")).length) return;
  schreibeUnterschiede(oeffentlicheListe(),["verein/liste","verein/geburtstage"]);
 }
@@ -7136,6 +7174,8 @@ async function start(saved){
    if(frisch[col]) loaded[col]=true;
    if(ready()) clearTimeout(timer);
    render(); holeGemerkte(); syncOeffentlich(); funkVeroeffentlicht();
+   /* Online-Fassung: Nur Kassier und Funktionäre dürfen den Stand auf dem Gerät sichern; alle anderen nicht */
+   if(ONLINE&&ready()){try{window.STK_CACHE_OK=!!(darf||istAmt())}catch(e){}}
   },()=>{$("status").hidden=false;$("status").textContent="Die Daten konnten nicht geladen werden. Bitte die Seite neu öffnen."});
  }
 }
