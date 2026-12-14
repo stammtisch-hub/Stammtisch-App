@@ -3,7 +3,7 @@
  "short_name": "Schwuler Karpfen",
  "description": "Stammtisch-App",
  "lang": "de",
- "start_url": "./",
+ "start_url": "./?via=knopf",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",

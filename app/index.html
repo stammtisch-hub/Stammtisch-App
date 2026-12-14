@@ -9,6 +9,8 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Karpfen">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <script>window.STK_ONLINE_CONFIG={"url": "https://heqiajpsoviddfoczkze.supabase.co", "key": "sb_publishable_GCdBl-XsuBuzjnNUhoEWrw_LXm_pP64", "appUrl": "https://stammtisch-hub.github.io/Stammtisch-App/app/"};
 /* Online-Fassung: ersetzt die Claude-Umgebung durch die eigene Datenbank (Supabase).
    Mitglieder melden sich nur mit ihrem 8-stelligen Code an, der Kassier mit E-Mail und Passwort.
@@ -19,6 +21,17 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  var C=window.STK_ONLINE_CONFIG||{}, URL=String(C.url||"").replace(/\/+$/,""), KEY=C.key||"";
  window.STK_ONLINE_URL=C.appUrl||"";
  var SK="stammtisch-online-sitzung", MEIN="karpfen-mein-konto";
+ /* Zugang nur über den Startknopf: Er öffnet die Seite mit der Marke ?via=knopf. Die Marke bleibt in der Adresse und wird zusätzlich
+    für diesen Tab gemerkt. Die Startseite-Verknüpfung (Android und iPhone) startet im App-Modus und gilt ebenfalls.
+    Der Kassier darf sich überall anmelden (PC, Browser). Das ist eine Hürde gegen versehentliche Wege, kein Ersatz für den persönlichen Code. */
+ var startOk=false;
+ try{
+  if(/[?&]via=knopf(&|$)/.test(location.search||"")){startOk=true; try{sessionStorage.setItem("stammtisch-startknopf","1")}catch(e){}}
+  else if(sessionStorage.getItem("stammtisch-startknopf")==="1") startOk=true;
+ }catch(e){}
+ try{
+  if(navigator.standalone===true||(window.matchMedia&&(matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||matchMedia("(display-mode: minimal-ui)").matches))) startOk=true;
+ }catch(e){}
  var kopie=function(v){return JSON.parse(JSON.stringify(v))};
  var S=null; try{S=JSON.parse(localStorage.getItem(SK))}catch(e){}
  if(!S||typeof S!=="object") S=null;
@@ -82,7 +95,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  function kassierAbgelaufen(){
   if(relogin||!istKassier()) return; relogin=true;
   S=null; speichereS();
-  zeigeAnmeldung("Bitte melde dich neu an. Nicht gesendete Eingaben bleiben auf diesem Gerät gemerkt.").then(neuLaden);
+  zeigeAnmeldung("Bitte melde dich neu an. Nicht gesendete Eingaben bleiben auf diesem Gerät gemerkt.",!startOk).then(neuLaden);
  }
  var erneuern=null;
  function tokenErneuern(){
@@ -125,11 +138,11 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   "#stk-login .fehler{background:#5a1f1f;color:#ffe3e0;border-radius:8px;padding:10px;margin:0 0 12px;display:none}"+
   "#stk-login input:focus,#stk-login button:focus{outline:3px solid #fff}";
  }
- function zeigeAnmeldung(hinweis){
+ function zeigeAnmeldung(hinweis,nurKassier){
   return new Promise(function(fertig){
    var bau=function(){
     if(overlay) overlay.remove();
-    var kassier=false;
+    var kassier=!!nurKassier;
     var st=document.createElement("style"); st.textContent=css();
     overlay=document.createElement("div"); overlay.id="stk-login"; overlay.setAttribute("role","dialog"); overlay.setAttribute("aria-modal","true");
     overlay.appendChild(st);
@@ -172,7 +185,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
       box.appendChild(el("label",{"for":"login-pw"},"Passwort"));
       var pw=el("input",{id:"login-pw","class":"mail",type:"password",autocomplete:"current-password"}); box.appendChild(pw);
       var ok2=el("button",{id:"login-kassier-ok",type:"button"},"Anmelden"); box.appendChild(ok2);
-      var zur=el("button",{id:"login-zurueck",type:"button","class":"leise"},"Zurück zur Code-Eingabe"); box.appendChild(zur);
+      var zur=el("button",{id:"login-zurueck",type:"button","class":"leise"},nurKassier?"Zurück":"Zurück zur Code-Eingabe"); box.appendChild(zur);
       var los2=function(){
        if(!mail.value.trim()||!pw.value) return zeigeFehler("Bitte E-Mail und Passwort eingeben.");
        zeigeFehler(""); ok2.disabled=true; ok2.textContent="Einen Moment …";
@@ -188,11 +201,44 @@ window.STK_FREI=true; window.STK_ONLINE=true;
        });
       };
       ok2.addEventListener("click",los2); pw.addEventListener("keydown",function(e){if(e.key==="Enter") los2()});
-      zur.addEventListener("click",function(){kassier=false; zeichne()});
+      zur.addEventListener("click",function(){if(nurKassier){neuLaden(); return} kassier=false; zeichne()});
       setTimeout(function(){try{mail.focus()}catch(e){}},50);
      }
     };
     zeichne();
+    document.body.appendChild(overlay);
+   };
+   if(document.body) bau();
+   else{var w=setInterval(function(){if(document.body){clearInterval(w); bau()}},15); document.addEventListener("DOMContentLoaded",function(){if(!overlay&&document.body){clearInterval(w); bau()}})}
+  }).then(function(){if(overlay){overlay.remove(); overlay=null}});
+ }
+ /* Wer nicht über den Startknopf kommt, sieht nur diese Seite (und der Kassier seinen Zugang) */
+ function zeigeStartSperre(){
+  return new Promise(function(fertig){
+   var bau=function(){
+    if(overlay) overlay.remove();
+    var el=function(tag,att,text){var e=document.createElement(tag); for(var k in (att||{})) e.setAttribute(k,att[k]); if(text!=null) e.textContent=text; return e};
+    var st=document.createElement("style"); st.textContent=css()+"#stk-login .teil{background:#16403f;border-radius:12px;padding:12px 14px;margin:0 0 12px}#stk-login .teil b{display:block;margin:0 0 4px}#stk-login .teil p{margin:0 0 8px;font-size:15px}#stk-login a.dl{display:block;text-align:center;text-decoration:none;font-size:18px;padding:13px;border-radius:10px;background:#e8b84a;color:#1b1b1b;font-weight:700;margin:6px 0 0}";
+    overlay=document.createElement("div"); overlay.id="stk-login"; overlay.setAttribute("role","dialog"); overlay.setAttribute("aria-modal","true");
+    overlay.appendChild(st);
+    var box=el("div",{"class":"box",id:"stk-start"}); overlay.appendChild(box);
+    var ua=navigator.userAgent||"", ios=/iPhone|iPad|iPod/i.test(ua), android=/Android/i.test(ua);
+    box.appendChild(el("h1",{},"Stammtisch"));
+    box.appendChild(el("p",{},"Bitte öffne die App über den Startknopf (blaues Angler-Symbol) auf deinem Handy."));
+    var a=el("div",{"class":"teil",id:"start-android"});
+    a.appendChild(el("b",{},"Android-Handy: Startknopf installieren"));
+    a.appendChild(el("p",{},"Datei laden und antippen, dann „Installieren“ wählen (bei „Aus dieser Quelle?“ auf „Zulassen“). Danach das Symbol „Schwuler Karpfen“ antippen."));
+    var dl=el("a",{"class":"dl",id:"start-apk",href:"../downloads/Stammtisch-Startknopf-Android.apk",download:""},"Startknopf laden"); a.appendChild(dl);
+    var b=el("div",{"class":"teil",id:"start-alle"});
+    b.appendChild(el("b",{},ios?"iPhone: Startknopf anlegen":"Oder: Startknopf über den Browser"));
+    b.appendChild(el("p",{},ios?"In Safari auf das Teilen-Symbol tippen und „Zum Home-Bildschirm“ wählen. Dann das neue Symbol antippen."
+     :"Im Browser-Menü (drei Punkte) „App installieren“ wählen. Dann das neue Symbol antippen. iPhone: Teilen, „Zum Home-Bildschirm“."));
+    if(ios){box.appendChild(b)} else {box.appendChild(a); box.appendChild(b)}
+    if(!android&&!ios) box.appendChild(el("p",{},"Die App ist für das Handy gedacht."));
+    box.appendChild(el("p",{"style":"font-size:14px;margin:6px 0 10px"},"Hast du den Startknopf schon? Dann tippe ihn an. Deinen Code brauchst du erst danach."));
+    var k=el("button",{id:"start-kassier",type:"button","class":"leise"},"Ich bin der Kassier");
+    k.addEventListener("click",function(){zeigeAnmeldung("",true).then(fertig)});
+    box.appendChild(k);
     document.body.appendChild(overlay);
    };
    if(document.body) bau();
@@ -212,6 +258,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  /* ---------- Prüfung beim Start ---------- */
  var angemeldet;
  function pruefen(){
+  if(!startOk&&!istKassier()) return zeigeStartSperre().then(neuLaden).then(function(){return new Promise(function(){})});
   if(!S) return zeigeAnmeldung("").then(neuLaden).then(function(){return new Promise(function(){})});
   if(S.rolle==="mitglied"){
    return holeJson("/rest/v1/rpc/stk_sitzung",{body:{p_token:S.token}}).then(function(j){
@@ -223,7 +270,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   return tokenJetzt().then(function(){return true},function(e){
    if(e&&e.code==="unavailable") return true;
    S=null; speichereS();
-   return zeigeAnmeldung("Bitte melde dich neu an.").then(neuLaden).then(function(){return new Promise(function(){})});
+   return zeigeAnmeldung("Bitte melde dich neu an.",!startOk).then(neuLaden).then(function(){return new Promise(function(){})});
   });
  }
  angemeldet=Promise.race([pruefen(),new Promise(function(ok){setTimeout(function(){if(!overlay&&!relogin) ok(true)},S?8000:2147483000)})]);
