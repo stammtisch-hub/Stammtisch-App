@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src https://heqiajpsoviddfoczkze.supabase.co; media-src data: blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src https://heqiajpsoviddfoczkze.supabase.co; media-src data: blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#14241B">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,6 +21,10 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  var C=window.STK_ONLINE_CONFIG||{}, URL=String(C.url||"").replace(/\/+$/,""), KEY=C.key||"";
  window.STK_ONLINE_URL=C.appUrl||"";
  var SK="stammtisch-online-sitzung", MEIN="karpfen-mein-konto";
+ /* Die Seite selbst bleibt auf dem Gerät, damit sie auch ohne Netz aufgeht (sw.js liegt neben der Seite) */
+ try{
+  if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")) window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+ }catch(e){}
  /* Zugang nur über den Startknopf: Er öffnet die Seite mit der Marke ?via=knopf. Die Marke bleibt in der Adresse und wird zusätzlich
     für diesen Tab gemerkt. Die Startseite-Verknüpfung (Android und iPhone) startet im App-Modus und gilt ebenfalls.
     Der Kassier darf sich überall anmelden (PC, Browser). Das ist eine Hürde gegen versehentliche Wege, kein Ersatz für den persönlichen Code. */
@@ -332,7 +336,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   relogin=true; S=null; speichereS(); try{localStorage.removeItem(MEIN)}catch(e){}
   zeigeAnmeldung("Dein Code gilt nicht mehr. Bitte gib den neuen Code ein.").then(neuLaden);
  };
- /* Letzter Stand auf dem Gerät: nur für den Kassier und für Funktionäre (die App meldet das mit STK_CACHE_OK).
+ /* Letzter Stand auf dem Gerät (für alle, die sich angemeldet haben): Jeder speichert nur, was er selbst lesen darf.
     Er wird nur gezeigt, wenn die Datenbank beim Öffnen nicht erreichbar ist, und ersetzt, sobald sie wieder antwortet.
     Er verschwindet beim Abmelden, wenn die Sitzung endet, nach 30 Tagen und wenn die App ihn nicht mehr erlaubt. */
  var STAND_MAX=30*24*3600*1000, standWer=function(){return S?S.rolle+":"+(S.code||""):""};
@@ -341,7 +345,6 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  var standSchmutz=true;
  function standSpeichern(){
   if(!S) return;
-  if(!istKassier()&&window.STK_CACHE_OK!==true){if(window.STK_CACHE_OK===false) standLoeschen(); return}
   if(window.STK_AUS_CACHE||!Object.keys(daten).length||!standSchmutz) return;
   try{localStorage.setItem(STAND,JSON.stringify({v:1,wer:standWer(),zeit:Date.now(),daten:daten})); standSchmutz=false; standVorhanden=true}catch(e){}
  }
@@ -349,7 +352,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   if(!S||!standVorhanden) return false;
   try{
    var r=JSON.parse(localStorage.getItem(STAND)||"null");
-   if(!r||r.v!==1||r.wer!==standWer()||!r.daten||typeof r.zeit!=="number"||Date.now()-r.zeit>STAND_MAX||r.zeit>Date.now()+3600000||(!istKassier()&&window.STK_CACHE_OK===false)){standLoeschen(); standVorhanden=false; return false}
+   if(!r||r.v!==1||r.wer!==standWer()||!r.daten||typeof r.zeit!=="number"||Date.now()-r.zeit>STAND_MAX||r.zeit>Date.now()+3600000){standLoeschen(); standVorhanden=false; return false}
    var cols=Object.keys(subs).filter(function(c){return r.daten[c]&&typeof r.daten[c]==="object"});
    if(!cols.length) return false;
    cols.forEach(function(c){daten[c]=r.daten[c]});
@@ -1461,7 +1464,7 @@ function holeGemerkte(){
  merkeAlle(w); los.forEach(flush);
  if(alt) toast("Eine ältere Eingabe wurde nicht übertragen, weil dort inzwischen etwas anderes steht. Bitte nachsehen.");
 }
-/* Online-Fassung: Ohne Netz geöffnet zeigt die App den zuletzt auf diesem Gerät gesicherten Stand (nur Kassier und Funktionäre) */
+/* Online-Fassung: Ohne Netz geöffnet zeigt die App den zuletzt auf diesem Gerät gesicherten Stand (jeder sieht nur, was er auch sonst sehen darf) */
 const standText=ms=>{const d=new Date(ms), p=x=>String(x).padStart(2,"0"); return p(d.getDate())+"."+p(d.getMonth()+1)+". um "+p(d.getHours())+":"+p(d.getMinutes())+" Uhr"};
 function funkloch(){
  const n=Object.keys(gemerkt()).length, aus=navigator.onLine===false, el=$("warten"), alt=window.STK_AUS_CACHE||0;
@@ -7174,8 +7177,6 @@ async function start(saved){
    if(frisch[col]) loaded[col]=true;
    if(ready()) clearTimeout(timer);
    render(); holeGemerkte(); syncOeffentlich(); funkVeroeffentlicht();
-   /* Online-Fassung: Nur Kassier und Funktionäre dürfen den Stand auf dem Gerät sichern; alle anderen nicht */
-   if(ONLINE&&ready()){try{window.STK_CACHE_OK=!!(darf||istAmt())}catch(e){}}
   },()=>{$("status").hidden=false;$("status").textContent="Die Daten konnten nicht geladen werden. Bitte die Seite neu öffnen."});
  }
 }

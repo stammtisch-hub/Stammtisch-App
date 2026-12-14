@@ -1,0 +1,37 @@
+/* Stammtisch-App: Die Seite selbst bleibt auf dem Gerät, damit sie auch ohne Netz (zum Beispiel am Fischteich) aufgeht.
+   Mit Netz wird immer zuerst die neueste Fassung geholt; ist das Netz weg oder zu langsam (über 4 Sekunden), kommt die gemerkte Fassung.
+   Daten der Datenbank gehen nicht durch diese Datei: Sie laufen wie bisher direkt zur Datenbank. */
+var NAME = "stammtisch-seite-1";
+var SEITE = new URL("./", self.registration.scope).href;
+var DATEIEN = [SEITE, "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-192.png", "icon-maskable-512.png"];
+self.addEventListener("install", function (e) {
+  e.waitUntil(caches.open(NAME).then(function (c) {
+    return Promise.all(DATEIEN.map(function (u) { return c.add(u).catch(function () {}); }));
+  }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener("activate", function (e) {
+  e.waitUntil(caches.keys().then(function (ks) {
+    return Promise.all(ks.filter(function (k) { return k !== NAME; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+self.addEventListener("fetch", function (e) {
+  var req = e.request;
+  if (req.method !== "GET") return;
+  var url = new URL(req.url);
+  if (url.origin !== self.location.origin || url.href.indexOf(SEITE) !== 0) return;
+  var seite = req.mode === "navigate" || url.href === SEITE || url.pathname.slice(-11) === "/index.html";
+  var schluessel = seite ? SEITE : req.url.split("#")[0];
+  var holen = fetch(req, { cache: "no-cache" }).then(function (r) {
+    if (r && r.ok) { var kopie = r.clone(); caches.open(NAME).then(function (c) { c.put(schluessel, kopie); }).catch(function () {}); }
+    return r;
+  });
+  var gemerkt = function () { return caches.open(NAME).then(function (c) { return c.match(schluessel); }); };
+  var langsam = new Promise(function (ok) {
+    setTimeout(function () { gemerkt().then(function (m) { if (m) ok(m); }); }, 4000);
+  });
+  e.respondWith(Promise.race([
+    holen.catch(function () { return gemerkt().then(function (m) { if (m) return m; throw new Error("offline"); }); }),
+    langsam
+  ]));
+  e.waitUntil(holen.catch(function () {}));   /* auch bei langsamem Netz die neue Fassung fertig laden und merken */
+});
