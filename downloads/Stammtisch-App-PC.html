@@ -3140,6 +3140,10 @@ function anzeigeKarte(){
     riesenAus=!e.target.checked; try{riesenAus?localStorage.setItem(RIESE_KEY,"aus"):localStorage.removeItem(RIESE_KEY)}catch(x){}
     render();
    }}),h("span",{},"Überraschungen auf dem Bildschirm zeigen")),
+  h("label",{class:"check"},h("input",{type:"checkbox",id:"jahr-an",checked:!jahrAus,onchange:e=>{
+    jahrAus=!e.target.checked; try{jahrAus?localStorage.setItem(JAHR_AUS_KEY,"aus"):localStorage.removeItem(JAHR_AUS_KEY)}catch(x){}
+    render();
+   }}),h("span",{},"Mein Stammtisch-Jahr auf der Startseite zeigen (Anwesenheit, Platz und Fang)")),
   h("label",{class:"field"},h("span",{},"Willkommensbildschirm zeigen"),
    h("select",{id:"auftakt-wahl","aria-label":"Willkommensbildschirm",onchange:e=>{try{localStorage.setItem(AUFTAKT_WIE,e.target.value)}catch(x){} render()}},
     AUFTAKT_WAHL.map(([k,t])=>h("option",{value:k,selected:auftaktWie()===k},t)))),
@@ -3160,6 +3164,27 @@ function abmeldenKarte(){
    setTimeout(()=>{b.dataset.sicher=""; t.textContent=alt},5000);
   })));
 }
+/* Online: jedes Mitglied ändert den eigenen Spitznamen selbst. Sonst nichts, alles andere bleibt beim Kassier. */
+function spitzKarte(){
+ const api=window.STK_ONLINE_API;
+ if(!ONLINE||HANDY||state.vorschau||chef()||!mein||!api||!api.spitzname||!(api.mitglied&&api.mitglied())) return null;
+ const leute=oeffMitglieder(), m=leute.find(x=>x.id===mein.id); if(!m) return null;   /* Mitglieder sehen nur die öffentliche Liste */
+ const f=state.spitzForm||(state.spitzForm={name:spitzVon(m),laeuft:false,fehler:""});
+ const speichern=()=>{
+  const neu=String(f.name||"").trim();
+  if(neu.length>20) return toast("Der Spitzname darf höchstens 20 Zeichen haben.");
+  if(/[<>{}\\]/.test(neu)) return toast("Bitte nur Buchstaben, Ziffern und einfache Zeichen.");
+  const belegt=spitzBelegt(leute,m.id,neu); if(belegt) return toast("„"+neu+"“ ist schon der Spitzname von "+amtlich(belegt)+".");
+  if(navigator.onLine===false) return toast("Das geht nur mit Internet.");
+  f.laeuft=true; render();
+  api.spitzname(neu).then(()=>{state.spitzForm=null; toast(neu?"Dein Spitzname ist jetzt „"+neu+"“.":"Dein Spitzname ist entfernt."); render()},
+   e=>{f.laeuft=false; toast(e&&e.code==="aborted"?"Dieser Spitzname ist schon vergeben.":"Speichern ging gerade nicht. Bitte später nochmal."); render()});
+ };
+ return klapp("spitz","Mein Spitzname",h("div",{class:"pad form",id:"spitz-karte"},
+  h("div",{},"Den sehen alle in der App, zum Beispiel bei der Anwesenheit. Leer lassen, wenn du keinen willst."),
+  h("label",{class:"field"},h("span",{},"Spitzname (höchstens 20 Zeichen)"),feld("spitz-neu",f,"name",{maxlength:20,autocomplete:"off","aria-label":"Mein Spitzname"})),
+  btn("spitz-ok",f.laeuft?"Wird gespeichert …":"Spitzname speichern",speichern,"primary",f.laeuft?{disabled:true}:undefined)));
+}
 function funkEinstKarte(){
  if(HANDY||state.vorschau||chef()||!istAmt()) return null;
  return klapp("funkcode","Funktionärs-Code",h("div",{class:"pad form",id:"fk-einst"},
@@ -3168,7 +3193,7 @@ function funkEinstKarte(){
   :[h("div",{},"Den Code schickt dir der Kassier. Du gibst ihn nur einmal ein."),funkEingabe("fke")]));
 }
 function viewMeineEinstellungen(){
- return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"),funkEinstKarte(),anzeigeKarte(),mailKarte(),anordnenKarte(),bildKarte(),alsFunk()?offlineKarte():null,ONLINE?abmeldenKarte():null].filter(Boolean);
+ return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"),funkEinstKarte(),anzeigeKarte(),spitzKarte(),mailKarte(),anordnenKarte(),bildKarte(),alsFunk()?offlineKarte():null,ONLINE?abmeldenKarte():null].filter(Boolean);
 }
 /* E-Mail für die Einladung zur App; leer ist erlaubt */
 const MAIL_FORM=/^[^\s@,;<>()"]+@[^\s@,;<>()"]+\.[^\s@,;<>()".]{2,}$/;
@@ -4868,7 +4893,10 @@ function riesenPruefen(){
  if(an) riesenStart(); else riesenStop();
 }
 let jahrSeit=0;
+const JAHR_AUS_KEY="karpfen-jahr-aus";
+let jahrAus=false; try{jahrAus=localStorage.getItem(JAHR_AUS_KEY)==="aus"}catch(e){}
 function jahrKarte(){
+ if(jahrAus) return null;   /* in den Einstellungen ausgeblendet */
  const leute=oeffMitglieder();
  let ich=chef()?cfg().kassier:mein&&!alsFunk()?mein.id:null;
  if(alsFunk()){try{ich=localStorage.getItem(ICH_KEY)}catch(e){ich=null}}
