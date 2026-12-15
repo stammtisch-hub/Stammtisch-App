@@ -674,6 +674,8 @@ input[size]{width:7.5em}
 </style>
 <style data-app>
 .einst-gruppe{display:flex;flex-direction:column;gap:2px;margin:22px 0 10px;padding:12px 16px;border-radius:14px;background:var(--tief);color:#f4e4b0}.einst-gruppe b{font-family:var(--kopf);font-size:1.3rem;font-weight:600;letter-spacing:.01em}.einst-gruppe span{color:#d7dcd4;font-size:.95rem}
+.note-klick{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.note-klick .weiter{display:block;margin-top:6px;color:var(--brand)}
+.row.blink{animation:blink 1.6s ease-out}@keyframes blink{0%,40%{background:rgba(176,105,28,.18)}100%{background:transparent}}@media (prefers-reduced-motion:reduce){.row.blink{animation:none}}
 :root{--foto-breite:100vw;--schleier:linear-gradient(rgba(10,34,27,.34),rgba(10,34,27,.5));--ruhe:rgba(233,228,216,.84)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--schleier:linear-gradient(rgba(12,20,14,.55),rgba(12,20,14,.72));--ruhe:rgba(12,20,14,.8)}:root:not([data-theme="light"]) #hintergrund .foto{filter:brightness(.92)}}
 :root[data-theme="dark"]{--schleier:linear-gradient(rgba(12,20,14,.55),rgba(12,20,14,.72));--ruhe:rgba(12,20,14,.8)}
@@ -2094,7 +2096,7 @@ function viewAbend(c){
   canEdit()?h("div",{class:"pad",id:"abend-handkassa"},
    h("div",{class:"line"},h("span",{},"Heute in die Handkassa kassiert"),h("b",{class:"amt good"},eur(heuteKassiert()))),
    kassaStand()===null?null:h("div",{class:"line"},h("span",{},"In der Handkassa sollen sein"),h("b",{class:"amt"},eur(kassaStand()))),
-   zuVielBar()?h("div",{class:"small bad"},"Das ist viel Bargeld. Bitte bald aufs Girokonto einzahlen."):null,
+   zuVielBar()?h("button",{type:"button",class:"note note-klick",id:"abend-zuviel",style:"margin:8px 0",onclick:zumUmbuchen},"Das ist viel Bargeld. Bitte bald aufs Girokonto einzahlen.",h("b",{class:"weiter"},"Zum Umbuchen ›")):null,
    btn("zu-kassabuch","Kassabuch öffnen",()=>geheZu("kassabuch"))):null));
  if(canEdit()) out.push(andererTag(),confirmButton("del-abend","Diesen Abend löschen","Ganzen Abend löschen? Nochmal tippen",()=>loescheAbend(a.datum)));
  return out;
@@ -2767,7 +2769,7 @@ function giroKarte(){
  }
  const f=state.um||(state.um={betrag:"",datum:today()});
  inhalt.push(h("div",{class:"row form"},
-  h("b",{},"Geld umbuchen"),
+  h("b",{id:"um-titel"},"Geld umbuchen"),
   h("label",{class:"field"},h("span",{},"Betrag (€)"),feld("um-betrag",f,"betrag",{inputmode:"decimal",size:9,placeholder:"z. B. 1500"})),
   h("label",{class:"field"},h("span",{},"Datum"),h("input",{type:"date",id:"um-datum",value:f.datum,onchange:e=>f.datum=e.target.value})),
   btn("um-giro","Aufs Girokonto einzahlen",()=>umbuchen("giro"),"primary"),
@@ -2792,6 +2794,12 @@ function zuletztZeile(){
  return h("div",{class:"small",id:"zuletzt-kassiert"},"Zuletzt am "+dlong(d)+": "+eur(total(frueher.filter(x=>x.datum===d),"cents"))+", schon in der Handkassa.");
 }
 function neueBuchung(typ){state.form=Object.assign(leerForm(),{typ,anlass:typ==="aus"?"versorger":"stammtisch"}); zumFormular()}
+/* Von der Bargeld-Warnung direkt zu „Geld umbuchen“ */
+function zumUmbuchen(){
+ if(state.tab!=="kassabuch") geheZu("kassabuch");
+ setTimeout(()=>{const z=$("um-titel"), i=$("um-betrag"); if(!z) return;
+  z.scrollIntoView({block:"center",behavior:"smooth"}); if(i){i.focus({preventScroll:true}); const r=i.closest(".row"); if(r){r.classList.add("blink"); setTimeout(()=>r.classList.remove("blink"),1600)}}},80);
+}
 function viewKassabuch(){
  const out=[], start=cfg().kassastand;
  if(!start) return [h("p",{class:"note"},"Zähle das Geld in der Handkassa und trage es hier einmal ein. Ab dann führt die App das Kassabuch selbst."),kassastandKarte(),giroKarte()];
@@ -2806,7 +2814,7 @@ function viewKassabuch(){
    weg?line("kb-weg","Heute ausgegeben",eur(weg),"bad"):null,
    gebracht?line("kb-gebracht","Heute aufs Girokonto gebracht",eur(gebracht)):null,
    geholt?line("kb-geholt","Heute vom Girokonto geholt",eur(geholt)):null,
-   zuVielBar()?h("div",{class:"note",id:"kb-zuviel",style:"margin:8px 0"},"Du hast "+eur(barGrenze())+" oder mehr bar. Zahl das Geld aufs Girokonto ein und buch es unten bei „Geld umbuchen“."):null,
+   zuVielBar()?h("button",{type:"button",class:"note note-klick",id:"kb-zuviel",style:"margin:8px 0",onclick:zumUmbuchen},"Du hast "+eur(barGrenze())+" oder mehr bar. Zahl das Geld aufs Girokonto ein und buch es bei „Geld umbuchen“.",h("b",{class:"weiter"},"Zum Umbuchen ›")):null,
    h("div",{class:"small"},"Stimmt das beim Nachzählen nicht, fehlt eine Eintragung."),
    grenzeZeile()),
   canEdit()?h("div",{class:"pad controls",style:"margin:0"},
@@ -3674,7 +3682,7 @@ function viewEinstellungen(){
  if(!ONLINE) out.push(card("Kassier",h("div",{class:"pad form"},
   h("div",{},"Derzeit: "+memberName(conf.kassier)),
   btn("uebergabe","Kassier übergeben",()=>geheZu("uebergabe")))));
- out.push(card("Rechte der Funktionäre",h("div",{class:"pad form",id:"funk-rechte"},
+ out.push(klapp("rechte","Rechte der Funktionäre",h("div",{class:"pad form",id:"funk-rechte"},
   h("div",{},"Nur du als Administrator der App kannst etwas eintragen oder ändern. Funktionäre sehen zusätzlich das volle Geburtsdatum und das Jubiläum der Mitglieder."),
   h("div",{},"Wollen sie etwas melden (Anwesenheit, Termin, Mitteilung), schicken sie dir eine WhatsApp über „Meldung an den Kassier“. Du fügst sie auf der Startseite unter „Meldung übernehmen“ ein. Obmann und Schriftführer können dir zusätzlich Mitglieder, Austritte, Funktionen und Planer melden."),
   btn("meld-probe","Meldung ausprobieren",()=>geheZu("meldung")),
