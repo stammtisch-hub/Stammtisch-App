@@ -675,7 +675,7 @@ main{padding:12px 14px 116px}
 .kassieren{margin-top:10px;border:2px solid var(--accent);border-radius:14px;padding:10px 12px}.kassieren .btn{margin-top:8px;width:100%}
 .tag{display:inline-block;border-radius:99px;padding:2px 12px;font-weight:700;font-size:.9rem;background:var(--soft)}
 .good{color:var(--good)}.bad{color:var(--bad)}
-input[type=date],input[type=time],input[type=text],input[type=tel],input[type=email],input[type=number],input[type=password],select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:14px;min-height:46px;padding:6px 13px;max-width:100%}
+input[type=date],input[type=time],input[type=text],input[type=search],input[type=tel],input[type=email],input[type=number],input[type=password],select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:14px;min-height:46px;padding:6px 13px;max-width:100%}
 textarea{width:100%;min-height:130px;resize:vertical}
 input[size]{width:7.5em}
 .form{display:grid;gap:10px}
@@ -892,6 +892,8 @@ html.gross{font-size:118%}html.gross body{font-size:19.4px}.schieb .btn{min-widt
 .ag-knoepfe{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .ag-knoepfe .btn{width:100%;text-align:center;justify-content:center}
 .ag-liste{list-style:none;margin:8px 0;padding:0}.ag-liste li{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.12)}.ag-liste li span:nth-child(2){flex:1}.ag-liste li.leer{color:#93a79f}
+a.row.anleitung{display:block;color:inherit;text-decoration:none}
+a.row.anleitung:active{background:rgba(0,0,0,.04)}
 .ag-koeder{margin:8px 0}
 .ag-zeile{display:flex;gap:8px}.ag-zeile .btn{flex:1}
 .ag-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
@@ -5027,8 +5029,8 @@ function bewegungen(){
  for(const [ym,md] of Object.entries(docs("monate"))){
   for(const z of md.zahlungen||[]) alle.push({datum:z.datum,art:"beitrag",cents:z.cents,text:"Beitrag "+memberName(z.mitglied)});
   for(const [id,cents] of Object.entries(md.bezahlt||{})) alle.push({datum:ym+"-01">"2026-12-09"?ym+"-01":"2026-12-09",art:"beitrag",cents,text:"Beitrag "+memberName(id)});
-  for(const x of md.einnahmen||[]) if(x.konto!=="giro") alle.push({datum:x.datum,art:"ein",cents:x.cents,text:x.art+(x.text?": "+x.text:"")});
-  for(const x of md.ausgaben||[]) if(x.konto!=="giro") alle.push({datum:x.datum,art:"aus",cents:x.cents,text:x.art+(x.text?": "+x.text:"")});
+  for(const x of md.einnahmen||[]) if(x.konto!=="giro") alle.push({datum:x.datum,art:"ein",cents:x.cents,text:x.art+(x.text?": "+x.text:""),id:x.id,beleg:!!x.beleg});
+  for(const x of md.ausgaben||[]) if(x.konto!=="giro") alle.push({datum:x.datum,art:"aus",cents:x.cents,text:x.art+(x.text?": "+x.text:""),id:x.id,beleg:!!x.beleg});
   for(const u of md.umbuchungen||[]) alle.push({datum:u.datum,art:u.nach==="giro"?"aus":"ein",um:true,cents:u.cents,text:u.nach==="giro"?"Aufs Girokonto eingezahlt":"Vom Girokonto abgehoben"});
  }
  return alle.sort((a,b)=>a.datum.localeCompare(b.datum));
@@ -5036,7 +5038,7 @@ function bewegungen(){
 function giroBewegungen(){
  const alle=[];
  for(const [ym,md] of Object.entries(docs("monate"))){
-  for(const [typ,key] of Object.entries(LISTE)) for(const x of md[key]||[]) if(x.konto==="giro") alle.push({ym,id:x.id,datum:x.datum,art:typ,cents:x.cents,text:x.art+(x.text?": "+x.text:"")});
+  for(const [typ,key] of Object.entries(LISTE)) for(const x of md[key]||[]) if(x.konto==="giro") alle.push({ym,id:x.id,datum:x.datum,art:typ,cents:x.cents,text:x.art+(x.text?": "+x.text:""),beleg:!!x.beleg});
   for(const u of md.umbuchungen||[]) alle.push({ym,id:u.id,um:true,datum:u.datum,art:u.nach==="giro"?"ein":"aus",cents:u.cents,text:u.nach==="giro"?"Einzahlung aus der Handkassa":"Abhebung in die Handkassa"});
  }
  return alle.sort((a,b)=>a.datum.localeCompare(b.datum));
@@ -5206,6 +5208,7 @@ function viewKassabuch(){
  if(canEdit()) out.push(bierKarte());
  out.push(giroKarte());
  if(downloads) out.push(h("div",{class:"chips"},btn("pdf-kassabuch","Kassabuch "+state.ym.slice(0,4)+" als PDF speichern",makeKassabuchPdf,"primary")));
+ out.push(sucheKarte());
  const k=kassabuch(state.ym+"-01",state.ym+"-31");
  const summe=(label,cents)=>h("div",{class:"row line"},h("b",{},label),h("b",{class:"amt"},eur(cents)));
  out.push(klapp("kbmonat","Kassabuch "+monthLabel(state.ym),
@@ -5216,6 +5219,53 @@ function viewKassabuch(){
     h("div",{class:"line small"},h("span",{},dlong(z.datum)),h("span",{},"Stand "+eur(z.stand))))),
    k.zeilen.length?summe(state.ym===today().slice(0,7)?"Stand am Monatsende":"Stand am Ende",k.ende):h("div",{class:"row small"},"In diesem Monat gibt es noch keine Bewegung."))));
  return out;
+}
+/* ---- Suchen im Kassabuch: Text, Betrag oder Mitglied, mit Filtern; darunter die Summe der Treffer ---- */
+const SUCHE_ZEIT=[["jahr","Dieses Jahr"],["vorjahr","Letztes Jahr"],["monat","Dieser Monat"],["alles","Alles"],["eigen","Eigener Zeitraum"]];
+function sucheTreffer(f){
+ const heute=today(), j=heute.slice(0,4);
+ const [von,bis]=f.zeit==="jahr"?[j+"-01-01",j+"-12-31"]:f.zeit==="vorjahr"?[(j-1)+"-01-01",(j-1)+"-12-31"]:f.zeit==="monat"?[heute.slice(0,7)+"-01",heute.slice(0,7)+"-31"]
+  :f.zeit==="eigen"?[f.von||"0000-00-00",f.bis||"9999-12-31"]:["0000-00-00","9999-12-31"];
+ const q=String(f.q||"").trim().toLowerCase(), betrag=q&&/^[\d.,€\s]+$/.test(q)?parseEuro(q):null;
+ const k=cfg().kassastand, g=cfg().girostand;
+ const alle=(f.konto!=="giro"?bewegungen().filter(x=>!k||x.datum>=k.datum).map(x=>Object.assign({konto:"kassa"},x)):[])
+  .concat(f.konto!=="kassa"?giroBewegungen().filter(x=>!g||x.datum>=g.datum).map(x=>Object.assign({konto:"giro"},x)):[]);
+ return alle.filter(x=>x.datum>=von&&x.datum<=bis)
+  .filter(x=>f.art==="alle"||(f.art==="um"?x.um:f.art==="aus"?x.art==="aus"&&!x.um:x.art!=="aus"&&!x.um))
+  .filter(x=>!f.beleg||x.beleg)
+  .filter(x=>!q||(betrag!==null&&x.cents===betrag)||String(x.text||"").toLowerCase().indexOf(q)>=0)
+  .sort((a,b)=>b.datum.localeCompare(a.datum));
+}
+function sucheKarte(){
+ const f=state.kbs||(state.kbs={q:"",zeit:"jahr",von:"",bis:"",art:"alle",konto:"beide",beleg:false});
+ const ergebnis=h("div",{id:"kbs-ergebnis"});
+ const zeige=()=>{
+  const t=sucheTreffer(f), ein=total(t.filter(x=>x.art!=="aus"),"cents"), aus=total(t.filter(x=>x.art==="aus"),"cents"), max=150;
+  ergebnis.replaceChildren(
+   h("div",{class:"row",id:"kbs-summe"},
+    h("div",{class:"line"},h("b",{},t.length+(t.length===1?" Treffer":" Treffer")),h("b",{class:"amt"},eur(ein-aus))),
+    h("div",{class:"line small"},h("span",{},"Einnahmen "+eur(ein)),h("span",{},"Ausgaben "+eur(aus)))),
+   t.length?h("div",{id:"kbs-liste"},t.slice(0,max).map(z=>h("div",{class:"row kbzeile"},
+    h("div",{class:"line"},h("span",{class:"name"},z.text),money(z.art==="aus"?"aus":"ein",z.cents)),
+    h("div",{class:"line small"},h("span",{},dlong(z.datum)+" · "+(z.konto==="giro"?"Girokonto":"Handkassa")+(z.um?" · Umbuchung":"")),
+     z.beleg&&z.id&&belegMoeglich()?btn("kbs-b-"+z.id,"Beleg ansehen",()=>belegZeigen(z.id),"chip"):z.beleg?h("span",{},"mit Beleg"):null))),
+     t.length>max?h("div",{class:"row small"},"Die ersten "+max+" von "+t.length+" Treffern. Grenze die Suche weiter ein."):null)
+   :h("div",{class:"row small",id:"kbs-leer"},"Nichts gefunden."));
+ };
+ const auswahl=(id,key,opts,label)=>h("label",{class:"field"},h("span",{},label),h("select",{id,"aria-label":label,onchange:e=>{f[key]=e.target.value; if(key==="zeit") render(); else zeige()}},
+  opts.map(([v,t])=>h("option",{value:v,selected:f[key]===v},t))));
+ const datum=(id,key,label)=>h("label",{class:"field"},h("span",{},label),h("input",{type:"date",id,value:f[key]||"",onchange:e=>{f[key]=e.target.value; zeige()}}));
+ zeige();
+ return klapp("kbsuche","Suchen und filtern",
+  h("div",{class:"pad form"},
+   h("label",{class:"field"},h("span",{},"Suchen"),h("input",{type:"search",id:"kbs-text",value:f.q,placeholder:"Text, Betrag oder Name",autocomplete:"off",style:"width:100%;flex:1 1 100%",oninput:e=>{f.q=e.target.value; zeige()}})),
+   auswahl("kbs-zeit","zeit",SUCHE_ZEIT,"Zeitraum"),
+   f.zeit==="eigen"?h("div",{class:"line",style:"gap:8px;flex-wrap:wrap"},datum("kbs-von","von","Von"),datum("kbs-bis","bis","Bis")):null,
+   auswahl("kbs-art","art",[["alle","Alles"],["ein","Einnahmen"],["aus","Ausgaben"],["um","Umbuchungen"]],"Art"),
+   auswahl("kbs-konto","konto",[["beide","Handkassa und Girokonto"],["kassa","Nur Handkassa"],["giro","Nur Girokonto"]],"Konto"),
+   h("label",{class:"check"},h("input",{type:"checkbox",id:"kbs-beleg",checked:!!f.beleg,onchange:e=>{f.beleg=e.target.checked; zeige()}}),h("span",{},"Nur Buchungen mit Beleg")),
+   btn("kbs-reset","Filter zurücksetzen",()=>{state.kbs=null; render()})),
+  ergebnis);
 }
 /* Handkassa und Girokonto eines Jahres ins PDF; gibt die Höhe zurück, bis zu der geschrieben wurde */
 function kassabuchTeil(doc,y,jahr,k){
@@ -5960,13 +6010,28 @@ function datenschutzKarte(){
  const p=t=>h("p",{style:"margin:0 0 8px"},t), b=(k,t)=>h("p",{style:"margin:0 0 8px"},h("b",{},k+" "),t);
  return klapp("datenschutz","Datenschutz: was die App speichert",h("div",{class:"pad",id:"datenschutz"},
   b("Verantwortlich:","der Verein „Stammtisch zum schwulen Karpfen“. Ansprechpartner für alles rund um die App und deine Daten ist der Kassier."),
-  b("Was gespeichert wird:","Name, Spitzname, Funktion, Eintrittsdatum, Anwesenheit, Beiträge und Zahlungen, Zu- und Absagen. Freiwillig: Handynummer, E-Mail-Adresse und Geburtstag."),
+  b("Was gespeichert wird:","Name, Spitzname, Funktion, Eintrittsdatum, Anwesenheit, Beiträge und Zahlungen, Zu- und Absagen. Freiwillig: Handynummer, E-Mail-Adresse und Geburtstag, beim Angelspiel die beste Runde des Monats (nur wenn du bei der Monatswertung mitmachst)."),
   b("Wozu:","für die Mitgliederverwaltung, die Kassa und die Organisation von Stammtisch, Ausflug und Dorffest. Grundlage ist deine Mitgliedschaft, für Buchungen auch die gesetzliche Aufzeichnungspflicht."),
-  b("Wer was sieht:","Alle Mitglieder sehen Namen, Spitznamen, Anwesenheit, Zusagen und von Geburtstagen Tag, Monat und Alter. Deinen offenen Betrag siehst nur du. Funktionäre sehen zusätzlich das volle Geburtsdatum und den Eintritt. Handynummer und E-Mail sieht nur der Kassier."),
+  b("Wer was sieht:","Alle Mitglieder sehen Namen, Spitznamen, Anwesenheit, Zusagen, die Monatswertung beim Angeln (nur wer mitmacht, mit Spitznamen) und von Geburtstagen Tag, Monat und Alter. Deinen offenen Betrag siehst nur du. Funktionäre sehen zusätzlich das volle Geburtsdatum und den Eintritt. Handynummer und E-Mail sieht nur der Kassier."),
   b("Wo:","in einer Datenbank bei Supabase mit Rechenzentrum in Irland, also in der EU. Die Seite der App liegt bei GitHub. Dort werden keine Mitgliederdaten gespeichert; beim Öffnen verarbeitet GitHub wie jede Website technisch die Internet-Adresse deines Geräts. Es gibt keine Werbung und kein Tracking."),
   b("Wie lange:","solange du Mitglied bist. Nach einem Austritt löscht der Kassier Handynummer, E-Mail und Geburtstag. Buchungen bleiben 7 Jahre, weil es die Aufbewahrungspflicht (§ 132 BAO) verlangt. Jede Änderung bleibt zur Sicherheit 90 Tage im Verlauf, dazu kommen Datensicherungen."),
   b("Deine Rechte:","Du kannst jederzeit beim Kassier Auskunft verlangen, Fehler berichtigen oder Daten löschen lassen und widersprechen, zum Beispiel dass dein Geburtstag angezeigt wird. Beschwerden gehen an die österreichische Datenschutzbehörde (dsb.gv.at)."),
-  p(h("span",{class:"small"},"Auf deinem Gerät speichert die App nur Einstellungen und den letzten Stand für die Nutzung ohne Netz. „Auf diesem Gerät abmelden“ löscht das."))));
+  p(h("span",{class:"small"},"Auf deinem Gerät speichert die App nur Einstellungen, dein Fangbuch vom Angelspiel und den letzten Stand für die Nutzung ohne Netz. „Auf diesem Gerät abmelden“ löscht das."))));
+}
+/* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
+const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
+function anleitungenKarte(){
+ if(HANDY||state.vorschau) return null;
+ const link=(id,datei,text,info)=>h("a",{class:"row anleitung",id,href:ANLEITUNG_URL+datei,target:"_blank",rel:"noopener"},
+  h("div",{class:"line"},h("b",{},text),h("span",{class:"weiter"},"PDF ›")),info?h("div",{class:"small"},info):null);
+ const funk=chef()||istAmt();
+ return klapp("anleitungen","Anleitungen",
+  h("div",{class:"pad small"},"Zum Lesen oder Speichern. Es öffnet sich ein PDF."),
+  link("al-kurz","So-funktioniert-die-App.pdf","So funktioniert die App","Kurz und bündig, 2 Seiten."),
+  link("al-mitglied","Mitglied-Anleitung.pdf","Anleitung für Mitglieder","Alles Schritt für Schritt."),
+  funk?link("al-funk","Funktionaer-Anleitung.pdf","Anleitung für Funktionäre","Code, Meldungen, Termine und Mitteilungen."):null,
+  link("al-rechte","Rechte-und-Rollen.pdf","Wer darf was?","Rechte von Mitglied, Funktionär und Kassier."),
+  chef()?h("div",{class:"pad small",id:"al-kassier"},"Deine Kassier-Anleitung und den Notfallplan gibt es nur im Admin-Paket. Sie gehören nicht ins Netz."):null);
 }
 function spitzKarte(){
  const api=window.STK_ONLINE_API;
@@ -5996,7 +6061,7 @@ function funkEinstKarte(){
   :[h("div",{},"Den Code schickt dir der Kassier. Du gibst ihn nur einmal ein."),funkEingabe("fke")]));
 }
 function viewMeineEinstellungen(){
- return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"),funkEinstKarte(),anzeigeKarte(),spitzKarte(),mailKarte(),anordnenKarte(),bildKarte(),alsFunk()?offlineKarte():null,datenschutzKarte(),ONLINE?abmeldenKarte():null].filter(Boolean);
+ return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"),funkEinstKarte(),anzeigeKarte(),spitzKarte(),mailKarte(),anordnenKarte(),bildKarte(),alsFunk()?offlineKarte():null,anleitungenKarte(),datenschutzKarte(),ONLINE?abmeldenKarte():null].filter(Boolean);
 }
 /* E-Mail für die Einladung zur App; leer ist erlaubt */
 const MAIL_FORM=/^[^\s@,;<>()"]+@[^\s@,;<>()"]+\.[^\s@,;<>()".]{2,}$/;
@@ -6043,7 +6108,7 @@ function viewEinstellungen(){
  const conf=cfg(), alle=members(), out=[];
  const gruppe=(id,titel,text)=>h("div",{class:"einst-gruppe",id:id,role:"heading","aria-level":"2"},h("b",{},titel),h("span",{},text));
  out.push(h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"));
- out.push(gruppe("gr-dich","Für dich","Wie die App auf diesem Handy aussieht."),anzeigeKarte(),bildKarte(),anordnenKarte());
+ out.push(gruppe("gr-dich","Für dich","Wie die App auf diesem Handy aussieht."),anzeigeKarte(),bildKarte(),anordnenKarte(),anleitungenKarte());
  out.push(gruppe("gr-admin","Verwaltung (Admin)","Gilt für den ganzen Verein. Nur du kannst das ändern."));
  out.push(card("Mitglieder",h("div",{class:"pad form"},
   h("div",{class:"small"},"Namen, Nummern, E-Mail, Geburtstage und Funktionen"),
