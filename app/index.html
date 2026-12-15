@@ -672,6 +672,7 @@ input[size]{width:7.5em}
 .seg .btn[aria-selected="true"]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.18)}
 </style>
 <style data-app>
+.einst-gruppe{display:flex;flex-direction:column;gap:2px;margin:22px 0 10px;padding:12px 16px;border-radius:14px;background:var(--tief);color:#f4e4b0}.einst-gruppe b{font-family:var(--kopf);font-size:1.3rem;font-weight:600;letter-spacing:.01em}.einst-gruppe span{color:#d7dcd4;font-size:.95rem}
 :root{--foto-breite:100vw;--schleier:linear-gradient(rgba(10,34,27,.34),rgba(10,34,27,.5));--ruhe:rgba(233,228,216,.84)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--schleier:linear-gradient(rgba(12,20,14,.55),rgba(12,20,14,.72));--ruhe:rgba(12,20,14,.8)}:root:not([data-theme="light"]) #hintergrund .foto{filter:brightness(.92)}}
 :root[data-theme="dark"]{--schleier:linear-gradient(rgba(12,20,14,.55),rgba(12,20,14,.72));--ruhe:rgba(12,20,14,.8)}
@@ -1755,7 +1756,7 @@ function mitgliederListe(alt){
 function cfg(){
  const c=docs("einstellungen").verein||{};
  return {mitglieder:mitgliederListe(c.mitglieder),preise:c.preise||START_PREISE,anlaesse:anlassListe(c.anlaesse),
-  artenAus:c.artenAus||START_ARTEN.artenAus,artenEin:(c.artenEin||START_ARTEN.artenEin).map(a=>a==="Getränkeverkauf"?"Bierkassa":a).filter((a,i,l)=>l.indexOf(a)===i),kassier:c.kassier||(docs("verein").liste||{}).kassier||KASSIER_STD,kassastand:c.kassastand||null,girostand:c.girostand||null,bargrenze:typeof c.bargrenze==="number"?c.bargrenze:200000,bierpreis:c.bierpreis>0?c.bierpreis:150};
+  artenAus:c.artenAus||START_ARTEN.artenAus,artenEin:(c.artenEin||START_ARTEN.artenEin).map(a=>a==="Getränkeverkauf"?"Bierkassa":a).filter((a,i,l)=>l.indexOf(a)===i),kassier:c.kassier||(docs("verein").liste||{}).kassier||KASSIER_STD,kassastand:c.kassastand||null,girostand:c.girostand||null,bargrenze:typeof c.bargrenze==="number"?c.bargrenze:200000,bierpreis:c.bierpreis>0?c.bierpreis:150,dfWaren:Array.isArray(c.dfWaren)?c.dfWaren:undefined};
 }
 const saveCfg=patch=>save("einstellungen/verein",Object.assign(copy(cfg()),patch));
 const members=()=>cfg().mitglieder.map(m=>Object.assign({},m,{name:vollName(m)})).sort((a,b)=>a.name.localeCompare(b.name,"de"));
@@ -2203,7 +2204,7 @@ function viewBuchungen(c){
   const anlaesse=conf.anlaesse.filter(a=>a.aktiv!==false||a.id===f.anlass);
   const typ=(t,label)=>btn("typ-"+t,label,()=>{if(f.typ!==t){f.typ=t;f.art="";if(f.anlass==="stammtisch"||f.anlass==="versorger") f.anlass=t==="aus"?"versorger":"stammtisch";render()}},"chip",{"aria-pressed":String(f.typ===t)});
   out.push(card(f.id?"Buchung ändern":"Neue Sondereinnahme / -ausgabe",h("div",{class:"pad form"},
-   h("div",{class:"chips",style:"margin:0"},typ("aus","Ausgabe · Geld raus"),typ("ein","Einnahme · Geld rein")),
+   h("div",{class:"chips",style:"margin:0"},typ("aus","Ausgabe"),typ("ein","Einnahme")),
    kontoWahl(f,"x-konto",f.typ),
    h("label",{class:"field"},h("span",{},"Anlass: Wofür?"),h("select",{id:"x-anlass","aria-label":"Anlass",onchange:e=>f.anlass=e.target.value},anlaesse.map(a=>h("option",{value:a.id,selected:f.anlass===a.id},a.name)))),
    h("label",{class:"field"},h("span",{},"Art: Was genau?"),h("select",{id:"x-art","aria-label":"Art",onchange:e=>f.art=e.target.value},arten.map(a=>h("option",{value:a,selected:f.art===a},a)))),
@@ -2355,6 +2356,16 @@ const DF_ARTEN={ein:["Getränkeverkauf","Speisenverkauf","Sonstiges"],aus:["Getr
 /* Speisen mit Menge und Geld je Fest – die Grundlage für den Vergleich in den folgenden Jahren.
    Fisch ist besonders: gekauft in kg, verkauft in Stück. Verkauft = Steckerl vorher minus Steckerl übrig. */
 const DF_WAREN=[["fisch","Fisch","kg"],["salat","Kartoffelsalat","kg"],["kren","Oberskren","kg"],["baguette","Baguette","Stück"]];
+const DF_EINHEITEN=["kg","Stück","Liter","Portionen"];
+/* Die Speisen kann der Kassier ändern, ergänzen und entfernen. Entfernte bleiben in den alten Daten und im Kassabuch erhalten. */
+function dfWaren(){
+ const l=(docs("einstellungen").verein||{}).dfWaren;
+ if(!Array.isArray(l)) return DF_WAREN;
+ return l.filter(x=>istObjekt(x)&&typeof x.id==="string"&&/^[a-z0-9]{1,20}$/.test(x.id)&&typeof x.name==="string"&&x.name.trim()).map(x=>[x.id,x.name.trim().slice(0,40),DF_EINHEITEN.includes(x.einheit)?x.einheit:"kg"]);
+}
+/* intern immer mit Fisch rechnen (Bericht), auch wenn er nicht in der Liste steht */
+const dfAlleWaren=()=>{const l=dfWaren(); return l.some(([id])=>id==="fisch")?l:[["fisch","Fisch","kg"],...l]};
+const dfSpeichernWaren=l=>saveCfg({dfWaren:l.map(([id,name,einheit])=>({id,name,einheit}))});
 const DF_GETRAENKE=["Bier","Radler","Limonade","Wasser","Wein / Spritzer"];
 const dfStandardJahr=()=>{const t=termine().find(t=>terminEnde(t)>=today()&&terminArtVon(t)==="dorffest");return (t?t.datum:today()).slice(0,4)};
 const dfJahr=()=>state.dfJahr||dfStandardJahr();
@@ -2375,7 +2386,7 @@ function dfDaten(j){
  const reihen=Array.isArray(d.getraenke)?d.getraenke:DF_GETRAENKE.map((name,i)=>({id:"g"+i,name}));
  return {fisch:f,
   getraenke:reihen.map(x=>({id:String(x.id),name:String(x.name||""),gekauft:anzahlZahl(x.gekauft),verkauft:anzahlZahl(x.verkauft)})),
-  speisen:DF_WAREN.reduce((o,[id])=>{const w=(d.speisen||{})[id]||{}; o[id]=id==="fisch"?dfFisch(mengeLesen(w.gekauft)||0,mengeLesen(w.steckerl)||0,w.uebrig==null?null:mengeLesen(w.uebrig)||0):{gekauft:mengeLesen(w.gekauft)||0,verkauft:mengeLesen(w.verkauft)||0}; return o},{})};
+  speisen:dfAlleWaren().reduce((o,[id])=>{const w=(d.speisen||{})[id]||{}; o[id]=id==="fisch"?dfFisch(mengeLesen(w.gekauft)||0,mengeLesen(w.steckerl)||0,w.uebrig==null?null:mengeLesen(w.uebrig)||0):{gekauft:mengeLesen(w.gekauft)||0,verkauft:mengeLesen(w.verkauft)||0}; return o},{})};
 }
 /* uebrig fehlt, solange noch nicht gezählt wurde */
 function dfFisch(gekauft,steckerl,uebrig){
@@ -2387,8 +2398,8 @@ const dfGramm=(kg,stueck)=>kg&&stueck?Math.round(kg*1000/stueck):0;
 /* Ein Jahr im Überblick, für Vergleich und PDF */
 function dfJahresWerte(j){
  const k=dfKassa(j), d=dfDaten(j);
- const waren=DF_WAREN.reduce((o,[id])=>{o[id]={gekauft:d.speisen[id].gekauft,verkauft:d.speisen[id].verkauft,steckerl:d.speisen[id].steckerl||0,uebrig:d.speisen[id].uebrig,einkauf:total(dfPosten(k,j,id,"aus"),"cents"),erloes:total(dfPosten(k,j,id,"ein"),"cents")}; return o},{});
- const leer=!k.liste.length&&!d.getraenke.some(x=>x.gekauft||x.verkauft)&&!DF_WAREN.some(([id])=>waren[id].gekauft||waren[id].verkauft||waren[id].steckerl);
+ const waren=dfAlleWaren().reduce((o,[id])=>{o[id]={gekauft:d.speisen[id].gekauft,verkauft:d.speisen[id].verkauft,steckerl:d.speisen[id].steckerl||0,uebrig:d.speisen[id].uebrig,einkauf:total(dfPosten(k,j,id,"aus"),"cents"),erloes:total(dfPosten(k,j,id,"ein"),"cents")}; return o},{});
+ const leer=!k.liste.length&&!d.getraenke.some(x=>x.gekauft||x.verkauft)&&!dfAlleWaren().some(([id])=>waren[id].gekauft||waren[id].verkauft||waren[id].steckerl);
  return {j,k,d,waren,leer};
 }
 const dfAlleJahre=()=>[...new Set([...Object.keys(docs("dorffest")),...Object.entries(docs("monate")).flatMap(([ym,md])=>[...(md.einnahmen||[]),...(md.ausgaben||[])].filter(x=>x.anlass==="dorffest").map(x=>festJahr(x,ym)))])].sort();
@@ -2413,8 +2424,10 @@ function dfBuchen(j){
  if(save("monate/"+ym,md)){state.df=Object.assign({},f,{betrag:"",text:""});toast((f.typ==="ein"?"Einnahme ":"Ausgabe ")+eur(cents)+" gespeichert.");render()}
 }
 function dfSpeisenSpeichern(j,fest){
- const e=state.dfEingabe||{}, d=dfDaten(j), k=dfKassa(j), speisen={}, neu=[];
- for(const [id,name,einheit] of DF_WAREN){
+ const e=state.dfEingabe||{}, d=dfDaten(j), k=dfKassa(j), neu=[];
+ /* Was zu entfernten Speisen schon gespeichert war, bleibt erhalten */
+ const speisen=Object.assign({},(docs("dorffest")[j]||{}).speisen||{});
+ for(const [id,name,einheit] of dfWaren()){
   speisen[id]={};
   for(const [feldname,kurz,label] of id==="fisch"?[["gekauft","g","gekauft"]]:[["gekauft","g","gekauft"],["verkauft","v","verkauft"]]){
    const t=e["w-"+id+"-"+kurz], n=t==null?d.speisen[id][feldname]:mengeLesen(t);
@@ -2457,6 +2470,31 @@ function dfSpeisenSpeichern(j,fest){
  for(const key of Object.keys(e)) if(key.indexOf("w-")===0) delete e[key];
  toast("Speisen gespeichert."); render();
 }
+/* Liste der Speisen bearbeiten: umbenennen, Einheit ändern, entfernen, ergänzen */
+function dfWarenBearbeiten(){
+ const offen=!!state.dfWarenEdit, l=dfWaren();
+ if(!offen) return h("div",{class:"pad form",style:"border-top:1px solid var(--line)"},btn("dfw-auf","Speisen ändern oder entfernen",()=>{state.dfWarenEdit={neu:"",einheit:"kg"};render()}));
+ const f=state.dfWarenEdit;
+ const setze=(i,patch)=>{const n=l.map(x=>x.slice()); Object.assign(n[i],patch); dfSpeichernWaren(n)};
+ return h("div",{class:"pad form",id:"dfw-liste",style:"border-top:1px solid var(--line)"},
+  h("b",{},"Speisen ändern"),
+  h("div",{class:"small"},"Name und Einheit gelten ab sofort. Entfernte Speisen verschwinden aus der Liste. Schon gebuchte Beträge bleiben im Kassabuch."),
+  l.map(([id,name,einheit],i)=>h("div",{class:"row",id:"dfw-"+id,style:"padding:10px 0"},
+   h("input",{type:"text",id:"dfw-name-"+id,value:name,maxlength:40,"aria-label":"Name der Speise",onchange:ev=>{const t=ev.target.value.trim(); if(!t){toast("Bitte einen Namen eingeben.");render();return} if(t!==name){setze(i,{1:t});toast("Geändert: "+t+".")}}}),
+   h("div",{class:"chips",style:"margin:8px 0 0"},
+    h("select",{id:"dfw-einheit-"+id,"aria-label":"Einheit von "+name,disabled:id==="fisch",onchange:ev=>setze(i,{2:ev.target.value})},DF_EINHEITEN.map(x=>h("option",{value:x,selected:x===einheit},x))),
+    confirmButton("dfw-weg-"+id,"Entfernen",name+" wirklich entfernen?",()=>{dfSpeichernWaren(l.filter(x=>x[0]!==id)); toast(name+" entfernt.")})))),
+  h("div",{class:"row",style:"padding:10px 0"},h("b",{},"Neue Speise"),
+   feld("dfw-neu",f,"neu",{placeholder:"z. B. Brot",maxlength:40,"aria-label":"Neue Speise"}),
+   h("div",{class:"chips",style:"margin:8px 0 0"},
+    h("select",{id:"dfw-neu-einheit","aria-label":"Einheit",onchange:ev=>f.einheit=ev.target.value},DF_EINHEITEN.map(x=>h("option",{value:x,selected:x===f.einheit},x))),
+    btn("dfw-hinzu","Hinzufügen",()=>{
+     const t=String(f.neu||"").trim(); if(!t) return toast("Bitte einen Namen eingeben.");
+     if(l.some(x=>x[1].toLowerCase()===t.toLowerCase())) return toast(t+" gibt es schon.");
+     if(dfSpeichernWaren([...l,["s"+Date.now().toString(36).slice(-8),t,f.einheit||"kg"]])){f.neu="";toast(t+" hinzugefügt.")}
+    },"primary"))),
+  btn("dfw-zu","Fertig",()=>{state.dfWarenEdit=null;render()}));
+}
 function viewDorffest(){
  const j=dfJahr(), k=dfKassa(j), d=dfDaten(j), out=[];
  const jahre=[...new Set([j,dfStandardJahr(),...Object.keys(docs("dorffest")),...Object.entries(docs("monate")).filter(([,md])=>[...(md.einnahmen||[]),...(md.ausgaben||[])].some(x=>x.anlass==="dorffest")).flatMap(([ym,md])=>[...(md.einnahmen||[]),...(md.ausgaben||[])].filter(x=>x.anlass==="dorffest").map(x=>festJahr(x,ym)))])].sort();
@@ -2472,7 +2510,7 @@ function viewDorffest(){
  const f=state.df||(state.df={typ:"ein",art:DF_ARTEN.ein[0],betrag:"",text:"",datum:[j,String(+j-1)].includes(standard.slice(0,4))?standard:j+"-01-01"});
  const typ=(t,label)=>btn("df-"+t,label,()=>{if(f.typ!==t){f.typ=t;f.art=DF_ARTEN[t][0];render()}},"chip",{"aria-pressed":String(f.typ===t)});
  out.push(card("Geld eintragen",h("div",{class:"pad form"},
-  h("div",{class:"chips",style:"margin:0"},typ("ein","Einnahme · Geld rein"),typ("aus","Ausgabe · Geld raus")),
+  h("div",{class:"chips",style:"margin:0"},typ("ein","Einnahme"),typ("aus","Ausgabe")),
   h("div",{class:"chips",style:"margin:0"},DF_ARTEN[f.typ].map((a,i)=>btn("df-art-"+i,a,()=>{f.art=a;render()},"chip",{"aria-pressed":String(f.art===a)}))),
   kontoWahl(f,"df-konto",f.typ),
   feld("df-betrag",f,"betrag",{inputmode:"decimal",placeholder:"Betrag in €","aria-label":"Betrag"}),
@@ -2486,7 +2524,7 @@ function viewDorffest(){
  const jetzt=dfJahresWerte(j), vor=dfAlleJahre().filter(x=>x<j).map(dfJahresWerte).filter(x=>!x.leer).pop();
  const spFeld=(key,alt,label,aria,nach)=>h("label",{class:"menge"},h("span",{},label),h("input",{type:"text",inputmode:"decimal",maxlength:10,id:"df-"+key,value:e[key]!=null?e[key]:alt,placeholder:"0","aria-label":aria,oninput:ev=>{e[key]=ev.target.value;if(nach) nach()}}));
  /* Fisch: Was verkauft wurde, ergibt sich beim Tippen aus den übrigen Steckerln */
- const fischZeile=()=>{
+ const fischZeile=(name)=>{
   const w=jetzt.waren.fisch, v=vor&&vor.waren.fisch, geld=c=>c?nf.format(c/100):"";
   const aus=h("output",{id:"df-fisch-verkauft",class:"ergebnis","aria-live":"polite"}), schnitt=h("div",{class:"small",id:"df-fisch-schnitt"}), warnung=h("div",{class:"small bad"});
   const rechne=()=>{
@@ -2498,7 +2536,7 @@ function viewDorffest(){
   };
   rechne();
   return h("div",{class:"row",id:"df-ware-fisch"},
-   h("div",{class:"line"},h("span",{class:"name"},"Fisch"),h("span",{class:"small"},"kg und Stück")),
+   h("div",{class:"line"},h("span",{class:"name"},name),h("span",{class:"small"},"kg und Stück")),
    h("div",{class:"mengen"},spFeld("w-fisch-g",w.gekauft?mengeText(w.gekauft):"","Gekauft (kg)","Fisch gekauft in Kilogramm",rechne),spFeld("w-fisch-a",geld(w.einkauf),"Einkauf €","Fisch Einkauf in Euro")),
    h("div",{class:"mengen"},spFeld("w-fisch-s",w.steckerl?String(w.steckerl):"","Steckerl vorher","Steckerl vor dem Fest",rechne),spFeld("w-fisch-u",w.uebrig===undefined?"":String(w.uebrig),"Steckerl übrig","Steckerl nach dem Fest übrig",rechne)),
    h("div",{class:"mengen"},spFeld("w-fisch-e",geld(w.erloes),"Erlös €","Fisch Erlös in Euro"),h("div",{class:"menge"},h("span",{},"Verkaufte Fische"),aus)),
@@ -2508,8 +2546,8 @@ function viewDorffest(){
  };
  out.push(card("Speisen",
   h("div",{class:"pad small"},"Gesamtmengen und Gesamtbeträge zum Fest. Die Beträge landen im Kassabuch, bitte nicht oben noch einmal eintragen."),
-  h("div",{},DF_WAREN.map(([id,name,einheit])=>{
-   if(id==="fisch") return fischZeile();
+  h("div",{},dfWaren().map(([id,name,einheit])=>{
+   if(id==="fisch") return fischZeile(name);
    const w=jetzt.waren[id], v=vor&&vor.waren[id], menge=n=>n?mengeText(n):"", geld=c=>c?nf.format(c/100):"";
    return h("div",{class:"row",id:"df-ware-"+id},
     h("div",{class:"line"},h("span",{class:"name"},name),h("span",{class:"small"},einheit)),
@@ -2520,7 +2558,8 @@ function viewDorffest(){
   })),
   h("div",{class:"pad form"},
    h("div",{class:"small"},"Erlös nur ausfüllen, wenn getrennt kassiert wird. Sonst oben als „Speisenverkauf“ eintragen."),
-   btn("df-speisen-ok","Speisen speichern",()=>dfSpeisenSpeichern(j,fest),"primary"))));
+   btn("df-speisen-ok","Speisen speichern",()=>dfSpeisenSpeichern(j,fest),"primary")),
+  canEdit()&&chef()?dfWarenBearbeiten():null));
 
  /* Mengen: tippen, dann einmal speichern */
  const wert=(key,alt)=>e[key]!=null?e[key]:alt?String(alt):"";
@@ -2563,9 +2602,9 @@ function dfReport(){
  const el=klapp("dfreport","Report: Jahre im Vergleich",
   h("div",{class:"pad small"},"Beträge in ganzen Euro."),
   tabelle("Geld",["Jahr","Umsatz","Ausgaben","Gewinn"],jahre.map(x=>[x.j,dfEuro(x.k.ein),dfEuro(x.k.aus),Math.round(x.k.gewinn/100).toLocaleString("de-DE")])),
-  tabelle("Fisch: Mengen",["Jahr","kg","Steckerl","übrig","verkauft"],jahre.map(x=>{const w=x.waren.fisch; return [x.j,dfMenge(w.gekauft),dfMenge(w.steckerl),w.uebrig===undefined?"–":mengeText(w.uebrig),dfMenge(w.verkauft)]})),
-  tabelle("Fisch: Geld",["Jahr","Einkauf €","Erlös €","g je Fisch"],jahre.map(x=>{const w=x.waren.fisch; return [x.j,dfEuro(w.einkauf),dfEuro(w.erloes),dfMenge(dfGramm(w.gekauft,w.verkauft))]})),
-  DF_WAREN.slice(1).map(([id,name,einheit])=>tabelle(name+" ("+einheit+")",["Jahr","gekauft","verkauft","Einkauf €","Erlös €"],
+  !dfWaren().some(([id])=>id==="fisch")?null:tabelle("Fisch: Mengen",["Jahr","kg","Steckerl","übrig","verkauft"],jahre.map(x=>{const w=x.waren.fisch; return [x.j,dfMenge(w.gekauft),dfMenge(w.steckerl),w.uebrig===undefined?"–":mengeText(w.uebrig),dfMenge(w.verkauft)]})),
+  !dfWaren().some(([id])=>id==="fisch")?null:tabelle("Fisch: Geld",["Jahr","Einkauf €","Erlös €","g je Fisch"],jahre.map(x=>{const w=x.waren.fisch; return [x.j,dfEuro(w.einkauf),dfEuro(w.erloes),dfMenge(dfGramm(w.gekauft,w.verkauft))]})),
+  dfWaren().filter(([id])=>id!=="fisch").map(([id,name,einheit])=>tabelle(name+" ("+einheit+")",["Jahr","gekauft","verkauft","Einkauf €","Erlös €"],
    jahre.map(x=>{const w=x.waren[id]; return [x.j,dfMenge(w.gekauft),dfMenge(w.verkauft),dfEuro(w.einkauf),dfEuro(w.erloes)]}))),
   jahre.some(x=>x.d.getraenke.some(g=>g.gekauft||g.verkauft))&&tabelle("Getränke: gekauft / verkauft",["Getränk",...jahre.map(x=>x.j)],
    dfGetraenkeNamen(jahre).map(name=>[name,...jahre.map(x=>{const g=dfGetraenk(x,name); return g.gekauft||g.verkauft?dfMenge(g.gekauft)+" / "+dfMenge(g.verkauft):"–"})])));
@@ -2586,12 +2625,12 @@ async function makeDorffestPdf(){
   const zellen=(x,id,einheit)=>{const m=n=>mengeText(n)+" "+einheit;
    return id==="fisch"?[mengeText(x.gekauft)+" kg, "+mengeText(x.steckerl)+" Steckerl",x.uebrig===undefined?"-":mengeText(x.verkauft)+" Stück",x.uebrig===undefined?"-":mengeText(x.uebrig)+" Steckerl"]
     :[m(x.gekauft),m(x.verkauft),m(Math.round((x.gekauft-x.verkauft)*100)/100)]};
-  y=tabelle("Speisen","speisen",y,{head:[["Ware","Gekauft","Verkauft","Übrig","Einkauf","Erlös"]],body:DF_WAREN.map(([id,name,einheit])=>[name,...zellen(w[id],id,einheit),geld(w[id].einkauf),geld(w[id].erloes)])},1,2,3,4,5);
+  y=tabelle("Speisen","speisen",y,{head:[["Ware","Gekauft","Verkauft","Übrig","Einkauf","Erlös"]],body:dfWaren().map(([id,name,einheit])=>[name,...zellen(w[id],id,einheit),geld(w[id].einkauf),geld(w[id].erloes)])},1,2,3,4,5);
   y=tabelle("Getränke","versorger",y,{head:[["Getränk","Gekauft","Verkauft","Übrig"]],body:d.getraenke.map(x=>[x.name,x.gekauft,x.verkauft,x.gekauft-x.verkauft])},1,2,3);
   const jahre=dfAlleJahre().map(dfJahresWerte).filter(x=>!x.leer);
   if(jahre.some(x=>x.j!==j)){
    y=tabelle("Vergleich: Geld","ergebnis",y,{head:[["Jahr","Umsatz","Ausgaben","Gewinn"]],body:jahre.map(x=>[x.j,eur(x.k.ein),eur(x.k.aus),minus(eur(x.k.gewinn))])},1,2,3);
-   y=tabelle("Vergleich: Speisen","speisen",y,{head:[["Ware","Jahr","Gekauft","Verkauft","Übrig","Einkauf","Erlös"]],body:DF_WAREN.flatMap(([id,name,einheit])=>jahre.map(x=>[name,x.j,...zellen(x.waren[id],id,einheit),geld(x.waren[id].einkauf),geld(x.waren[id].erloes)]))},2,3,4,5,6);
+   y=tabelle("Vergleich: Speisen","speisen",y,{head:[["Ware","Jahr","Gekauft","Verkauft","Übrig","Einkauf","Erlös"]],body:dfWaren().flatMap(([id,name,einheit])=>jahre.map(x=>[name,x.j,...zellen(x.waren[id],id,einheit),geld(x.waren[id].einkauf),geld(x.waren[id].erloes)]))},2,3,4,5,6);
    tabelle("Vergleich: Getränke","versorger",y,{head:[["Getränk","Jahr","Gekauft","Verkauft"]],body:dfGetraenkeNamen(jahre).flatMap(name=>jahre.map(x=>{const g=dfGetraenk(x,name); return [name,x.j,g.gekauft,g.verkauft]}))},2,3);
   }
   await pdfSpeichern(doc,"Stammtisch Karpfen Dorffest "+j+".pdf");
@@ -3467,7 +3506,7 @@ const spitzBelegt=(alle,id,name)=>name?alle.find(m=>m.id!==id&&m.aktiv!==false&&
 const SCHRIFT_KEY="karpfen-schrift";
 let grosseSchrift=false; try{grosseSchrift=localStorage.getItem(SCHRIFT_KEY)==="gross"}catch(e){}
 function anzeigeKarte(){
- return card("Anzeige",h("div",{class:"pad form"},
+ return klapp("anzeige","Anzeige",h("div",{class:"pad form"},
   h("label",{class:"check"},h("input",{type:"checkbox",id:"schrift-gross",checked:grosseSchrift,onchange:e=>{
     grosseSchrift=e.target.checked; try{grosseSchrift?localStorage.setItem(SCHRIFT_KEY,"gross"):localStorage.removeItem(SCHRIFT_KEY)}catch(x){}
     render();
@@ -3546,7 +3585,10 @@ function teilenKlapp(){
 function viewEinstellungen(){
  if(!chef()) return viewMeineEinstellungen();
  const conf=cfg(), alle=members(), out=[];
- out.push(h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"),anzeigeKarte());
+ const gruppe=(id,titel,text)=>h("div",{class:"einst-gruppe",id:id,role:"heading","aria-level":"2"},h("b",{},titel),h("span",{},text));
+ out.push(h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"));
+ out.push(gruppe("gr-dich","Für dich","Wie die App auf diesem Handy aussieht."),anzeigeKarte(),bildKarte(),anordnenKarte());
+ out.push(gruppe("gr-admin","Verwaltung (Admin)","Gilt für den ganzen Verein. Nur du kannst das ändern."));
  out.push(card("Mitglieder",h("div",{class:"pad form"},
   h("div",{class:"small"},"Namen, Nummern, E-Mail, Geburtstage und Funktionen"),
   btn("zu-mitglieder","Mitglieder verwalten",()=>{state.zurueck="einstellungen";geheZu("mitglieder")},"primary"))));
@@ -3614,10 +3656,9 @@ function viewEinstellungen(){
   [["artenEin","Arten von Sondereinnahmen"],["artenAus","Arten von Sonderausgaben"]].map(([key,titel])=>[h("h3",{},titel),
    h("div",{},conf[key].map((a,i)=>zeile(key+"-"+i,a,conf[key].length>1?()=>saveCfg({[key]:cfg()[key].filter(y=>y!==a)}):null))),
    hinzu(key,"Neue Art",wert=>{if(!cfg()[key].includes(wert)) saveCfg({[key]:[...cfg()[key],wert]})})])));
- out.push(bildKarte(),anordnenKarte(),klapp("sicherung","Datensicherung",sicherungInhalt()));
+ out.push(klapp("sicherung","Datensicherung",sicherungInhalt()));
  if(chef()&&canEdit()&&!HANDY&&(!OEFFENTLICH||ONLINE)) out.push(echtKarte());
- if(ONLINE) out.push(abmeldenKarte());
- if(HANDY||FREI&&!ONLINE) return out;
+ if(HANDY||FREI&&!ONLINE){if(ONLINE) out.push(abmeldenKarte()); return out}
  if(!ONLINE) out.push(card("Kassier",h("div",{class:"pad form"},
   h("div",{},"Derzeit: "+memberName(conf.kassier)),
   btn("uebergabe","Kassier übergeben",()=>geheZu("uebergabe")))));
@@ -3626,6 +3667,7 @@ function viewEinstellungen(){
   h("div",{},"Wollen sie etwas melden (Anwesenheit, Termin, Mitteilung), schicken sie dir eine WhatsApp über „Meldung an den Kassier“. Du fügst sie auf der Startseite unter „Meldung übernehmen“ ein. Obmann und Schriftführer können dir zusätzlich Mitglieder, Austritte, Funktionen und Planer melden."),
   btn("meld-probe","Meldung ausprobieren",()=>geheZu("meldung")),
   ONLINE?null:h("div",{class:"small"},"Lade niemanden als „Editor“ ein. Ein Editor könnte die App umbauen und alle Daten sehen. Immer nur „Viewer“."))));
+ if(ONLINE) out.push(abmeldenKarte());
  return out;
 }
 
@@ -3707,6 +3749,7 @@ function mitgliedZeile(m){
   m.tel?h("div",{class:"small"},m.tel):h("div",{class:"small"},"keine Handynummer"),
   m.mail?h("div",{class:"small mail"},m.mail):null,
   tage?h("div",{class:"small"},tage):null,
+  darf&&!(ehrenWert(m.id,"geb")&&ehrenWert(m.id,"seit"))?h("div",{class:"small bad fehlt-datum"},[!ehrenWert(m.id,"geb")?"Geburtstag fehlt":"",!ehrenWert(m.id,"seit")?"Eintritt fehlt":""].filter(Boolean).join(", ")+" (bei „Ändern“ eintragen)"):null,
   nummerFraglich(m)?[h("div",{class:"small bad"},"Nummer bitte prüfen"),chef()?btn("nok-"+m.id,"Nummer stimmt",()=>setzeMitglied(m.id,{telOk:waNummer(m.tel)})):null]:null,
   h("div",{class:"reihe"},
    btn("me-"+m.id,"Ändern",()=>{state.mEdit={id:m.id,nach:m.nach,vor:m.vor,spitz:spitzVon(m),tel:m.tel||"",mail:m.mail||"",funktion:m.funktion||"",geb:datumText(ehrenWert(m.id,"geb")),seit:datumText(ehrenWert(m.id,"seit"))};state.confirm=null;render();const f=$("mform");if(f) f.scrollIntoView({block:"start"})}),
@@ -3728,7 +3771,6 @@ function viewMitglieder(){
    btn("m-add","Mitglied anlegen",neuesMitglied,"primary"))),
   card("Mitglieder ("+aktive().length+")",h("div",{},aktive().map(mitgliedZeile))),
   bereicheKarte(),
-  ehrenKlapp(),
   ehemalige.length?klapp("ehemalige","Ehemalige ("+ehemalige.length+")",h("div",{},ehemalige.map(m=>h("div",{class:"row line"},h("span",{},m.name),btn("mw-"+m.id,"Wieder aufnehmen",()=>{if(setzeMitglied(m.id,{aktiv:true,aus:""})) toast(m.name+" ist wieder Mitglied.")}))))):null
  ].filter(Boolean);
 }
@@ -3804,27 +3846,8 @@ function jubilaeenKarte(){
      spaeter.length?h("div",{class:"small"},"Als Nächstes: "+spaeter[0].m.name+" "+wasText(spaeter[0])):null),
   spaeter.length?h("details",{class:"mehr",open:!!state.klapp.jub,ontoggle:e=>{state.klapp.jub=e.target.open}},h("summary",{id:"kl-jub"},"Später im Jahr ("+spaeter.length+")"),h("div",{},spaeter.map(x=>zeile(x,false)))):null,
   fehlen?h("div",{class:"pad form"},h("div",{class:"small",id:"jub-fehlen"},"Bei "+fehlen+(fehlen===1?" Mitglied":" Mitgliedern")+" fehlt noch ein Datum."+(fk?" Bitte dem Kassier melden.":"")),
-   fk?null:btn("jub-ein","Daten eintragen",()=>{state.klapp.ehrentage=true;state.zurueck="start";geheZu("mitglieder");const z=$("kl-ehrentage");if(z) z.scrollIntoView()})):null);
+   fk?null:btn("jub-ein","Daten eintragen",()=>{state.zurueck="start";geheZu("mitglieder");setTimeout(()=>{const z=document.querySelector(".fehlt-datum");if(z) z.scrollIntoView({block:"center"})},50)})):null);
 }
-function ehrenKlapp(){
- const f=state.ehren||(state.ehren={});
- const wert=(m,key)=>{const e=f[m.id]; return e&&e[key]!=null?e[key]:datumText(ehrenWert(m.id,key))};
- const eingabe=(m,key,id,platz,name)=>h("input",{type:"text",id,value:wert(m,key),inputmode:"decimal",placeholder:platz,maxlength:12,"aria-label":name+" von "+m.name,oninput:e=>{(f[m.id]=f[m.id]||{})[key]=e.target.value}});
- return klapp("ehrentage","Geburtstage & Eintritt",
-  h("div",{class:"pad small"},"Geburtstag als 24.3.1975. Beim Eintritt reicht auch das Jahr, z. B. 2005. Zahlen mit Komma gehen auch (24,3,1975)."),
-  h("div",{},aktive().map(m=>h("div",{class:"row ehren"},h("div",{class:"name"},m.name),
-   h("label",{class:"field"},h("span",{},"Geburtstag"),eingabe(m,"geb","g-"+m.id,"24.3.1975","Geburtstag")),
-   h("label",{class:"field"},h("span",{},"Beim Verein seit"),eingabe(m,"seit","s-"+m.id,"2005","Eintritt"))))),
-  h("div",{class:"pad form"},btn("ehren-ok","Alle speichern",()=>{
-   const neu={};
-   for(const m of aktive()){
-    const x=lesePaar(wert(m,"geb"),wert(m,"seit"),m.name+": "); if(x.fehler) return toast(x.fehler);
-    neu[m.id]=x;
-   }
-   state.ehren={}; if(setzeEhren(neu)) toast("Geburtstage und Eintrittsdaten gespeichert.");
-  },"primary")));
-}
-
 /* ---------- Anwesenheit (Mitgliederansicht) ---------- */
 function tabelle(liste,abende,status){
  return h("div",{class:"scroll"},h("table",{class:"anwesend"},
@@ -4303,7 +4326,7 @@ function viewTeilnahme(){
 }
 function umlageKarte(){
  const konten=Object.values(konto()), liste=umlagen().slice().sort((a,b)=>b.ab.localeCompare(a.ab));
- return card("Beträge aus Umfragen",h("div",{},liste.map(u=>{
+ return card("Umfragen mit Beitrag (z. B. Ausflug)",h("div",{},liste.map(u=>{
   const bezahlt=konten.filter(k=>k.posten.some(p=>p.umlage===u.id&&!p.rest)).length;
   return h("div",{class:"row"},
    h("div",{class:"line"},h("span",{class:"name"},u.titel),h("span",{class:"amt"},"je "+eur(u.cents))),
@@ -6638,12 +6661,7 @@ function render(){
  if(zuordnen){$("monatsleiste").hidden=true;$("teile").hidden=true}
  const inhalt=gesperrt?(ready()?[held(),viewAnmeldung()]:[held()]):zuordnen?viewTeilnahme():tab==="start"?viewStart(c):!ready()?[]:!k&&tab==="abend"?(alsFunk()?viewFunkAbend():viewMitgliedAnwesenheit()):!k&&tab==="versorger"?viewMitgliedVersorger():ANSICHT[tab](c);
  if(!k&&!HANDY&&!state.vorschau&&!gesperrt&&ready()&&["abend","termine","mitteilungen"].includes(tab)&&meldenDarf()) inhalt.unshift(btn("seite-melden","Meldung an den Kassier",()=>geheZu("meldung"),"primary ag-start"));
- /* Auf jeder Unterseite steht oben ein Knopf „Startseite“; bei Seiten mit „Zurück“ in derselben Zeile */
- if(tab!=="start"&&!gesperrt&&!leerApp&&!zuordnen&&ready()){
-  const heim=btn("zur-start","Startseite",zurStartseite,"home",{"aria-label":"Zur Startseite"}), z0=inhalt[0];
-  if(z0&&z0.classList&&z0.classList.contains("chips")&&z0.querySelector("#zurueck")) z0.insertBefore(heim,z0.firstChild);
-  else inhalt.unshift(h("div",{class:"chips"},heim));
- }
+ /* Zur Startseite: Logo oben, „Start“ unten und die Zurück-Taste des Handys (eigener Knopf nicht mehr nötig) */
  zurInnen=tab!=="start"&&!gesperrt&&!leerApp&&ready();
  $("view").replaceChildren(...inhalt);
  zurSync();
