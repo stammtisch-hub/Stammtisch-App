@@ -6031,6 +6031,9 @@ function anleitungenKarte(){
   link("al-mitglied","Mitglied-Anleitung.pdf","Anleitung für Mitglieder","Alles Schritt für Schritt."),
   funk?link("al-funk","Funktionaer-Anleitung.pdf","Anleitung für Funktionäre","Code, Meldungen, Termine und Mitteilungen."):null,
   link("al-rechte","Rechte-und-Rollen.pdf","Wer darf was?","Rechte von Mitglied, Funktionär und Kassier."),
+  h("a",{class:"row anleitung",id:"al-ios",href:ANLEITUNG_URL+"Symbol-fuer-iPhone.png",target:"_blank",rel:"noopener"},
+   h("div",{class:"line"},h("b",{},"Symbol fürs iPhone"),h("span",{class:"weiter"},"Bild ›")),
+   h("div",{class:"small"},"Das blaue Angler-Symbol für eine Verknüpfung auf dem Startbildschirm. Bild lange drücken, „Zu Fotos hinzufügen“. Mit Safari und „Zum Home-Bildschirm“ kommt es von selbst.")),
   chef()?h("div",{class:"pad small",id:"al-kassier"},"Deine Kassier-Anleitung und den Notfallplan gibt es nur im Admin-Paket. Sie gehören nicht ins Netz."):null);
 }
 function spitzKarte(){
