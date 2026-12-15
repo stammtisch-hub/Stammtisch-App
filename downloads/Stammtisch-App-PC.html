@@ -3136,8 +3136,15 @@ function abmeldenKarte(){
    setTimeout(()=>{b.dataset.sicher=""; t.textContent=alt},5000);
   })));
 }
+function funkEinstKarte(){
+ if(HANDY||state.vorschau||chef()||!istAmt()) return null;
+ return klapp("funkcode","Funktionärs-Code",h("div",{class:"pad form",id:"fk-einst"},
+  funkDaten()?[h("div",{},"Freigeschaltet. Du siehst alle Geburtstage und Jubiläen und kannst Meldungen an den Kassier schicken."),
+    btn("fke-ab","Auf diesem Gerät sperren",()=>{merkeF(null);funkErgebnis={k:"",daten:null,laeuft:false};state.fk=null;render()})]
+  :[h("div",{},"Den Code schickt dir der Kassier. Du gibst ihn nur einmal ein."),funkEingabe("fke")]));
+}
 function viewMeineEinstellungen(){
- return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"),anzeigeKarte(),mailKarte(),anordnenKarte(),bildKarte(),alsFunk()?offlineKarte():null,ONLINE?abmeldenKarte():null].filter(Boolean);
+ return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"),funkEinstKarte(),anzeigeKarte(),mailKarte(),anordnenKarte(),bildKarte(),alsFunk()?offlineKarte():null,ONLINE?abmeldenKarte():null].filter(Boolean);
 }
 /* E-Mail für die Einladung zur App; leer ist erlaubt */
 const MAIL_FORM=/^[^\s@,;<>()"]+@[^\s@,;<>()"]+\.[^\s@,;<>()".]{2,}$/;
@@ -3203,9 +3210,13 @@ function viewEinstellungen(){
  if(!HANDY&&!FREI) out.push(teilenKlapp());
  const codes=zugangCodes();
  const fcodes=zugangFcodes();
- const fcodeText=(m,code)=>"Servus "+m.vor+", dein Funktionärs-Code für die Stammtisch-App: "+fcodeAnzeige(code)+"\n\nDamit siehst du in der App alle Geburtstage, den Eintritt und die Jubiläen. Eingeben auf der Startseite unter „Geburtstage & Jubiläen“. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.";
+ /* Online: Funktionäre bekommen einen Link mit beiden Codes, dann ist alles mit einem Tipp freigeschaltet */
+ const linkVon=m=>{const c=String(codes[m.id]||"").replace(/\D/g,""), f=m.funktion&&fcodes[m.id]; return String(window.STK_ONLINE_URL||"")+"#c="+c+(f?"&f="+f:"")};
+ const fcodeText=(m,code)=>ONLINE&&codes[m.id]
+  ?"Servus "+m.vor+", hier ist dein persönlicher Link zur Stammtisch-App, mit deinem Funktionärs-Code:\n"+linkVon(m)+"\n\nEinfach antippen, fertig. Damit siehst du alle Geburtstage, den Eintritt und die Jubiläen und kannst Meldungen an den Kassier schicken.\n\nKlappt der Link nicht? Gib auf der Startseite bei „Du hast eine Funktion im Verein“ diesen Code ein: "+fcodeAnzeige(code)+"\n\nBitte nicht weitergeben."
+  :"Servus "+m.vor+", dein Funktionärs-Code für die Stammtisch-App: "+fcodeAnzeige(code)+"\n\nDamit siehst du alle Geburtstage, den Eintritt und die Jubiläen und kannst Meldungen an den Kassier schicken. Eingeben auf der Startseite bei „Du hast eine Funktion im Verein“. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.";
  const codeText=(m,code)=>ONLINE
-  ?"Servus "+m.vor+", hier ist dein persönlicher Link zur Stammtisch-App:\n"+String(window.STK_ONLINE_URL||"")+"#c="+String(code||"").replace(/\D/g,"")+"\n\nEinfach antippen, fertig. Dein Handy merkt sich dich. Ein Konto brauchst du nicht.\n\nKlappt der Link nicht? Öffne "+String(window.STK_ONLINE_URL||"")+" und gib deinen Code ein: "+codeAnzeige(code)+"\n\nBitte nicht weitergeben."
+  ?"Servus "+m.vor+", hier ist dein persönlicher Link zur Stammtisch-App:\n"+linkVon(m)+"\n\nEinfach antippen, fertig. Dein Handy merkt sich dich. Ein Konto brauchst du nicht."+(m.funktion&&fcodes[m.id]?" Der Link schaltet auch deinen Funktionärsbereich frei.":"")+"\n\nKlappt der Link nicht? Öffne "+String(window.STK_ONLINE_URL||"")+" und gib deinen Code ein: "+codeAnzeige(code)+"\n\nBitte nicht weitergeben."
   :"Servus "+m.vor+", dein Code für die Stammtisch-App: "+codeAnzeige(code)+"\n\nApp öffnen:\n"+APP_URL+
   "\nBitte im Browser bei Claude anmelden, mit der E-Mail deiner Einladung (Konto ist gratis). Dann in der App deinen Namen wählen und den Code eingeben. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.";
  if(!HANDY&&(!FREI||ONLINE)) out.push(klapp("zugang","Anmelde-Codes der Mitglieder",
@@ -4908,19 +4919,38 @@ function geburtstageKlapp(){
 /* Mitglieder sehen die runden Geburtstage, Funktionäre dazu mit ihrem Code alles andere */
 function geburtstagsBlock(){
  const fk=funkKarte(), rund=funkSichtbar()?null:jubilaeenKarte();
+ /* Funktionär ohne Code: Hinweis, wo man ihn eingibt (nicht mehr hier) */
+ const hinweis=!fk&&!HANDY&&!state.vorschau&&!chef()&&istAmt()&&!funkDaten()?h("div",{class:"note",id:"fk-hinweis",style:"margin:0 0 12px"},
+  "Alle Geburtstage, den Eintritt und die Jubiläen siehst du, sobald dein Funktionärs-Code eingegeben ist.",
+  h("div",{class:"chips",style:"margin:8px 0 0"},btn("fk-zur-eingabe","Code eingeben",()=>geheZu("start"),"primary"))):null;
+ if(hinweis) return h("div",{id:"gb-block"},hinweis,rund);
  return rund&&fk?h("div",{id:"gb-block"},rund,fk):(fk||rund);
 }
 function funkKarte(){
  if(HANDY||state.vorschau||chef()||!istAmt()) return null;
  if(funkDaten()) return h("div",{id:"fk-wrap"},jubilaeenKarte(),geburtstageKlapp());
+ return null;   /* den Code gibt man auf der Startseite oder in den Einstellungen ein */
+}
+/* Eingabe des Funktionärs-Codes: auf der Startseite (Karte „Du hast eine Funktion“) und in den Einstellungen */
+const funkWartet=()=>funkErgebnis.laeuft&&fmein&&mein&&fmein.id===mein.id;
+function funkEingabe(vor){
  const f=state.fk||(state.fk={code:"",fehler:"",laeuft:false});
- if(funkErgebnis.laeuft&&fmein&&mein&&fmein.id===mein.id) return card("Geburtstage & Jubiläen",h("div",{class:"pad",id:"fk-laedt"},"Wird geladen …"));
- return card("Geburtstage & Jubiläen",h("div",{class:"pad form",id:"fk-karte"},
-  h("div",{},"Nur für Funktionäre. Mit deinem Funktionärs-Code siehst du alle Geburtstage, den Eintritt und die Jubiläen. Den Code schickt dir der Kassier."),
-  funkBox()?null:h("div",{class:"small bad",id:"fk-keiner"},"Für dich ist noch kein Funktionärs-Code eingerichtet. Frag den Kassier."),
-  feld("fk-code",f,"code",{placeholder:"Funktionärs-Code, z. B. K7MQ-4RXD",maxlength:12,autocapitalize:"characters",autocomplete:"off","aria-label":"Funktionärs-Code",onkeydown:e=>{if(e.key==="Enter") funkFreischalten()}}),
-  f.fehler?h("div",{class:"bad",role:"alert",id:"fk-fehler"},f.fehler):null,
-  btn("fk-ok",f.laeuft?"Wird geprüft …":"Freischalten",funkFreischalten,"primary",f.laeuft?{disabled:true}:undefined)));
+ if(funkWartet()) return h("div",{class:"small",id:vor+"-laedt"},"Wird freigeschaltet …");
+ return h("div",{class:"form",id:vor+"-form"},
+  funkBox()?null:h("div",{class:"small bad",id:vor+"-keiner"},"Für dich ist noch kein Funktionärs-Code eingerichtet. Frag den Kassier."),
+  feld(vor+"-code",f,"code",{placeholder:"Funktionärs-Code, z. B. K7MQ-4RXD",maxlength:12,autocapitalize:"characters",autocomplete:"off","aria-label":"Funktionärs-Code",onkeydown:e=>{if(e.key==="Enter") funkFreischalten()}}),
+  f.fehler?h("div",{class:"bad",role:"alert",id:vor+"-fehler"},f.fehler):null,
+  btn(vor+"-ok",f.laeuft?"Wird geprüft …":"Freischalten",funkFreischalten,"primary",f.laeuft?{disabled:true}:undefined));
+}
+/* Kam der Funktionärs-Code über den persönlichen Link, wird er einmal von selbst geprüft */
+const FLINK="karpfen-fcode-link";
+function funkAusLink(){
+ if(HANDY||chef()||state.vorschau||!ready()||!mein) return;
+ let c=null; try{c=localStorage.getItem(FLINK)}catch(e){} if(!c) return;
+ if(funkDaten()||funkWartet()){try{localStorage.removeItem(FLINK)}catch(e){} return}
+ if(!istAmt()||!funkBox()) return;   /* Daten noch nicht da: später nochmal */
+ try{localStorage.removeItem(FLINK)}catch(e){}
+ state.fk={code:fcodeNorm(c),fehler:"",laeuft:false}; setTimeout(funkFreischalten,0);
 }
 /* ---------- Anmeldung ----------
    Funktionäre und Kassier weisen sich über ihre Einladung aus. Alle anderen sehen die App
@@ -5100,7 +5130,9 @@ function viewStart(c){
  if(k) out.push(btn("start-uebernehmen","Meldung übernehmen",()=>{state.ueb={};geheZu("uebernehmen")},"ag-start"));
  else if(!HANDY&&!state.vorschau&&istAmt()){
   if(meldenDarf()) out.push(btn("start-melden","Meldung an den Kassier",()=>geheZu("meldung"),"primary ag-start"));
-  else out.push(h("div",{class:"note",id:"start-melden-hinweis",style:"margin:0 0 12px"},h("b",{},"Du hast eine Funktion im Verein."),h("div",{},"Tippe auf „Geburtstage“ und gib dort deinen Funktionärs-Code ein. Dann kannst du Meldungen an den Kassier schicken.")));
+  else out.push(h("div",{class:"note",id:"start-melden-hinweis",style:"margin:0 0 12px"},h("b",{},"Du hast eine Funktion im Verein."),
+   h("div",{},"Gib einmal deinen Funktionärs-Code ein. Dann siehst du alle Geburtstage und Jubiläen und kannst Meldungen an den Kassier schicken. Den Code schickt dir der Kassier."),
+   funkEingabe("fk")));
  }
  if(k&&!HANDY&&today()>="2026-12-28"&&today()<="2027-01-31"&&testPlan().schritte.length) out.push(btn("start-echt","Echtbetrieb ab 1.1.2027: Testdaten löschen",()=>{state.klapp.echtbetrieb=true;state.zurueck="start";geheZu("einstellungen");zeigeEcht()},"ag-start"));
  if(OEFFENTLICH&&k&&!members().length) out.push(card("Erste Schritte",h("div",{class:"pad form",id:"erste-schritte"},
@@ -6221,6 +6253,7 @@ function zurTaste(){
  if(angelnOffen()){agZurueck();zurSync();return}
  if(state.tab&&state.tab!=="start") zurStartseite();
 }
+window.STK_NEU_ZEICHNEN=()=>render();
 function render(){
  const el=document.activeElement, focus=el&&el.id;
  let marke=null; try{if(el&&el.selectionStart!=null) marke=[el.selectionStart,el.selectionEnd]}catch(e){}
@@ -6260,6 +6293,7 @@ function render(){
  if(!k&&!HANDY&&!state.vorschau&&!gesperrt&&ready()&&["abend","termine","mitteilungen"].includes(tab)&&meldenDarf()) inhalt.unshift(btn("seite-melden","Meldung an den Kassier",()=>geheZu("meldung"),"primary ag-start"));
  /* Zur Startseite: Logo oben, „Start“ unten und die Zurück-Taste des Handys (eigener Knopf nicht mehr nötig) */
  zurInnen=tab!=="start"&&!gesperrt&&!leerApp&&ready();
+ if(!gesperrt) funkAusLink();
  $("view").replaceChildren(...inhalt);
  zurSync();
  document.body.classList.toggle("innen",tab!=="start"&&!gesperrt);
