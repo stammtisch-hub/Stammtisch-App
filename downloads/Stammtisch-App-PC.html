@@ -269,10 +269,10 @@ input[size]{width:7.5em}
 .seg .btn[aria-selected="true"]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.18)}
 </style>
 <style data-app>
-.zahl-qr{display:block;width:min(220px,62vw);height:auto;margin:6px auto;border-radius:8px}
+.zahl-qr{display:block;width:min(220px,62vw);height:auto;margin:6px auto;border-radius:8px}.zahl-qr,.zahl-qr *{stroke:none!important;stroke-width:0!important}
 .einst-gruppe{display:flex;flex-direction:column;gap:2px;margin:22px 0 10px;padding:12px 16px;border-radius:14px;background:var(--tief);color:#f4e4b0}.einst-gruppe b{font-family:var(--kopf);font-size:1.3rem;font-weight:600;letter-spacing:.01em}.einst-gruppe span{color:#d7dcd4;font-size:.95rem}
 .note-klick{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.note-klick .weiter{display:block;margin-top:6px;color:var(--brand)}
-.row.blink{animation:blink 1.6s ease-out}@keyframes blink{0%,40%{background:rgba(176,105,28,.18)}100%{background:transparent}}@media (prefers-reduced-motion:reduce){.row.blink{animation:none}}
+.row.blink,.pad.blink{animation:blink 1.6s ease-out}@keyframes blink{0%,40%{background:rgba(176,105,28,.18)}100%{background:transparent}}@media (prefers-reduced-motion:reduce){.row.blink{animation:none}}
 :root{--foto-breite:100vw;--schleier:linear-gradient(rgba(10,34,27,.34),rgba(10,34,27,.5));--ruhe:rgba(233,228,216,.84)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--schleier:linear-gradient(rgba(12,20,14,.55),rgba(12,20,14,.72));--ruhe:rgba(12,20,14,.8)}:root:not([data-theme="light"]) #hintergrund .foto{filter:brightness(.92)}}
 :root[data-theme="dark"]{--schleier:linear-gradient(rgba(12,20,14,.55),rgba(12,20,14,.72));--ruhe:rgba(12,20,14,.8)}
@@ -4047,6 +4047,7 @@ function viewOffen(){
  const offene=konten.filter(k=>k.offen>0), erledigt=konten.filter(k=>!k.offen&&k.m.aktiv!==false&&k.posten.length);
  out.push(h("div",{class:"chips"},downloads?btn("pdf-offen","Offene Liste als PDF speichern",makeOffenPdf,"primary"):null,
   chef()&&!HANDY&&(!FREI||ONLINE)?btn("zu-codes","Codes für Mitglieder",()=>{state.klapp.zugang=true;state.zurueck="offen";geheZu("einstellungen")}):null));
+ {const bh=bankHinweis("offen-bank","offen"); if(bh) out.push(bh)}
  out.push(card("Offene Beträge",
   h("div",{class:"pad line"},h("span",{},offene.length+(offene.length===1?" Person":" Personen")+", alle Monate"),h("span",{class:"amt"},eur(total(konten,"offen")))),
   offene.length?h("div",{},offene.map(k=>{
@@ -7511,7 +7512,7 @@ function zahlQr(name,iban,cents,zweck){
  try{const q=qrcode(0,"M"); q.addData(unescape(encodeURIComponent(text))); q.make(); const n=q.getModuleCount(), g=4, d=[];
   for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) d.push("M"+(c+g)+" "+(r+g)+"h1v1h-1z");
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg"); svg.setAttribute("viewBox","0 0 "+(n+2*g)+" "+(n+2*g)); svg.setAttribute("class","zahl-qr"); svg.setAttribute("role","img"); svg.setAttribute("aria-label","Zahlungs-QR-Code");
-  svg.innerHTML='<rect width="100%" height="100%" fill="#fff"/><path fill="#000" d="'+d.join("")+'"/>'; return svg}catch(e){return null}
+  svg.setAttribute("shape-rendering","crispEdges"); svg.innerHTML='<rect width="100%" height="100%" fill="#fff" style="stroke:none"/><path fill="#000" style="stroke:none" d="'+d.join("")+'"/>'; return svg}catch(e){return null}
 }
 function ueberweisenKarte(name,cents){
  const k=vereinsKonto(); if(!k||!cents) return null;
@@ -7526,6 +7527,14 @@ function ueberweisenKarte(name,cents){
   h("div",{class:"line"},h("span",{},"Zweck"),h("b",{},zweck)),
   btn("ue-kopie","IBAN kopieren",async()=>{toast(await agKopieren(ibanNorm(k.iban))?"IBAN kopiert.":"Kopieren ging nicht. Bitte die IBAN lange drücken.")}),
   h("div",{class:"small"},"Der Kassier trägt die Zahlung ein, sobald sie am Konto ist. Bis dahin steht der Betrag hier noch als offen."));
+}
+function zurBank(von){
+ state.klapp.bank=true; state.zurueck=von||state.tab||"start"; if(state.tab!=="einstellungen") geheZu("einstellungen"); else render();
+ setTimeout(()=>{const z=$("bank-karte"), i=$("bank-iban"); if(!z) return; z.scrollIntoView({block:"center",behavior:"smooth"}); z.classList.add("blink"); setTimeout(()=>z.classList.remove("blink"),1600); if(i&&!i.value) i.focus({preventScroll:true})},80);
+}
+const bankFehlt=()=>ONLINE&&chef()&&!(cfg().bank&&ibanGut(cfg().bank.iban));
+function bankHinweis(id,von){
+ return bankFehlt()?h("button",{type:"button",class:"note note-klick",id,style:"margin:8px 0",onclick:()=>zurBank(von)},"Überweisen mit QR-Code: Die Mitglieder sehen den Code erst, wenn du die Bankverbindung des Vereins einträgst.",h("b",{class:"weiter"},"Bankverbindung eintragen ›")):null;
 }
 function bankKarte(){
  const b=cfg().bank||{}, f=state.bankForm||(state.bankForm={name:b.name||"",iban:b.iban?ibanAnzeige(b.iban):""});
@@ -7557,7 +7566,7 @@ function meinKonto(){
     :h("div",{class:"konto-betrag good",id:"mk-betrag"},"Alles bezahlt ✓")),
   d.posten.map(p=>h("div",{class:"row line"},h("div",{},h("div",{},dlong(p[0])),h("div",{class:"small"},p[1])),h("span",{class:"amt"},eur(p[2])))),
   d.mehr?h("div",{class:"row small"},"und "+d.mehr+" ältere Posten"):null,
-  d.offen?ueberweisenKarte(name,d.offen):null,
+  d.offen?(ueberweisenKarte(name,d.offen)||(chef()&&ONLINE?h("div",{class:"pad"},bankHinweis("mk-bank","start")):h("div",{class:"pad small",id:"mk-ohne-bank",style:"border-top:1px solid var(--line)"},"Überweisen mit QR-Code ist möglich, sobald der Kassier die Bankverbindung des Vereins in der App eingetragen hat. Bis dahin bitte bar beim Stammtisch zahlen."))):null,
   h("div",{class:"pad form"},h("div",{class:"small"},"Stand "+dlong(d.stand)),ONLINE?null:confirmButton("mk-ab","Abmelden","Wirklich abmelden? Danach brauchst du wieder deinen Code.",()=>{merke(null);meinErgebnis={k:"",daten:null};render()}))));
 }
 /* „Was muss ich zahlen?“ ist eine Kachel auf der Startseite und öffnet diese Seite */
@@ -7682,6 +7691,7 @@ function viewStart(c){
  if(HANDY&&chef()){const n=agOffen().length; out.push(btn("start-abgleich",n?"Abgleichen · "+n+(n===1?" Änderung":" Änderungen")+" offen":"Abgleichen · alles übertragen",()=>{state.ag={};geheZu("abgleich")},n?"primary ag-start":"ag-start"))}
  else if(chef()&&!FREI) out.push(btn("start-abgleich","Mit Handy-App abgleichen",()=>{state.ag={};geheZu("abgleich")},"ag-start"));
  if(k) out.push(sicherungsErinnerung());
+ if(k){const bh=bankHinweis("start-bank","start"); if(bh) out.push(bh)}
  if(k) out.push(btn("start-uebernehmen","Meldung übernehmen",()=>{state.ueb={};geheZu("uebernehmen")},"ag-start"));
  else if(!HANDY&&!state.vorschau&&istAmt()){
   if(meldenDarf()) out.push(btn("start-melden","Meldung an den Kassier",()=>geheZu("meldung"),"primary ag-start"));
