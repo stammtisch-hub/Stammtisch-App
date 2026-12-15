@@ -1,7 +1,7 @@
 /* Stammtisch-App: Die Seite selbst bleibt auf dem Gerät, damit sie auch ohne Netz (zum Beispiel am Fischteich) aufgeht.
    Mit Netz wird immer zuerst die neueste Fassung geholt; ist das Netz weg oder zu langsam (über 4 Sekunden), kommt die gemerkte Fassung.
    Daten der Datenbank gehen nicht durch diese Datei: Sie laufen wie bisher direkt zur Datenbank. */
-var NAME = "stammtisch-seite-1";
+var NAME = "stammtisch-seite-2";
 var SEITE = new URL("./", self.registration.scope).href;
 var DATEIEN = [SEITE, "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-192.png", "icon-maskable-512.png"];
 self.addEventListener("install", function (e) {
