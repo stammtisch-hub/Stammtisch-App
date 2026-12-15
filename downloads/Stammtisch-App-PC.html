@@ -5561,7 +5561,7 @@ function agBewegen(s,dt,v,yz,ky,vymax){
   const vm=vymax||v*.8, vz=agKlemm((yz-s.y)*(ky||2.2),-vm,vm);
   s.vy+=(vz-s.vy)*Math.min(1,dt*3.2); s.y+=s.vy*dt;
  }
- const nz=agKlemm(Math.atan2(s.vy,Math.max(40,Math.abs(vx)))*.8,-.5,.5)*Math.abs(s.face);
+ const nz=agKlemm(Math.atan2(s.vy,Math.max(60,Math.abs(vx)))*.6,-.28,.28)*Math.abs(s.face);   /* Fische steigen und sinken fast waagrecht */
  s.nick+=(nz-s.nick)*Math.min(1,dt*5);
  const bl=Math.min(2,Math.hypot(vx,s.vy)/s.b);
  s.ph+=dt*6.283*(s.fq||(.7+1.5*bl))*(s.f.fq||1);
@@ -5622,20 +5622,33 @@ function agGeist(zufaellig,art){
 }
 /* Fische, die vorne vorbeiziehen: manche schauen sich den Köder an und drehen wieder ab. So weiß man nie, welcher beißt. */
 function agVorbeiNeu(){
- const A=AG, wahl=ANGELFISCHE.filter(q=>q.id!=="waller"), f=wahl[Math.floor(agZ()*wahl.length)];
+ const A=AG, wahl=ANGELFISCHE.filter(q=>q.id!=="waller");
+ const zufall=()=>{let r=agZ()*wahl.reduce((x,q)=>x+q.anteil,0); for(const q of wahl){r-=q.anteil; if(r<=0) return q} return wahl[0]};   /* so häufig wie beim Fang */
+ /* wartet die Runde auf einen Beißer, der noch nicht unterwegs ist, kommt seine Art (sonst zufällig nach Häufigkeit; der Waller nur als Beißer) */
+ const brauche=A.bereit&&!A.vorbei.some(q=>q.f===A.fisch.f&&q.schnupper&&q.stand<=0);
+ const f=brauche&&agZ()<.6?A.fisch.f:zufall();
  const b=A.basis*f.breite*(.8+agZ()*.25), dir=agZ()<.5?1:-1;
  const s=agSchwimmer(f,dir>0?-b*.6:A.w+b*.6,agMisch(A.sy+A.h*.16,A.gy-A.h*.12,agZ()),dir,b);
- s.v=b*(.32+agZ()*.25); s.yz=s.y; s.schnupper=agZ()<.4; s.stand=0; s.wechsel=1.5+agZ()*2;
+ s.v=b*(.32+agZ()*.25); s.yz=s.y; s.schnupper=agZ()<.65||f===A.fisch.f&&A.bereit; s.stand=0; s.wechsel=1.5+agZ()*2;
  A.vorbei.push(s);
 }
 function agVorbeiSchritt(dt){
  const A=AG, ruhig=A.phase==="warten"||A.phase==="anschwimmen"||A.phase==="biss";
- if(ruhig){A.vorbeiIn-=dt; if(A.vorbeiIn<=0&&A.vorbei.length<3){agVorbeiNeu(); A.vorbeiIn=1.8+agZ()*3}}
+ if(ruhig){A.vorbeiIn-=dt; if(A.vorbeiIn<=0&&A.vorbei.length<5){agVorbeiNeu(); A.vorbeiIn=.9+agZ()*1.8}}
  for(let i=A.vorbei.length-1;i>=0;i--){
   const s=A.vorbei[i], b=s.b, ty=A.hy+7-b*s.f.my, kopf=s.x+s.dir*b*s.f.mx, nah=Math.abs(A.bx-kopf);
   let v=s.v, yz=s.yz;
   if(!ruhig){v=b*1.6; s.schnupper=false}   /* im Drill flüchten die anderen */
-  else if(s.schnupper&&s.stand<=0&&nah<b*1.4&&(A.bx-kopf)*s.dir>0){yz=ty; v=s.v*agKlemm(nah/(b*1.4),.12,1); if(nah<b*.25){s.stand=.7+agZ()*.9}}
+  else if(s.schnupper&&s.stand<=0&&nah<b*1.4&&(A.bx-kopf)*s.dir>0&&!A.vorbei.some(q=>q!==s&&q.stand>0)){
+   yz=ty; v=s.v*agKlemm(nah/(b*1.4),.12,1);
+   if(nah<b*.25){
+    if(A.phase==="warten"&&A.bereit&&s.f===A.fisch.f){
+     /* dieser beißt: er wird zum Fisch der Runde */
+     const F=A.fisch; A.vorbei.splice(i,1); Object.assign(F,s); F.y0=F.y; F.t2=0; F.nippen=0; F.versteckt=false; A.phase="anschwimmen"; A.bereit=false; continue;
+    }
+    s.stand=.7+agZ()*1.1;
+   }
+  }
   else if(s.stand>0){s.stand-=dt; v=0; yz=ty; s.ampF=1.3; if(s.stand<=0){s.schnupper=false; if(agZ()<.5) s.dir=-s.dir; s.v=b*(.45+agZ()*.3); s.yz=agMisch(A.sy+A.h*.16,A.gy-A.h*.12,agZ())}}
   else{s.wechsel-=dt; if(s.wechsel<=0){s.wechsel=2+agZ()*3; s.yz=agKlemm(s.y+(agZ()-.5)*A.h*.12,A.sy+A.h*.14,A.gy-A.h*.1)} s.ampF=1}
   agBewegen(s,dt,v,yz,1.4,b*.35);
@@ -5692,7 +5705,7 @@ function agNaechster(){
  AG.wurf++; agTop(); agKarte(); if(AG.wurf===1) AG.wallerIn=Math.max(AG.wallerIn,45+agZ()*70);
  const f=agFischWaehlen();
  AG.fisch={f,f2:agFang(f)};
- AG.phase="warten"; AG.timer=agMisch(3,7,agRnd()); AG.vorbeiIn=Math.min(AG.vorbeiIn,.8); AG.zeit=0; AG.haken=false; AG.schnur=null;
+ AG.phase="warten"; AG.timer=agMisch(3,7,agRnd()); AG.bereit=false; AG.vorbeiIn=Math.min(AG.vorbeiIn,.8); AG.zeit=0; AG.haken=false; AG.schnur=null;
  AG.halten=false; AG.zeiger.clear();
  agAnsage("Warten …","ag-leise");
  const hn=$("ag-hinweis"); if(hn) hn.textContent=AG.wurf<=2?"Erst tippen, wenn die Pose abtaucht.":"";
@@ -5775,10 +5788,16 @@ function agSchritt(dt){
  if(A.phase==="warten"){
   A.timer-=dt; A.ring-=dt;
   if(A.ring<=0){A.ring=1.6+agZ()*1.8; A.wellen.push({x:A.bx,r:2,a:.32})}
-  if(A.timer<=0){
-   const f=F.f, b=bm*f.breite, von=agRnd()<.5?1:-1;
-   Object.assign(F,agSchwimmer(f,von>0?-b*.6:A.w+b*.6,agMisch(A.sy+A.h*.2,A.gy-A.h*.14,agRnd()),von,b)); F.y0=undefined;
-   F.t2=0; F.nippen=0; F.versteckt=false; A.phase="anschwimmen";
+  /* Ist es so weit, wird einer der Vorbeischwimmer zum Beißer: der nächste dieser Art, der am Köder schnuppert.
+     Nur wenn lange keiner kommt (sehr selten), schwimmt er gezielt heran. */
+  if(A.timer<=0&&!A.bereit){A.bereit=true; A.bereitT=0; A.beisserDa=A.vorbei.some(s=>s.f===F.f&&s.schnupper&&s.stand<=0)}
+  if(A.bereit){
+   A.bereitT+=dt;
+   if(A.bereitT>14){
+    const f=F.f, b=bm*f.breite, von=agRnd()<.5?1:-1;
+    Object.assign(F,agSchwimmer(f,von>0?-b*.6:A.w+b*.6,agMisch(A.sy+A.h*.2,A.gy-A.h*.14,agRnd()),von,b)); F.y0=undefined;
+    F.t2=0; F.nippen=0; F.versteckt=false; A.phase="anschwimmen"; A.bereit=false;
+   }
   }
  }else if(A.phase==="anschwimmen"||A.phase==="biss"){
   const b=F.b, tx=A.bx-F.dir*b*F.f.mx, ty=A.hy+7-b*F.f.my;
