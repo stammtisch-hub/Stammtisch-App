@@ -5616,7 +5616,8 @@ function anleitungenKarte(){
    h("div",{class:"small"},"Das blaue Angler-Symbol für eine Verknüpfung auf dem Startbildschirm. Bild lange drücken, „Zu Fotos hinzufügen“. Mit Safari und „Zum Home-Bildschirm“ kommt es von selbst.")),
   chef()?h("div",{class:"pad small",id:"al-kassier"},"Deine Kassier-Anleitung und den Notfallplan gibt es nur im Admin-Paket. Sie gehören nicht ins Netz."):null);
 }
-function spitzKarte(){
+/* Spitzname: jedes Mitglied ändert ihn selbst, sofort. Teil von „Meine Daten ändern“. */
+function spitzTeil(){
  const api=window.STK_ONLINE_API;
  if(!ONLINE||HANDY||state.vorschau||chef()||!mein||!api||!api.spitzname||!(api.mitglied&&api.mitglied())) return null;
  const leute=oeffMitglieder(), m=leute.find(x=>x.id===mein.id); if(!m) return null;   /* Mitglieder sehen nur die öffentliche Liste */
@@ -5631,10 +5632,10 @@ function spitzKarte(){
   api.spitzname(neu).then(()=>{state.spitzForm=null; toast(neu?"Dein Spitzname ist jetzt „"+neu+"“.":"Dein Spitzname ist entfernt."); render()},
    e=>{f.laeuft=false; toast(e&&e.code==="aborted"?"Dieser Spitzname ist schon vergeben.":"Speichern ging gerade nicht. Bitte später nochmal."); render()});
  };
- return klapp("spitz","Mein Spitzname",h("div",{class:"pad form",id:"spitz-karte"},
-  h("div",{},"Den sehen alle in der App, zum Beispiel bei der Anwesenheit. Leer lassen, wenn du keinen willst."),
+ return h("div",{class:"pad form",id:"spitz-karte",style:"border-bottom:1px solid var(--line)"},
   h("label",{class:"field"},h("span",{},"Spitzname (höchstens 20 Zeichen)"),feld("spitz-neu",f,"name",{maxlength:20,autocomplete:"off","aria-label":"Mein Spitzname"})),
-  btn("spitz-ok",f.laeuft?"Wird gespeichert …":"Spitzname speichern",speichern,"primary",f.laeuft?{disabled:true}:undefined)));
+  h("div",{class:"small"},"Den sehen alle in der App. Leer lassen, wenn du keinen willst. Er gilt sofort, ohne den Kassier."),
+  btn("spitz-ok",f.laeuft?"Wird gespeichert …":"Spitzname speichern",speichern,"primary",f.laeuft?{disabled:true}:undefined));
 }
 function funkEinstKarte(){
  if(HANDY||state.vorschau||chef()||!istAmt()) return null;
@@ -5644,7 +5645,7 @@ function funkEinstKarte(){
   :[h("div",{},"Den Code schickt dir der Kassier. Du gibst ihn nur einmal ein."),funkEingabe("fke")]));
 }
 function viewMeineEinstellungen(){
- return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"),funkEinstKarte(),anzeigeKarte(),spitzKarte(),mailKarte(),anordnenKarte(),bildKarte(),alsFunk()?offlineKarte():null,anleitungenKarte(),datenschutzKarte(),ONLINE?abmeldenKarte():null].filter(Boolean);
+ return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"),funkEinstKarte(),anzeigeKarte(),mailKarte(),anordnenKarte(),bildKarte(),alsFunk()?offlineKarte():null,anleitungenKarte(),datenschutzKarte(),ONLINE?abmeldenKarte():null].filter(Boolean);
 }
 /* E-Mail für die Einladung zur App; leer ist erlaubt */
 const MAIL_FORM=/^[^\s@,;<>()"]+@[^\s@,;<>()"]+\.[^\s@,;<>()".]{2,}$/;
@@ -7817,7 +7818,7 @@ function viewStart(c){
 
 /* ---------- Strichliste: Getränke selbst mitzählen (nur auf diesem Handy gespeichert) ---------- */
 const STRICH_KEY="karpfen-strich";
-const STRICH_START=["Bier","Radler","Wein / Spritzer","Wasser","Kaffee"];
+const STRICH_START=["Bier","Spritzer"];
 const stPreisOk=p=>Number.isInteger(p)&&p>=0&&p<=99999;
 function stLesen(){
  let roh=null; try{roh=JSON.parse(localStorage.getItem(STRICH_KEY)||"null")}catch(e){}
@@ -7839,15 +7840,33 @@ function stLesen(){
   }
   if(Object.keys(z).length) tage[dat]=z;
  }
- return {arten,tage};
+ /* Super-Puppen-Schuppen: freie Beträge je Tag */
+ const sps=Object.create(null), rs=roh.sps&&typeof roh.sps==="object"?roh.sps:{};
+ for(const dat of Object.keys(rs)){
+  if(!/^\d{4}-\d\d-\d\d$/.test(dat)||!Array.isArray(rs[dat])) continue;
+  const l=rs[dat].filter(c=>Number.isInteger(c)&&c>0&&c<=999999).slice(0,50); if(l.length) sps[dat]=l;
+ }
+ return {arten,tage,sps};
 }
 function stSpeichern(d){
- try{localStorage.setItem(STRICH_KEY,JSON.stringify({arten:d.arten,tage:d.tage})); return true}
+ try{localStorage.setItem(STRICH_KEY,JSON.stringify({arten:d.arten,tage:d.tage,sps:d.sps||{}})); return true}
  catch(e){toast("Konnte nicht gespeichert werden."); return false}
 }
-const stForm=()=>state.stForm||(state.stForm={name:"",preis:"",ename:"",epreis:""});
-const stSumme=(d,tag)=>{let n=0,c=0,o=0; const z=d.tage[tag]||{}; for(const id of Object.keys(z)){const e=z[id]; n+=e.n; if(e.p===null) o+=e.n; else c+=e.n*e.p} return {n,c,o}};
-const stText=s=>s.n+(s.n===1?" Getränk":" Getränke")+(s.c?" · "+eur(s.c):"");
+const stForm=()=>state.stForm||(state.stForm={name:"",preis:"",ename:"",epreis:"",sps:""});
+const stSps=(d,tag)=>((d.sps||{})[tag]||[]).reduce((a,b)=>a+b,0);
+const stSumme=(d,tag)=>{let n=0,c=0,o=0; const z=d.tage[tag]||{}; for(const id of Object.keys(z)){const e=z[id]; n+=e.n; if(e.p===null) o+=e.n; else c+=e.n*e.p} const sp=stSps(d,tag); return {n,c:c+sp,o,sp}};
+const stText=s=>(s.n||!s.sp?s.n+(s.n===1?" Getränk":" Getränke"):"")+(s.c?(s.n||!s.sp?" · ":"")+eur(s.c):"");
+function stSpsDazu(tag){
+ const f=stForm(), c=parseEuro(f.sps);
+ if(!c||c<=0||c>999999) return toast("Bitte einen Betrag wie 20 oder 7,50 eingeben.");
+ const d=stLesen(), l=(d.sps[tag]=d.sps[tag]||[]); if(l.length>=50) return toast("Mehr Einträge gehen an einem Tag nicht.");
+ l.push(c); f.sps="";
+ if(stSpeichern(d)){toast(eur(c)+" eingetragen."); render()}
+}
+function stSpsWeg(tag,i){
+ const d=stLesen(), l=d.sps[tag]||[]; l.splice(i,1); if(!l.length) delete d.sps[tag];
+ if(stSpeichern(d)) render();
+}
 const stTagPlus=(tag,diff)=>new Date(Date.parse(tag+"T00:00:00Z")+864e5*diff).toISOString().slice(0,10);
 const stEuroText=c=>c===null?"":(c/100).toFixed(2).replace(".",",");
 function stZaehlen(id,tag,diff){
@@ -7927,7 +7946,8 @@ function viewStrichliste(){
  const f=stForm(), z=d.tage[tag]||{}, summe=stSumme(d,tag), mitPreis=d.arten.some(a=>!a.weg&&a.preis!==null);
  const zeilen=d.arten.filter(a=>!a.weg||z[a.id]);
  const gehe=t=>()=>{state.strichTag=t;state.strichEdit=null;state.confirm=null;render()};
- const text="🍺 Meine Strichliste, "+tagText(tag)+": "+d.arten.filter(a=>z[a.id]).map(a=>a.name+" "+z[a.id].n).join(" · ")+" – zusammen "+stText(summe)+".";
+ const text="🍺 Meine Strichliste, "+tagText(tag)+": "+d.arten.filter(a=>z[a.id]).map(a=>a.name+" "+z[a.id].n).concat(summe.sp?["Super-Puppen-Schuppen "+eur(summe.sp)]:[]).join(" · ")+" – zusammen "+stText(summe)+".";
+ const spsListe=(d.sps||{})[tag]||[];
  const alle=Object.keys(d.tage), gesamt=alle.reduce((s,t)=>{const x=stSumme(d,t); return {n:s.n+x.n,c:s.c+x.c}},{n:0,c:0});
  const frueher=alle.sort().reverse().slice(0,12);
  return [
@@ -7944,14 +7964,20 @@ function viewStrichliste(){
     mitPreis||summe.c?h("span",{class:"st-euro",id:"st-euro"},eur(summe.c)):null),
    summe.c&&summe.o?h("div",{class:"pad small"},"Dazu "+summe.o+(summe.o===1?" Getränk":" Getränke")+" ohne Preis."):null,
    !mitPreis?h("div",{class:"pad small"},"Tipp: Mit dem Stift bei einem Getränk kannst du einen Preis eintragen, dann rechnet die Liste auch den Betrag aus."):null,
-   summe.n?h("div",{class:"pad aktionen"},h("a",{id:"st-wa",class:"btn",href:waLink("",text),target:"_blank",rel:"noopener"},"Per WhatsApp teilen"),
-    confirmButton("st-leer","Diesen Tag leeren","Alles löschen?",()=>{const d2=stLesen(); delete d2.tage[tag]; state.confirm=null; if(stSpeichern(d2)){toast("Tag geleert."); render()}})):null),
+   summe.n||summe.sp?h("div",{class:"pad aktionen"},h("a",{id:"st-wa",class:"btn",href:waLink("",text),target:"_blank",rel:"noopener"},"Per WhatsApp teilen"),
+    confirmButton("st-leer","Diesen Tag leeren","Alles löschen?",()=>{const d2=stLesen(); delete d2.tage[tag]; delete d2.sps[tag]; state.confirm=null; if(stSpeichern(d2)){toast("Tag geleert."); render()}})):null),
   card("Getränke",...zeilen.map(a=>stZeile(a,tag,d)),
    h("div",{class:"row"},h("b",{},"Eigenes Getränk hinzufügen"),
     h("div",{class:"controls"},
      feld("st-neu-name",f,"name",{placeholder:"Name, z. B. Zirbenschnaps",maxlength:30,"aria-label":"Name des Getränks",onkeydown:e=>{if(e.key==="Enter") stNeu()}}),
      feld("st-neu-preis",f,"preis",{inputmode:"decimal",size:8,placeholder:"Preis €",maxlength:8,"aria-label":"Preis in Euro, leer lassen für ohne Preis",onkeydown:e=>{if(e.key==="Enter") stNeu()}}),
      btn("add-strich","Hinzufügen",stNeu)))),
+  card("Super-Puppen-Schuppen Ausgaben",
+   h("div",{class:"pad line",id:"sps-summe"},h("span",{},tag===heute?"Heute":tagText(tag)),h("b",{class:"amt"},eur(summe.sp))),
+   spsListe.map((c,i)=>h("div",{class:"row line"},h("span",{},(i+1)+". Ausgabe"),h("span",{style:"display:flex;gap:10px;align-items:center"},h("b",{},eur(c)),btn("sps-weg-"+i,"✕",()=>stSpsWeg(tag,i),"chip",{"aria-label":"Ausgabe "+eur(c)+" löschen",style:"min-height:34px;padding:4px 12px"})))),
+   h("div",{class:"row"},h("div",{class:"controls"},
+    feld("sps-betrag",f,"sps",{inputmode:"decimal",size:8,placeholder:"Betrag €",maxlength:9,"aria-label":"Ausgabe im Super-Puppen-Schuppen in Euro",onkeydown:e=>{if(e.key==="Enter") stSpsDazu(tag)}}),
+    btn("sps-dazu","Dazu",()=>stSpsDazu(tag),"primary")))),
   alle.length?klapp("frueher","Frühere Abende ("+frueher.length+")",...frueher.map(t=>h("button",{class:"row st-hist",id:"st-tag-"+t,onclick:()=>{gehe(t)();window.scrollTo(0,0)}},
     h("span",{},t===heute?"Heute":tagText(t)),h("b",{},stText(stSumme(d,t))))),
    h("div",{class:"row st-hist-sum",id:"st-alle"},h("span",{},"Alle zusammen ("+alle.length+(alle.length===1?" Tag)":" Tage)")),h("b",{},stText(gesamt))))
@@ -8830,7 +8856,8 @@ const TEL_FORM=/^[+0-9][0-9 ()\/.\-]{5,29}$/;
 const TEL_FEHLER="Bitte die Handynummer prüfen, z. B. 0660 1234567.";
 const tippDatum=v=>v?(+v.slice(8))+"."+(+v.slice(5,7))+"."+v.slice(0,4):"";
 function mailKarte(){
- if(chef()||HANDY||state.vorschau||!mein||anmeldeStand()!=="ja") return null;
+ const spitz=spitzTeil();
+ if(chef()||HANDY||state.vorschau||!mein||anmeldeStand()!=="ja") return spitz?klapp("mail","Meine Daten ändern",spitz):null;
  const d=meinErgebnis.daten||{}, name=(oeffMitglieder().find(m=>m.id===mein.id)||{}).name||"", gbAlt=(d.gb||{})[mein.id]||"";
  const alt={mail:d.mail||"",tel:d.tel||"",geb:tippDatum(gbAlt)};
  const e=state.em||(state.em={mail:"",tel:"",geb:"",an:{}});
@@ -8851,9 +8878,9 @@ function mailKarte(){
   h("label",{class:"field"},h("span",{},label),h("input",Object.assign({type:"text",id,value:e[key],autocomplete:"off","aria-label":label,style:"width:100%;flex:1 1 100%",
    oninput:ev=>{e[key]=ev.target.value;e.an[key]=true}},extra))),
   h("div",{class:"small",id:standId},stand));
- return klapp("mail","Meine Daten ändern",
+ return klapp("mail","Meine Daten ändern",spitz,
   h("div",{class:"pad form"},
-   h("div",{class:"small"},"Hier meldest du dem Kassier Änderungen an deinen Daten."),
+   h("div",{class:"small"},"E-Mail, Handynummer und Geburtstag meldest du dem Kassier."),
    feldZeile("em-feld","E-Mail-Adresse","mail",{type:"email",inputmode:"email",autocapitalize:"off",autocomplete:"email",maxlength:80,placeholder:"name@beispiel.at"},alt.mail?"Beim Kassier gespeichert: "+alt.mail:"Beim Kassier ist noch keine E-Mail-Adresse gespeichert.","em-stand"),
    feldZeile("tl-feld","Handynummer","tel",{type:"tel",inputmode:"tel",autocomplete:"tel",maxlength:30,placeholder:"0660 1234567"},alt.tel?"Beim Kassier gespeichert: "+alt.tel:"Beim Kassier ist noch keine Handynummer gespeichert.","tl-stand"),
    feldZeile("gb-feld","Geburtstag","geb",{inputmode:"decimal",maxlength:12,placeholder:"24.3.1975"},gbAlt?"Beim Kassier gespeichert: "+dlong(gbAlt):"Beim Kassier ist noch kein Geburtstag gespeichert.","gb-stand"),
@@ -9264,7 +9291,7 @@ function offlineSkript(){
 /* Strichliste in den Dateien für Mitglieder und Vorstand: eigenes Skript ohne die App (nur ES5), speichert nur im Browser des Mitglieds */
 function offlineStrich(stift){
  var d=document, w=d.getElementById("st-wurzel"); if(!w) return;
- var KEY="karpfen-strich", START=["Bier","Radler","Wein / Spritzer","Wasser","Kaffee"], WT=["So","Mo","Di","Mi","Do","Fr","Sa"];
+ var KEY="karpfen-strich", START=["Bier","Spritzer"], WT=["So","Mo","Di","Mi","Do","Fr","Sa"];
  var speicherOk=true, mem=null, S={tag:null,edit:null,conf:null,meld:"",f:{name:"",preis:"",ename:"",epreis:""}};
  var zwei=function(n){return (n<10?"0":"")+n};
  var heute=function(){var j=new Date();return j.getFullYear()+"-"+zwei(j.getMonth()+1)+"-"+zwei(j.getDate())};
