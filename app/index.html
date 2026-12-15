@@ -2547,7 +2547,7 @@ function viewDorffest(){
    h("div",{class:"small"},"Die übrigen Steckerl nach dem Fest zählen."),
    v&&(v.gekauft||v.steckerl)?h("div",{class:"small"},vor.j+": "+mengeText(v.gekauft)+" kg, "+mengeText(v.steckerl)+" Steckerl"+(v.uebrig===undefined?"":", "+mengeText(v.uebrig)+" übrig, "+mengeText(v.verkauft)+" verkauft")):null);
  };
- out.push(card("Speisen",
+ out.push(klapp("dfspeisen","Speisen",
   h("div",{class:"pad small"},"Gesamtmengen und Gesamtbeträge zum Fest. Die Beträge landen im Kassabuch, bitte nicht oben noch einmal eintragen."),
   h("div",{},dfWaren().map(([id,name,einheit])=>{
    if(id==="fisch") return fischZeile(name);
@@ -2571,7 +2571,7 @@ function viewDorffest(){
   getraenke:d.getraenke.map(x=>({id:x.id,name:x.name,gekauft:anzahlZahl(wert(x.id+"-k",x.gekauft)),verkauft:anzahlZahl(wert(x.id+"-v",x.verkauft))}))});
  const speichern=(daten,meldung)=>{if(save("dorffest/"+j,daten)){for(const key of Object.keys(e)) if(key.indexOf("w-")!==0) delete e[key];if(meldung) toast(meldung);render()}};
  const rest=(da,weg)=>da||weg?h("div",{class:"small"+(weg>da?" bad":"")},weg>da?"Mehr verkauft als gekauft. Bitte prüfen.":"Übrig: "+(da-weg)):null;
- out.push(card("Getränke",
+ out.push(klapp("dfgetraenke","Getränke",
   h("div",{class:"pad small"},"Gesamtmengen für das ganze Fest, in Stück oder Flaschen. Verkauft ist, was gekauft wurde, minus was übrig bleibt."),
   h("div",{},d.getraenke.map(x=>h("div",{class:"row"},
    h("div",{class:"line"},h("span",{class:"name"},x.name),confirmButton("dfx-"+x.id,"×","Entfernen?",()=>{const n=neu();n.getraenke=n.getraenke.filter(y=>y.id!==x.id);speichern(n)})),
