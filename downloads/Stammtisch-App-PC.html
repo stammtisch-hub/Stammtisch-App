@@ -5669,8 +5669,26 @@ function anleitungenKarte(){
   chef()?h("div",{class:"pad small",id:"al-kassier"},"Deine Kassier-Anleitung und den Notfallplan gibt es nur im Admin-Paket. Sie gehören nicht ins Netz."):null);
 }
 /* Spitzname: jedes Mitglied ändert ihn selbst, sofort. Teil von „Meine Daten ändern“. */
+function kassierSpitzTeil(){
+ /* Der Kassier ändert seinen eigenen Spitznamen gleich hier (er hat Schreibrechte) */
+ const m=members().find(x=>x.id===cfg().kassier); if(!m) return null;
+ const f=state.spitzForm||(state.spitzForm={name:spitzVon(m),laeuft:false,fehler:""});
+ const speichern=()=>{
+  const neu=String(f.name||"").trim();
+  if(neu.length>20) return toast("Der Spitzname darf höchstens 20 Zeichen haben.");
+  if(/[<>{}\\]/.test(neu)) return toast("Bitte nur Buchstaben, Ziffern und einfache Zeichen.");
+  const belegt=spitzBelegt(members(),m.id,neu); if(belegt) return toast("„"+neu+"“ ist schon der Spitzname von "+amtlich(belegt)+".");
+  const namen=Object.assign({},eigeneSpitz(),{[m.id]:neu});
+  if(save("spitznamen/liste",{namen})){state.spitzForm=null; toast(neu?"Dein Spitzname ist jetzt „"+neu+"“.":"Dein Spitzname ist entfernt."); render()}
+ };
+ return h("div",{class:"pad form",id:"spitz-karte",style:"border-bottom:1px solid var(--line)"},
+  h("label",{class:"field"},h("span",{},"Mein Spitzname (höchstens 20 Zeichen)"),feld("spitz-neu",f,"name",{maxlength:20,autocomplete:"off","aria-label":"Mein Spitzname"})),
+  h("div",{class:"small"},"Den sehen alle in der App. Leer lassen, wenn du keinen willst."),
+  btn("spitz-ok","Spitzname speichern",speichern,"primary"));
+}
 function spitzTeil(){
  const api=window.STK_ONLINE_API;
+ if(chef()&&!HANDY&&!state.vorschau) return kassierSpitzTeil();
  if(!ONLINE||HANDY||state.vorschau||chef()||!mein||!api||!api.spitzname||!(api.mitglied&&api.mitglied())) return null;
  const leute=oeffMitglieder(), m=leute.find(x=>x.id===mein.id); if(!m) return null;   /* Mitglieder sehen nur die öffentliche Liste */
  const f=state.spitzForm||(state.spitzForm={name:spitzVon(m),laeuft:false,fehler:""});
@@ -5744,7 +5762,7 @@ function viewEinstellungen(){
  const conf=cfg(), alle=members(), out=[];
  const gruppe=(id,titel,text)=>h("div",{class:"einst-gruppe",id:id,role:"heading","aria-level":"2"},h("b",{},titel),h("span",{},text));
  out.push(h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"));
- out.push(gruppe("gr-dich","Für dich","Wie die App auf diesem Handy aussieht."),anzeigeKarte(),bildKarte(),anordnenKarte(),anleitungenKarte());
+ out.push(gruppe("gr-dich","Für dich","Wie die App auf diesem Handy aussieht."),anzeigeKarte(),mailKarte(),bildKarte(),anordnenKarte(),anleitungenKarte());
  out.push(gruppe("gr-admin","Verwaltung (Admin)","Gilt für den ganzen Verein. Nur du kannst das ändern."));
  out.push(card("Mitglieder",h("div",{class:"pad form"},
   h("div",{class:"small"},"Namen, Nummern, E-Mail, Geburtstage und Funktionen"),
