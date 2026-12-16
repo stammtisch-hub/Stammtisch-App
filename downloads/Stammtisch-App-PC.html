@@ -5724,7 +5724,7 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="16.12.2026, 15:33 Uhr";
+const APP_STAND="16.12.2026, 15:38 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
@@ -7582,7 +7582,7 @@ function naechsterFisch(serie){
  return "Nächster Abend: "+fischName(naechst)+". Noch "+rest+" Abende in Folge bis "+(stufe===5?"zur Überraschung":"zum "+fischName({art:"karpfen",stufe}))+".";
 }
 const FANGREGEL="Jeder Abend in Folge bringt einen Fisch: Forelle, Bronze-, Silber- und Goldforelle. Der 5. Abend bringt einen Karpfen, danach wird er alle 5 Abende besser. Nach 25 Abenden in Folge passiert etwas Besonderes, dann kommt Runde 2. Fehlst du, fängst du bei der Forelle neu an. Ein gestricheltes Oval ist ein verpasster Abend.";
-/* ---- Der Riesen-Koi: beim 25. Abend in Folge schwimmt er den ganzen Stammtischabend über den Bildschirm ---- */
+/* ---- Der Riesen-Koi: beim 25. Abend im Jahr (insgesamt) schwimmt er den ganzen Stammtischabend über den Bildschirm ---- */
 const RIESE_KEY="karpfen-riese";
 let riesenAus=false; try{riesenAus=localStorage.getItem(RIESE_KEY)==="aus"}catch(e){}
 let riese=null;
@@ -7615,6 +7615,12 @@ function riesenStart(){
  requestAnimationFrame(bild);
 }
 /* heute Abend (oder in der Nacht danach) beim 25., 50., … Abend in Folge dabei? */
+/* Riesen-Koi: am Tag des 25. Stammtisch-Abends im Jahr (insgesamt, nicht in Folge) */
+function koiHeute(j){
+ const da=(j&&j.tage||[]).filter(t=>t.da);
+ return da.length>=25&&da[24].d===today();
+}
+/* 25 Abende in Folge: dafür kommt der Überraschungsfilm */
 function riesenHeute(j){
  const l=j&&j.letzter; if(!l||!l.da||l.lauf%REIHE) return false;
  return l.d===today();   /* today() rechnet schon bis 4 Uhr früh zum Abend davor */
@@ -7623,7 +7629,7 @@ function riesenPruefen(){
  let an=false;
  try{
   const ich=chef()?cfg().kassier:mein&&!alsFunk()?mein.id:null;
-  if(ich&&!riesenAus&&!ruhig()&&!state.vorschau&&!(brauchtAnmeldung()&&(!ready()||anmeldeStand()!=="ja"))) an=riesenHeute(meinJahr(ich));
+  if(ich&&!riesenAus&&!ruhig()&&!state.vorschau&&!(brauchtAnmeldung()&&(!ready()||anmeldeStand()!=="ja"))) an=koiHeute(meinJahr(ich));
  }catch(e){}
  if(an) riesenStart(); else riesenStop();
 }
@@ -7664,7 +7670,7 @@ function jahrKarte(){
   n?h("p",{class:"satz"},h("b",{},j.da+" von "+n)," "+(n===1?"Abend":"Abenden")+" warst du "+j.jahr+" dabei."):h("p",{class:"satz"},j.jahr+" ist noch kein Abend eingetragen. Dein erster Fisch kommt beim nächsten Stammtisch."),
   fang,
   titel?h("p",{class:"titel",id:"titel"},titel):null,
-  riesenHeute(j)?h("p",{class:"titel riesig",id:"riesig"},riesenAus||ruhig()?"Heute ist dein Riesen-Koi dran: der "+j.serie+". Abend in Folge!":"Dein Riesen-Koi schwimmt heute Abend über den Bildschirm."):null,
+  koiHeute(j)?h("p",{class:"titel riesig",id:"riesig"},riesenAus||ruhig()?"Heute ist dein Riesen-Koi dran: dein 25. Stammtisch-Abend in diesem Jahr!":"Dein 25. Abend in diesem Jahr: Dein Riesen-Koi schwimmt heute Abend über den Bildschirm."):null,
   n?h("p",{class:"titel ziel",id:"ziel"},naechsterFisch(j.serie)):null,
   n?h("details",{class:"mehr fangregel",open:!!state.klapp.fangregel,ontoggle:e=>{state.klapp.fangregel=e.target.open}},h("summary",{id:"kl-fangregel"},"So zählt dein Fang"),h("div",{class:"pad small",id:"fangregel"},FANGREGEL)):null,
   alsFunk()?h("button",{class:"btn chip",id:"ich-neu",style:"margin-top:8px",onclick:()=>{try{localStorage.removeItem(ICH_KEY)}catch(x){} render()}},"Ich bin jemand anderer"):null));
