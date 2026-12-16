@@ -733,7 +733,7 @@ html{scroll-padding-top:104px}
 #home .oben{fill:#d9b877}
 #gear{position:absolute;right:0;top:18px;width:44px;height:44px;flex:none;display:grid;place-items:center;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.22);border-radius:12px;cursor:pointer}
 #gear svg{width:23px;height:23px}
-#wetter{position:absolute;right:52px;top:18px;height:44px;padding:0 9px;display:flex;align-items:center;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.22);border-radius:12px;font:600 .95rem var(--font);cursor:pointer;white-space:nowrap}
+#wetter{position:absolute;right:-4px;top:64px;min-width:52px;height:24px;padding:0 4px;display:flex;align-items:center;justify-content:center;background:transparent;color:inherit;border:0;border-radius:8px;font:600 .82rem var(--font);cursor:pointer;white-space:nowrap;z-index:2}   /* unter dem Zahnrad */
 .wetter-ov{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.35);display:flex;justify-content:flex-end;align-items:flex-start;padding:70px 10px 0}
 .wetter-box{background:var(--card);color:var(--ink);border-radius:14px;box-shadow:var(--schatten);padding:14px;width:min(360px,100%);display:grid;gap:6px}
 .wetter-jetzt{font-size:1.05rem}
@@ -1090,7 +1090,7 @@ header{padding:3px 10px;padding:calc(3px + env(safe-area-inset-top,0px)) 10px 3p
 header .wrap{height:46px}
 #home{height:46px}
 #home svg{width:75px;height:46px}
-#gear{top:1px}#wetter{top:1px}
+#gear{top:1px}#wetter{top:1px;right:52px;height:44px}
 body{padding-top:56px;padding-top:calc(56px + env(safe-area-inset-top,0px))}
 body:not(.gesperrt){padding-left:84px}
 body:not(.gesperrt) #hintergrund .foto{left:calc(50% + 42px)}
@@ -1134,7 +1134,7 @@ body:not(.innen):not(.gesperrt) #view>*{break-inside:avoid}
 body:not(.innen):not(.gesperrt) #view>.held{column-span:all}
 }
 @media screen and (orientation:landscape) and (max-height:520px) and (min-width:1000px){
-header{padding-top:3px;padding-bottom:3px}header .wrap{height:46px}#home{height:46px}#home svg{width:75px;height:46px}#gear{top:1px}#wetter{top:1px}
+header{padding-top:3px;padding-bottom:3px}header .wrap{height:46px}#home{height:46px}#home svg{width:75px;height:46px}#gear{top:1px}#wetter{top:1px;right:52px;height:44px}
 body{padding-top:56px}nav{top:56px}html{scroll-padding-top:64px}
 }
 </style>
@@ -3742,7 +3742,21 @@ const anrede=m=>!m?"":(!anredeVorname&&spitzVon(m)||m.vor||"");
    hinter seinem Namen steht „(Kescherjunge)“, bis der Kassier es wieder entfernt. Alle anderen sehen es über die öffentliche Liste (kj). */
 const KJ_TEXT="Kescherjunge";
 const istKescher=m=>!!m&&m.aktiv!==false&&(m.kj===true||chef()&&!!cfg().kescher&&cfg().kescher===m.id);
-const kjZusatz=m=>istKescher(m)?" ("+KJ_TEXT+")":"";
+/* Stammesältester: wer am längsten beim Verein ist (frühester Eintritt; bei Gleichstand der Ältere). Der Kassier kann ihn auch selbst festlegen.
+   Alle anderen sehen es über die öffentliche Liste (sa). */
+const SA_TEXT="Stammesältester";
+function aeltesterId(){
+ const fest=cfg().aeltester, leute=cfg().mitglieder.filter(m=>m.aktiv!==false);
+ if(fest&&fest!=="auto") return leute.some(m=>m.id===fest)?fest:"";
+ if(fest==="") return "";
+ const datum=v=>!v?"":v.length===4?v+"-01-01":v;
+ const kand=leute.map(m=>({id:m.id,seit:datum(ehrenWert(m.id,"seit")),geb:datum(ehrenWert(m.id,"geb"))||"9999"})).filter(x=>x.seit);
+ kand.sort((a,b)=>a.seit.localeCompare(b.seit)||a.geb.localeCompare(b.geb));
+ return kand.length?kand[0].id:"";
+}
+const istAeltester=m=>!!m&&m.aktiv!==false&&(m.sa===true||chef()&&aeltesterId()===m.id);
+const zusatzListe=m=>[istKescher(m)?KJ_TEXT:"",istAeltester(m)?SA_TEXT:""].filter(Boolean);
+const kjZusatz=m=>{const l=zusatzListe(m); return l.length?" ("+l.join(", ")+")":""};
 const vollName=m=>(spitzAnzeige&&spitzVon(m)||amtlich(m))+kjZusatz(m);
 const MONATE=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 
@@ -3899,7 +3913,7 @@ function loescheAbend(datum){
 }
 /* Was alle Mitglieder von der Liste sehen: Namen, aber keine Nummern; von Geburtstagen nur Tag und Monat */
 function oeffentlicheListe(){
- const soll={"verein/liste":{kassier:cfg().kassier,mitglieder:cfg().mitglieder.map(m=>({id:m.id,nach:m.nach,vor:m.vor,spitz:spitzVon(m),aktiv:m.aktiv!==false,...(m.funktion?{amt:true}:{}),...(m.ab?{ab:m.ab}:{}),...(m.aus?{aus:m.aus}:{}),...(cfg().kescher&&cfg().kescher===m.id&&m.aktiv!==false?{kj:true}:{})}))}};
+ const soll={"verein/liste":{kassier:cfg().kassier,mitglieder:cfg().mitglieder.map(m=>({id:m.id,nach:m.nach,vor:m.vor,spitz:spitzVon(m),aktiv:m.aktiv!==false,...(m.funktion?{amt:true}:{}),...(m.ab?{ab:m.ab}:{}),...(m.aus?{aus:m.aus}:{}),...(cfg().kescher&&cfg().kescher===m.id&&m.aktiv!==false?{kj:true}:{}),...(m.aktiv!==false&&aeltesterId()===m.id?{sa:true}:{})}))}};
  const tage={};
  for(const m of aktive()){const g=ehrenWert(m.id,"geb"); if(g.length===10) tage[m.id]=g.slice(5)}
  if(Object.keys(tage).length) soll["verein/geburtstage"]={tage};
@@ -4144,7 +4158,7 @@ function mitgliederListe(alt){
 function cfg(){
  const c=docs("einstellungen").verein||{};
  return {mitglieder:mitgliederListe(c.mitglieder),preise:c.preise||START_PREISE,anlaesse:anlassListe(c.anlaesse),
-  artenAus:c.artenAus||START_ARTEN.artenAus,artenEin:(c.artenEin||START_ARTEN.artenEin).map(a=>a==="Getränkeverkauf"?"Bierkassa":a).filter((a,i,l)=>l.indexOf(a)===i),kassier:c.kassier||(docs("verein").liste||{}).kassier||KASSIER_STD,kassastand:c.kassastand||null,girostand:c.girostand||null,bargrenze:typeof c.bargrenze==="number"?c.bargrenze:200000,bierpreis:c.bierpreis>0?c.bierpreis:150,dfWaren:Array.isArray(c.dfWaren)?c.dfWaren:undefined,bank:c.bank&&typeof c.bank==="object"?c.bank:undefined,kescher:typeof c.kescher==="string"?c.kescher:""};
+  artenAus:c.artenAus||START_ARTEN.artenAus,artenEin:(c.artenEin||START_ARTEN.artenEin).map(a=>a==="Getränkeverkauf"?"Bierkassa":a).filter((a,i,l)=>l.indexOf(a)===i),kassier:c.kassier||(docs("verein").liste||{}).kassier||KASSIER_STD,kassastand:c.kassastand||null,girostand:c.girostand||null,bargrenze:typeof c.bargrenze==="number"?c.bargrenze:200000,bierpreis:c.bierpreis>0?c.bierpreis:150,dfWaren:Array.isArray(c.dfWaren)?c.dfWaren:undefined,bank:c.bank&&typeof c.bank==="object"?c.bank:undefined,kescher:typeof c.kescher==="string"?c.kescher:"",aeltester:typeof c.aeltester==="string"?c.aeltester:"auto"};
 }
 const saveCfg=patch=>save("einstellungen/verein",Object.assign(copy(cfg()),patch));
 const members=()=>cfg().mitglieder.map(m=>Object.assign({},m,{name:vollName(m)})).sort((a,b)=>a.name.localeCompare(b.name,"de"));
@@ -6269,14 +6283,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="16.12.2026, 17:03 Uhr";
+const APP_STAND="16.12.2026, 17:09 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.9.1";
+const APP_VERSION="3.9.2";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -6519,6 +6533,17 @@ function kescherZeile(leute){
     leute.slice().sort((x,y)=>amtlich(x).localeCompare(amtlich(y),"de")).map(m=>h("option",{value:m.id,selected:m.id===kid},amtlich(m))))),
   h("div",{class:"small"},"Hat nur die Rechte eines Mitglieds. Hinter seinem Namen steht überall „("+KJ_TEXT+")“, bis du hier „niemand“ wählst oder es bei „Mitglieder verwalten“ entfernst."));
 }
+function aeltesterZeile(leute){
+ const wahl=cfg().aeltester, jetzt=leute.find(m=>m.id===aeltesterId());
+ if(!canEdit()) return h("div",{class:"row line",id:"sa-zeile"},h("span",{class:"name"},SA_TEXT),h("span",{class:"small"},jetzt?amtlich(jetzt):"niemand"));
+ return h("div",{class:"pad form",id:"sa-zeile",style:"border-top:1px solid var(--line)"},
+  h("label",{class:"field"},h("span",{},SA_TEXT),
+   h("select",{id:"sa-wahl",onchange:e=>{if(saveCfg({aeltester:e.target.value})) toast("Gespeichert.")}},
+    h("option",{value:"auto",selected:wahl==="auto"},"automatisch: am längsten dabei"),
+    h("option",{value:"",selected:wahl===""},"niemand"),
+    leute.slice().sort((x,y)=>amtlich(x).localeCompare(amtlich(y),"de")).map(m=>h("option",{value:m.id,selected:wahl===m.id},amtlich(m))))),
+  h("div",{class:"small",id:"sa-jetzt"},(jetzt?"Jetzt: "+amtlich(jetzt)+". ":"Noch niemand, weil kein Eintritt eingetragen ist. ")+"Automatisch zählt der früheste Eintritt („Beim Verein seit“), bei Gleichstand der Ältere. Hinter dem Namen steht überall „("+SA_TEXT+")“."));
+}
 function bereicheKarte(){
  const liste=bereiche(), leute=aktive();
  return klapp("bereiche","Funktionen & Bereiche",
@@ -6550,7 +6575,7 @@ function bereicheKarte(){
      btn("brz-"+i,"Zuweisen",zuweisen,"primary"),
      h("div",{class:"small"},"Bei einem Wechsel: die bisherige Person entfernen und die neue wählen. Der Funktionärs-Code wechselt von selbst mit.")));
   })),
-  kescherZeile(leute),
+  kescherZeile(leute),aeltesterZeile(leute),
   h("div",{class:"pad form",style:"border-top:1px solid var(--line);padding-top:12px"},
    feld("br-neu",state.neuWert,"bereich",{placeholder:"Neuer Bereich, z. B. Fischwart",maxlength:40,"aria-label":"Neuer Bereich"}),
    btn("add-bereich","Bereich hinzufügen",()=>{
@@ -6703,7 +6728,7 @@ function jubilaeenKarte(){
 function tabelle(liste,abende,status){
  return h("div",{class:"scroll"},h("table",{class:"anwesend"},
   h("tr",{},h("th",{},"Mitglied"),abende.map(a=>h("th",{},+a.datum.slice(8,10)+".")),h("th",{},"Summe")),
-  liste.map(m=>h("tr",{},h("td",{},spitzAnzeige&&spitzVon(m)?h("span",{class:"tn"},spitzVon(m)):[h("span",{class:"tn"},m.nach+" "),h("span",{class:"tn"},m.vor)],istKescher(m)?h("span",{class:"tn kj"}," ("+KJ_TEXT+")"):null),abende.map(a=>{
+  liste.map(m=>h("tr",{},h("td",{},spitzAnzeige&&spitzVon(m)?h("span",{class:"tn"},spitzVon(m)):[h("span",{class:"tn"},m.nach+" "),h("span",{class:"tn"},m.vor)],kjZusatz(m)?h("span",{class:"tn kj"},kjZusatz(m)):null),abende.map(a=>{
    const s=status(a,m.id);
    return h("td",{class:s==="da"?"good":s==="weg"?"bad":"small",title:s==="da"?"anwesend":s==="weg"?"abwesend":"nicht eingetragen"},s==="da"?"✓":s==="weg"?"✗":"–");
   }),h("td",{},abende.filter(a=>status(a,m.id)==="da").length+" / "+abende.length)))));
@@ -8506,7 +8531,8 @@ function beitragSetzen(doc,wert){
  state.beitragLaeuft=doc; render();
  api.beitrag(doc,wert==null?null:wert).then(()=>{state.beitragLaeuft=null; render()},()=>{state.beitragLaeuft=null; toast("Das ging gerade nicht. Bitte später nochmal."); render()});
 }
-const kommende=n=>termine().filter(t=>!t.faellt&&terminEnde(t)>=today()).slice(0,n);
+/* Mitfahren gibt es nur für den Ausflug, nicht für den Stammtisch */
+const kommende=n=>termine().filter(t=>!t.faellt&&terminEnde(t)>=today()&&terminArtVon(t)==="ausflug").slice(0,n);
 function mitfahrTeil(t){
  const doc="mf-"+zusageKey(t), e=beitraege(doc), ich=zusageIch(), meins=ich?e[ich]:null, laeuft=state.beitragLaeuft===doc;
  const f=(state.mf||(state.mf={}))[doc]||(state.mf[doc]={plaetze:String(meins&&meins.plaetze||"3"),von:meins&&meins.von||""});
@@ -8539,8 +8565,8 @@ function viewUnterwegs(){
   h("div",{class:"small"},"Die Navigation öffnet Google Maps oder die Karten-App deines Handys, mit dem Weg von dort, wo du gerade bist."))));
  const k=kommende(3);
  out.push(card("Mitfahren",h("div",{id:"mitfahren"},
-  h("div",{class:"pad small"},"Wer fährt, wer sucht eine Mitfahrt? Trag dich ein, die anderen sehen es. Nach dem Termin verschwindet es."),
-  k.length?k.map(mitfahrTeil):h("div",{class:"pad"},"Kein Termin in Sicht."),
+  h("div",{class:"pad small"},"Zum Ausflug: Wer fährt, wer sucht eine Mitfahrt? Trag dich ein, die anderen sehen es. Nach dem Ausflug verschwindet es."),
+  k.length?k.map(mitfahrTeil):h("div",{class:"pad",id:"kein-ausflug"},"Mitfahren gibt es für den Ausflug. Sobald er als Termin eingetragen ist, kannst du dich hier eintragen."),
   !zusageIch()&&ONLINE?h("div",{class:"pad small"},"Eintragen geht, sobald du mit deinem Code angemeldet bist."):null)));
  if(chef()) out.push(wegeEinstellen(w));
  return out;
@@ -10746,7 +10772,7 @@ function offlineSeite(vorstand){
   const abende=listen.filter(a=>a.datum.startsWith(ym)), stand=abende.map(a=>oeffStatus(a,alle));
   const wer=alle.filter(m=>m.aktiv!==false||stand.some(x=>x[m.id])).sort((a,b)=>amtlich(a).localeCompare(amtlich(b),"de"));
   return karte("Anwesenheit "+monthLabel(ym),'<div class="scroll"><table class="anwesend"><tr><th>Mitglied</th>'+abende.map(a=>'<th>'+(+a.datum.slice(8,10))+'.</th>').join("")+'<th>Summe</th></tr>'
-   +wer.map(m=>'<tr><td><span class="tn">'+esc(m.nach)+' </span><span class="tn">'+esc(m.vor)+'</span>'+(istKescher(m)?'<span class="tn"> ('+KJ_TEXT+')</span>':'')+'</td>'+stand.map(x=>x[m.id]==="da"?'<td class="good">✓</td>':x[m.id]==="weg"?'<td class="bad">✗</td>':'<td class="small">–</td>').join("")
+   +wer.map(m=>'<tr><td><span class="tn">'+esc(m.nach)+' </span><span class="tn">'+esc(m.vor)+'</span>'+(kjZusatz(m)?'<span class="tn">'+esc(kjZusatz(m))+'</span>':'')+'</td>'+stand.map(x=>x[m.id]==="da"?'<td class="good">✓</td>':x[m.id]==="weg"?'<td class="bad">✗</td>':'<td class="small">–</td>').join("")
     +'<td>'+stand.filter(x=>x[m.id]==="da").length+' / '+abende.length+'</td></tr>').join("")+'</table></div>');
  }).join("")||karte("Anwesenheit",nichts("Noch keine Abende."));
  /* nur Funktionäre: Mitglieder und eine Liste zum Ankreuzen */
