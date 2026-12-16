@@ -6323,14 +6323,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="16.12.2026, 18:32 Uhr";
+const APP_STAND="17.12.2026, 00:55 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.10.1";
+const APP_VERSION="3.10.2";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -8089,8 +8089,8 @@ let auftaktBis=0;
 const AUFTAKT_DAUER=6;   /* genau eine Schleife des Films */
 /* Wie oft der Willkommensbildschirm kommt, entscheidet jeder selbst (Einstellungen > Anzeige). Gilt nur auf diesem Gerät. */
 const AUFTAKT_WIE="karpfen-auftakt-wie";
-const AUFTAKT_WAHL=[["start","Bei jedem Start"],["tag","Einmal am Tag"],["woche","Einmal pro Woche"],["nie","Nie"]];
-function auftaktWie(){try{const w=localStorage.getItem(AUFTAKT_WIE); if(AUFTAKT_WAHL.some(x=>x[0]===w)) return w}catch(e){} return "tag"}
+const AUFTAKT_WAHL=[["start","Bei jedem Start (Standard)"],["tag","Einmal am Tag"],["woche","Einmal pro Woche"],["nie","Nie"]];
+function auftaktWie(){try{const w=localStorage.getItem(AUFTAKT_WIE); if(AUFTAKT_WAHL.some(x=>x[0]===w)) return w}catch(e){} return "start"}   /* Standard: der springende Karpfen bei jedem Start */
 const tageSeit=(alt,neu)=>Math.round((Date.parse(neu+"T00:00:00Z")-Date.parse(alt+"T00:00:00Z"))/864e5);
 /* Filme liegen neben der App (Ordner „medien“) in voller Qualität; die Dateien ohne Internet holen sie von der Online-Seite */
 const MEDIEN=ONLINE?"medien/":"https://stammtisch-hub.github.io/Stammtisch-App/app/medien/";
