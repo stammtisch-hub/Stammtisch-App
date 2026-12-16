@@ -19,6 +19,7 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET") return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin || url.href.indexOf(SEITE) !== 0) return;
+  if (url.pathname.indexOf("/medien/") >= 0) return;   /* Filme lädt der Browser selbst (in Teilen), nicht über diesen Speicher */
   var seite = req.mode === "navigate" || url.href === SEITE || url.pathname.slice(-11) === "/index.html";
   var schluessel = seite ? SEITE : req.url.split("#")[0];
   var holen = fetch(req, { cache: "no-cache" }).then(function (r) {
