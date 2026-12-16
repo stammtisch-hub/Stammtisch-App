@@ -3265,11 +3265,11 @@ function save(path,data){
 /* Anwesenheit: Es werden nur die angetippten Personen übertragen, damit sich Kassier und Funktionäre nicht überschreiben */
 const teilPatch={};
 const mischStatus=(a,b)=>Object.assign({},a,b,{status:Object.assign({},a&&a.status,b&&b.status)});
-function kreuze(datum,aenderung){
+function kreuze(datum,aenderung,extra){
  if(state.vorschau==="funktionaer"){toast("In der Vorschau wird nichts gespeichert.");return false}
  if(!canEdit()&&!(funk&&ready())) return false;
  const path="anwesenheit/"+datum, alt=docs("anwesenheit")[datum];
- const patch={datum,status:aenderung}, neu=mischStatus(alt,patch);
+ const patch=Object.assign({datum,status:aenderung},extra||{}), neu=mischStatus(alt,patch);
  if(alt) teilPatch[path]=mischStatus(teilPatch[path],patch); else delete teilPatch[path];
  merkeEingabe(path,neu,patch); pending[path]=neu; render(); flush(path);
  return true;
@@ -5718,7 +5718,7 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="16.12.2026, 15:16 Uhr";
+const APP_STAND="16.12.2026, 15:22 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
@@ -9366,8 +9366,9 @@ function viewMeldung(){
  const zeile=(label,el)=>h("label",{class:"field"},h("span",{},label),el);
  out.push(card("1. Anwesenheit",
   h("div",{class:"pad form"},
-   h("div",{class:"small"},"Du kannst nur lesen. Hier sammelst du, was der Kassier (Administrator der App) eintragen soll."),
+   h("div",{class:"small"},"Du kannst nur lesen. Hier sammelst du, was der Kassier (Administrator der App) eintragen soll. Pro Abend meldet nur ein Funktionär."),
    zeile("Abend",h("input",{type:"date",id:"md-datum",value:d,max:heute,min:plusTage(heute,-14),onchange:e=>{f.datum=e.target.value; merkeEntwurf(); render()}})),
+   (g=>g&&g.id&&g.id!==(mein&&mein.id)?h("div",{class:"note",id:"md-schon",style:"margin:0"},"Für diesen Abend hat schon "+((oeffMitglieder().find(m=>m.id===g.id)||{}).name||"ein anderer Funktionär")+" gemeldet. Bitte nicht doppelt melden, sprecht euch ab."):null)((docs("anwesenheit")[d]||{}).gemeldet),
    h("b",{id:"md-zahl"},anders?anders+(anders===1?" Änderung":" Änderungen")+" für "+tagText(d):"Noch nichts angekreuzt"),
    rest.length?h("div",{class:"controls",style:"margin:0"},
     btn("md-alleda","Alle Übrigen: „Da“",()=>setze(rest.map(m=>m.id),"da"),"chip"),
@@ -9477,7 +9478,7 @@ function meldUebernehmen(x){
  if(!chef()||!canEdit()) return;
  const schritte=meldSchritte(x);
  for(const s of schritte){
-  if(s.art==="a") kreuze(s.d,s.neu);
+  if(s.art==="a") kreuze(s.d,s.neu,{gemeldet:{id:x.von.id,am:today()}});   /* merkt, wer für diesen Abend gemeldet hat */
   else if(s.art==="e") setzeMitglied(x.von.id,{mail:x.e});
   else if(s.art==="tel") setzeMitglied(x.von.id,{tel:x.tel});
   else if(s.art==="geb") setzeEhren({[x.von.id]:{geb:x.geb,seit:ehrenWert(x.von.id,"seit")}});
@@ -9514,6 +9515,7 @@ function viewUebernehmen(){
    :h("div",{class:"small bad",id:"ue-ohne"},"Ohne Unterschrift (ältere App). Bitte in WhatsApp prüfen, ob die Nachricht wirklich von "+x.von.name+" kommt."),
   x.von.funktion||!(x.a.length||x.t||x.m)?null:h("div",{class:"small bad",id:"ue-ohneamt"},"Achtung: Bei diesem Mitglied ist keine Funktion eingetragen."),
   schritte.filter(s=>s.art==="a").map(s=>h("div",{},h("b",{},"Anwesenheit "+tagText(s.d)),
+   (g=>g&&g.id&&g.id!==x.von.id?h("div",{class:"small bad",id:"ue-doppelt"},"Achtung: Für diesen Abend hat schon "+(namen.get(g.id)||"ein anderer Funktionär")+" gemeldet. Bitte klären, welche Meldung stimmt, bevor du übernimmst."):null)((docs("anwesenheit")[s.d]||{}).gemeldet),
    Object.entries(s.neu).map(([id,w])=>h("div",{class:"small"},namen.get(id)+": "+wort(w)+(s.ist[id]?" (bisher "+wort(s.ist[id])+")":""))))),
   schritte.some(s=>s.art==="t")?h("div",{},h("b",{},"Neuer Termin"),h("div",{class:"text"},terminKurz(x.t))):null,
   schritte.some(s=>s.art==="m")?h("div",{},h("b",{},"Mitteilung an alle"),h("div",{class:"text"},x.m)):null,
