@@ -5724,7 +5724,7 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="16.12.2026, 15:38 Uhr";
+const APP_STAND="16.12.2026, 15:46 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
@@ -7615,10 +7615,10 @@ function riesenStart(){
  requestAnimationFrame(bild);
 }
 /* heute Abend (oder in der Nacht danach) beim 25., 50., … Abend in Folge dabei? */
-/* Riesen-Koi: am Tag des 25. Stammtisch-Abends im Jahr (insgesamt, nicht in Folge) */
+/* Riesen-Koi: am Tag des 25., 50., 75., 100. … Stammtisch-Abends im Jahr (insgesamt, nicht in Folge). Gibt die Zahl zurück, sonst 0. */
 function koiHeute(j){
- const da=(j&&j.tage||[]).filter(t=>t.da);
- return da.length>=25&&da[24].d===today();
+ const da=(j&&j.tage||[]).filter(t=>t.da), i=da.findIndex(t=>t.d===today());
+ return i>=0&&(i+1)%25===0?i+1:0;
 }
 /* 25 Abende in Folge: dafür kommt der Überraschungsfilm */
 function riesenHeute(j){
@@ -7629,7 +7629,7 @@ function riesenPruefen(){
  let an=false;
  try{
   const ich=chef()?cfg().kassier:mein&&!alsFunk()?mein.id:null;
-  if(ich&&!riesenAus&&!ruhig()&&!state.vorschau&&!(brauchtAnmeldung()&&(!ready()||anmeldeStand()!=="ja"))) an=koiHeute(meinJahr(ich));
+  if(ich&&!riesenAus&&!ruhig()&&!state.vorschau&&!(brauchtAnmeldung()&&(!ready()||anmeldeStand()!=="ja"))) an=!!koiHeute(meinJahr(ich));
  }catch(e){}
  if(an) riesenStart(); else riesenStop();
 }
@@ -7670,7 +7670,7 @@ function jahrKarte(){
   n?h("p",{class:"satz"},h("b",{},j.da+" von "+n)," "+(n===1?"Abend":"Abenden")+" warst du "+j.jahr+" dabei."):h("p",{class:"satz"},j.jahr+" ist noch kein Abend eingetragen. Dein erster Fisch kommt beim nächsten Stammtisch."),
   fang,
   titel?h("p",{class:"titel",id:"titel"},titel):null,
-  koiHeute(j)?h("p",{class:"titel riesig",id:"riesig"},riesenAus||ruhig()?"Heute ist dein Riesen-Koi dran: dein 25. Stammtisch-Abend in diesem Jahr!":"Dein 25. Abend in diesem Jahr: Dein Riesen-Koi schwimmt heute Abend über den Bildschirm."):null,
+  koiHeute(j)?h("p",{class:"titel riesig",id:"riesig"},riesenAus||ruhig()?"Heute ist dein Riesen-Koi dran: dein "+koiHeute(j)+". Stammtisch-Abend in diesem Jahr!":"Dein "+koiHeute(j)+". Abend in diesem Jahr: Dein Riesen-Koi schwimmt heute Abend über den Bildschirm."):null,
   n?h("p",{class:"titel ziel",id:"ziel"},naechsterFisch(j.serie)):null,
   n?h("details",{class:"mehr fangregel",open:!!state.klapp.fangregel,ontoggle:e=>{state.klapp.fangregel=e.target.open}},h("summary",{id:"kl-fangregel"},"So zählt dein Fang"),h("div",{class:"pad small",id:"fangregel"},FANGREGEL)):null,
   alsFunk()?h("button",{class:"btn chip",id:"ich-neu",style:"margin-top:8px",onclick:()=>{try{localStorage.removeItem(ICH_KEY)}catch(x){} render()}},"Ich bin jemand anderer"):null));
