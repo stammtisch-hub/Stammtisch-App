@@ -6323,14 +6323,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="17.12.2026, 00:55 Uhr";
+const APP_STAND="17.12.2026, 00:59 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.10.2";
+const APP_VERSION="3.10.3";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -8856,7 +8856,6 @@ function viewStart(c){
   const offen=ab&&da?aktive().filter(m=>!(roh[m.id]&&roh[m.id].s)&&warDabei(m,today())):[];
   if(offen.length) out.push(h("button",{type:"button",class:"note note-klick",id:"start-offen",style:"margin:0 0 12px",onclick:()=>{state.datum=today(); state.nurOffen=true; state.ym=today().slice(0,7); geheZu("abend")}},
    h("b",{},"Heute noch nicht angekreuzt: "+offen.length+(offen.length===1?" Person":" Personen")),h("div",{class:"small"},"Wer bis 4 Uhr früh fehlt, zählt als „Gefehlt“."),h("b",{class:"weiter"},"Ankreuzen ›")))}
- if(k){const bh=bankHinweis("start-bank","start"); if(bh) out.push(bh)}
  if(k) out.push(btn("start-uebernehmen","Meldung aus WhatsApp einfügen",()=>{state.ueb={};geheZu("uebernehmen")},"ag-start"));
  else if(!HANDY&&!state.vorschau&&istAmt()){
   if(meldenDarf()) out.push(btn("start-melden","Meldung an den Kassier",()=>geheZu("meldung"),"primary ag-start"));
@@ -9532,6 +9531,7 @@ function agIntro(){
     h("li",{},"Gefangen: mitnehmen oder zurücksetzen. Brittelmaß und Schonzeit beachten."))),
   h("p",{class:"ag-klein",id:"ag-best2"},agBestText()),
   agWertungTeil(),
+  agTexteTeil(),
   h("p",{class:"ag-klein ag-fuss",id:"ag-regeln-ooe"},"Brittelmaße und Schonzeiten wie in der OÖ Fischereiverordnung. An Angelteichen bestimmt der Besitzer."),
   h("div",{class:"ag-knoepfe"},h("div",{class:"ag-zeile"},btn("ag-fangbuch","Mein Fangbuch",()=>agFangbuch(agIntro)),btn("ag-schliessen","Schließen",angelnZu))));
 }
@@ -10052,13 +10052,27 @@ function agSchleife(ts){
 /* Nach jeweils 10 Minuten Spielzeit (ohne Pause) kommt ein zufälliger Hinweis */
 const AG_SPASS=["Beweg dich! Deine Beine kribbeln schon!","Spülung betätigen!","Klobürste nicht vergessen!","Zwischenspülung!","Du hast den braunen Bären erfolgreich im Sumpf ausgewildert!","Darmageddon!"];
 const AG_SPASS_ALLE=600;
+/* Eigene Hinweise des Kassiers: gelten für alle, kommen zu den festen dazu (eine Zeile pro Text) */
+const agEigeneTexte=()=>{const t=(docs("design").angeltexte||{}).texte; return Array.isArray(t)?t.filter(x=>typeof x==="string"&&x.trim()).slice(0,40):[]};
+function agTexteTeil(){
+ if(!chef()||!canEdit()) return null;
+ const f=state.agTexte!=null?state.agTexte:agEigeneTexte().join("\n");
+ return h("details",{class:"ag-regeln-klapp",id:"ag-texte"},h("summary",{},"Eigene Hinweise nach 10 Minuten Spielzeit"),
+  h("p",{class:"ag-klein"},"Eine Zeile pro Hinweis, höchstens 80 Zeichen. Sie kommen zufällig zu den festen dazu, bei allen Mitgliedern."),
+  h("textarea",{id:"ag-texte-feld",rows:5,maxlength:3000,style:"width:100%",value:f,oninput:e=>state.agTexte=e.target.value,"aria-label":"Eigene Hinweise"}),
+  btn("ag-texte-ok","Hinweise speichern",()=>{
+   const l=String(state.agTexte!=null?state.agTexte:f).split("\n").map(x=>sauber(x,80)).filter(Boolean).slice(0,40);
+   if(save("design/angeltexte",{texte:l})){state.agTexte=null; toast(l.length?l.length+(l.length===1?" Hinweis gespeichert.":" Hinweise gespeichert."):"Eigene Hinweise entfernt.")}
+  },"voll"));
+}
 function agSpielzeit(dt){
  const A=AG; A.spielzeit=(A.spielzeit||0)+dt;
  if(A.spielzeit<(A.spassBei||AG_SPASS_ALLE)) return;
  A.spassBei=(A.spassBei||AG_SPASS_ALLE)+AG_SPASS_ALLE;
- let i=Math.floor(Math.random()*AG_SPASS.length); if(i===A.spassLetzt) i=(i+1)%AG_SPASS.length; A.spassLetzt=i;
+ const liste=AG_SPASS.concat(agEigeneTexte());
+ let i=Math.floor(Math.random()*liste.length); if(i===A.spassLetzt) i=(i+1)%liste.length; A.spassLetzt=i;
  const alt=$("ag-spass"); if(alt) alt.remove();
- const el=h("div",{id:"ag-spass",class:"ag-spass",role:"status"},AG_SPASS[i]);
+ const el=h("div",{id:"ag-spass",class:"ag-spass",role:"status"},liste[i]);
  A.ov.append(el); clearTimeout(A.spassUhr); A.spassUhr=setTimeout(()=>{el.classList.add("weg"); setTimeout(()=>el.remove(),700)},6000);
 }
 
