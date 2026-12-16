@@ -266,7 +266,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
       box.appendChild(inp);
       var ok=el("button",{id:"login-ok",type:"button"},"Anmelden"); box.appendChild(ok);
       box.appendChild(el("p",{id:"login-vergessen","class":"klein"},"Code vergessen? Such in WhatsApp nach „Stammtisch-App“. Die Nachricht vom Kassier mit deinem Link ist noch in deinem Chat: einfach den Link antippen."));
-      var wechsel=el("button",{id:"login-kassier",type:"button","class":"leise"},"Anmeldung für den Kassier (Admin)"); box.appendChild(wechsel);
+      var wechsel=el("button",{id:"login-kassier",type:"button","class":"leise"},"Admin-Anmeldung"); box.appendChild(wechsel);
       var los=function(){
        var code=inp.value.replace(/\D/g,"");
        if(code.length!==8) return zeigeFehler("Der Code hat 8 Ziffern.");
@@ -284,7 +284,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
       if(hinweis) zeigeFehler(hinweis);
       setTimeout(function(){try{inp.focus()}catch(e){}},50);
      }else{
-      box.appendChild(el("p",{},"Anmeldung für den Kassier."));
+      box.appendChild(el("p",{},"Admin-Anmeldung: nur für die Verwaltung der App."));
       box.appendChild(fe);
       box.appendChild(el("label",{"for":"login-mail"},"E-Mail"));
       var mail=el("input",{id:"login-mail","class":"mail",type:"email",autocomplete:"username",inputmode:"email"}); box.appendChild(mail);
@@ -361,7 +361,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
     if(ios){box.appendChild(b)} else {box.appendChild(a); box.appendChild(b)}
     if(!android&&!ios) box.appendChild(el("p",{},"Die App ist für das Handy gedacht."));
     box.appendChild(el("p",{"style":"font-size:14px;margin:6px 0 10px"},"Hast du den Startknopf schon? Dann tippe ihn an. Deinen Code brauchst du erst danach."));
-    var k=el("button",{id:"start-kassier",type:"button","class":"leise"},"Anmeldung für den Kassier (Admin)");
+    var k=el("button",{id:"start-kassier",type:"button","class":"leise"},"Admin-Anmeldung");
     k.addEventListener("click",function(){zeigeAnmeldung("",true).then(fertig)});
     box.appendChild(k);
     document.body.appendChild(overlay);
@@ -6255,14 +6255,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="16.12.2026, 16:16 Uhr";
+const APP_STAND="16.12.2026, 16:19 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.8.0";
+const APP_VERSION="3.8.1";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
