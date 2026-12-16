@@ -68,6 +68,7 @@
  window.STK_OHNE_CLAUDE={speicherOk:function(){return speicherOk}};
 })();
 </script>
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex,noai,noimageai">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stammtisch</title>
 <meta name="claude:search" content="Vereins-App für einen Stammtisch mit Fischteich: Anwesenheit, Termine, Mitteilungen, Fotos von Fischerhütte und Teich und für den Kassier Versorger-Liste und Kassaliste mit offenen Beträgen und Bericht. Mitglieder sehen von den Beträgen nur den eigenen offenen. Nur der Kassier kann ändern und Listen als PDF speichern.">
@@ -476,6 +477,14 @@ a.row.anleitung{display:block;color:inherit;text-decoration:none}
 #ios-symbol a{color:inherit;text-decoration:underline;font-weight:600}
 .logos .chips{flex-wrap:wrap}
 a.row.anleitung:active{background:rgba(0,0,0,.04)}
+fieldset.anrede{border:0;padding:0;margin:.6rem 0}fieldset.anrede legend{font-weight:600;margin-bottom:.2rem}
+.row.schieb.aus span{color:var(--muted)}
+.erst-ov{position:fixed;inset:0;z-index:80;background:rgba(10,20,16,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.erst-karte{background:var(--card,#fbf7ef);color:var(--ink,#1d2a22);border-radius:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.erst-karte h2{margin:0 0 8px}.erst-karte h3{margin:14px 0 6px;font-size:1.05rem}
+.erst-kurz{margin:0 0 6px;padding-left:20px}.erst-kurz li{margin:3px 0}
+.erst-schritte{padding-left:22px;margin:6px 0}.erst-schritte li{margin:6px 0}
+.erst-knoepfe{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .ag-koeder{margin:8px 0}
 .ag-zeile{display:flex;gap:8px}.ag-zeile .btn{flex:1}
 .ag-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
@@ -3317,6 +3326,10 @@ const spitzVon=m=>{const n=eigeneSpitz()[m.id]; return typeof n==="string"?n:typ
 const SPITZ_KEY="karpfen-spitznamen";
 let spitzAnzeige=false; try{spitzAnzeige=localStorage.getItem(SPITZ_KEY)==="ja"}catch(e){}
 const amtlich=m=>(m.nach+" "+m.vor).trim();
+/* Anrede („Servus Udo“): jedes Mitglied wählt selbst, Spitzname (Standard) oder Vorname */
+const ANREDE_KEY="karpfen-anrede";
+let anredeVorname=false; try{anredeVorname=localStorage.getItem(ANREDE_KEY)==="vorname"}catch(e){}
+const anrede=m=>!m?"":(!anredeVorname&&spitzVon(m)||m.vor||"");
 /* Kescherjunge: der Kassier bestimmt ihn unter „Funktionen & Bereiche“. Er hat nur Mitgliederrechte;
    hinter seinem Namen steht „(Kescherjunge)“, bis der Kassier es wieder entfernt. Alle anderen sehen es über die öffentliche Liste (kj). */
 const KJ_TEXT="Kescherjunge";
@@ -3332,6 +3345,10 @@ const MIT_MONAT=["abend","monat","kassabuch","buchungen","versorger","kassa","be
 const $=id=>document.getElementById(id);
 /* Nur in der Handy-App (APK) gesetzt: sie arbeitet ohne Netz und wird per Knopfdruck abgeglichen */
 const HANDY=window.STK_HANDY||null;
+/* Installieren anbieten: Android-Chrome meldet, dass die App installierbar ist; das merken wir uns für den Knopf */
+let installAngebot=null;
+try{window.addEventListener("beforeinstallprompt",e=>{e.preventDefault(); installAngebot=e});
+ window.addEventListener("appinstalled",()=>{installAngebot=null; try{localStorage.setItem("karpfen-erststart","fertig")}catch(x){}})}catch(e){}
 /* FREI: läuft ohne Claude (PC-Datei, Handy-App ohne Claude). OEFFENTLICH: öffentliche Fassung ohne Vereinsdaten */
 const FREI=!!window.STK_FREI, OEFFENTLICH=!!window.STK_OEFFENTLICH, ONLINE=!!window.STK_ONLINE;
 /* ONLINE: Daten liegen in einer eigenen Datenbank, Mitglieder melden sich mit ihrem Code an (kein Claude-Konto nötig) */
@@ -3691,7 +3708,7 @@ const sonderSumme=e=>total((e&&e.sonder)||[],"cents");
 function cost(e,preise,frei){   // frei: Gastgeber der Jause, zahlt weder Anwesenheit noch Jause
  if(!e) return 0;
  const p=preise||START_PREISE;
- return (e.s==="da"?(frei?0:p.da):e.s==="weg"?p.weg:0)+(e.fische||0)*p.fisch+(e.jause&&!frei?p.jause:0)+sonderSumme(e);
+ return (e.s==="da"?(frei?0:p.da):e.s==="weg"?p.weg:0)+(e.fische||0)*p.fisch+(e.jause&&!frei?p.jause*(e.partner?2:1):0)+sonderSumme(e);
 }
 const hatDaten=e=>!!(e&&(e.s||cost(e)));
 const monthDoc=(ym=state.ym)=>Object.assign({versorger:"",ausgaben:[],einnahmen:[],zahlungen:[],bezahlt:{}},copy(docs("monate")[ym]||{}));
@@ -3729,7 +3746,7 @@ function konto(){
    const e=(a.eintraege||{})[m.id], frei=a.gastgeber===m.id, cents=cost(e,a.preise,frei); if(!cents) continue;
    const teile=[e.s==="da"?"anwesend":e.s==="weg"?"gefehlt":""];
    if(e.fische) teile.push(e.fische+(e.fische===1?" Fisch":" Fische"));
-   if(e.jause) teile.push(frei?"Gastgeber der Jause":"Jause");
+   if(e.jause) teile.push(frei?"Gastgeber der Jause":e.partner?"Jause mit Partner (2×)":"Jause");
    for(const x of e.sonder||[]) teile.push((x.text||"Sonderzahlung")+" "+eur(x.cents));
    const nurGefehlt=e.s==="weg"&&cents===(a.preise||START_PREISE).weg;
    posten.push({datum:a.datum,cents,text:teile.filter(Boolean).join(", "),nurGefehlt});
@@ -3781,7 +3798,7 @@ function calc(ym=state.ym){
    const p=a.preise||START_PREISE;
    if(e.s==="da"){r.da++;if(a.gastgeber!==m.id)r.gebuehrDa+=p.da} if(e.s==="weg"){r.weg++;r.gebuehrWeg+=p.weg}
    r.fische+=e.fische||0; r.fischGeld+=(e.fische||0)*p.fisch;
-   if(e.jause&&a.gastgeber!==m.id){r.jause++;r.jauseGeld+=p.jause}
+   if(e.jause&&a.gastgeber!==m.id){const n=e.partner?2:1; r.jause+=n;r.jauseGeld+=p.jause*n}
    r.sonder+=sonderSumme(e);
    r.sum+=cost(e,p,a.gastgeber===m.id);
   }
@@ -3968,7 +3985,7 @@ function viewAbend(c){
    return h("div",{class:"row"},head,h("div",{class:"controls"},
     h("span",{class:"tag "+(e.s==="da"?"good":e.s==="weg"?"bad":"small")},e.s==="da"?"Anwesend":e.s==="weg"?"Abwesend":"Nicht eingetragen"),
     e.fische?h("span",{class:"small"},"Fische: "+e.fische):null,
-    e.jause?h("span",{class:"small"},"Geburtstagsjause"):null),sonder);
+    e.jause?h("span",{class:"small"},e.partner?"Geburtstagsjause mit Partner":"Geburtstagsjause"):null),sonder);
   }
   return h("div",{class:"row"},head,h("div",{class:"controls abendzeile"},
    btn("da-"+m.id,"Da",()=>change(m.id,{s:e.s==="da"?null:"da"}),e.s==="da"?"on-good":"toggle",{"aria-pressed":String(e.s==="da")}),
@@ -3978,7 +3995,9 @@ function viewAbend(c){
     h("b",{},e.fische||0),
     btn("fp-"+m.id,"+",()=>change(m.id,{fische:(e.fische||0)+1}),"",{"aria-label":"Ein Fisch mehr, "+m.name}))),
    h("div",{class:"controls"},
-    jauseOn?h("label",{class:"check"},h("input",{type:"checkbox",id:"j-"+m.id,checked:!!e.jause,onchange:ev=>change(m.id,{jause:ev.target.checked})}),ico("kuchen"),frei?"Jause (frei, Gastgeber)":"Jause"):null,
+    jauseOn?h("label",{class:"check"},h("input",{type:"checkbox",id:"j-"+m.id,checked:!!e.jause,onchange:ev=>change(m.id,ev.target.checked?{jause:true,partner:jauseZusage(a.datum,m.id)==="partner"}:{jause:false,partner:false})}),ico("kuchen"),frei?"Jause (frei, Gastgeber)":"Jause"):null,
+    jauseOn&&e.jause&&!frei?h("label",{class:"check"},h("input",{type:"checkbox",id:"jp-"+m.id,checked:!!e.partner,onchange:ev=>change(m.id,{partner:ev.target.checked})}),"mit Partner (2×)"):null,
+    jauseOn&&e.jause&&!frei&&!e.partner&&jauseZusage(a.datum,m.id)==="partner"?h("span",{class:"small",id:"jph-"+m.id},"Zusage: kommt mit Partner"):null,
     state.sonder===m.id?null:btn("sn-"+m.id,"+ Sonderzahlung",()=>{state.sonder=m.id;state.sForm={betrag:"",text:""};render();$("s-betrag").focus()},"toggle")),
    state.sonder===m.id?sonderForm(a,m.id):null,sonder,kasse(m,e,betrag));
  });
@@ -5325,7 +5344,7 @@ async function sicherung(){
 }
 /* Nur was die App auch anzeigen kann, wird zurückgespielt; sonst gilt die Datei als ungültig */
 const PRUEF={
- zusagen:(id,v)=>!v.antworten||istObjekt(v.antworten)&&Object.values(v.antworten).every(a=>a===""||a==="ja"||a==="nein"),
+ zusagen:(id,v)=>!v.antworten||istObjekt(v.antworten)&&Object.values(v.antworten).every(a=>a===""||a==="ja"||a==="nein"||a==="partner"),
  angeln:(id,v)=>/^\d{4}-\d\d$/.test(id)&&(!v.wertung||istObjekt(v.wertung)&&Object.values(v.wertung).every(a=>istObjekt(a)&&typeof a.kg==="number"&&a.kg>=0&&a.kg<=400)),
  abende:(id,v)=>TAG.test(v.datum)&&(!v.eintraege||istObjekt(v.eintraege)&&Object.values(v.eintraege).every(istObjekt)),
  monate:(id,v)=>/^\d{4}-\d{2}$/.test(id)&&["ausgaben","einnahmen","zahlungen","umbuchungen"].every(k=>!v[k]||Array.isArray(v[k])&&v[k].every(istObjekt)),
@@ -5557,6 +5576,17 @@ const setzeSpitz=neu=>save("spitznamen/liste",{namen:Object.assign({},eigeneSpit
 const spitzBelegt=(alle,id,name)=>name?alle.find(m=>m.id!==id&&m.aktiv!==false&&spitzVon(m).toLowerCase()===name.toLowerCase()):null;
 const SCHRIFT_KEY="karpfen-schrift";
 let grosseSchrift=false; try{grosseSchrift=localStorage.getItem(SCHRIFT_KEY)==="gross"}catch(e){}
+function anredeTeil(){
+ const ich=ichSelbst(), sp=ich?spitzVon(ich):"";
+ const wahl=(wert,text)=>h("label",{class:"check"},h("input",{type:"radio",name:"anrede",id:"anrede-"+wert,checked:(wert==="vorname")===anredeVorname,onchange:()=>{
+   anredeVorname=wert==="vorname"; try{anredeVorname?localStorage.setItem(ANREDE_KEY,"vorname"):localStorage.removeItem(ANREDE_KEY)}catch(x){}
+   render();
+  }}),h("span",{},text));
+ return h("fieldset",{class:"anrede",id:"anrede-wahl"},h("legend",{},"So spricht dich die App an"),
+  wahl("spitz","Mit Spitznamen"+(sp?" („Servus "+sp+"“)":"")),
+  wahl("vorname","Mit Vornamen"+(ich&&ich.vor?" („Servus "+ich.vor+"“)":"")),
+  ich&&!sp?h("p",{class:"muted"},"Für dich ist noch kein Spitzname eingetragen, darum nimmt die App deinen Vornamen. Den Spitznamen änderst du unter „Meine Daten ändern“."):null);
+}
 function anzeigeKarte(){
  return klapp("anzeige","Anzeige",h("div",{class:"pad form"},
   h("label",{class:"check"},h("input",{type:"checkbox",id:"schrift-gross",checked:grosseSchrift,onchange:e=>{
@@ -5567,6 +5597,7 @@ function anzeigeKarte(){
     spitzAnzeige=e.target.checked; try{spitzAnzeige?localStorage.setItem(SPITZ_KEY,"ja"):localStorage.removeItem(SPITZ_KEY)}catch(x){}
     render();
    }}),h("span",{},"Spitznamen statt Namen anzeigen")),
+  anredeTeil(),
   h("label",{class:"check"},h("input",{type:"checkbox",id:"riese-an",checked:!riesenAus,onchange:e=>{
     riesenAus=!e.target.checked; try{riesenAus?localStorage.setItem(RIESE_KEY,"aus"):localStorage.removeItem(RIESE_KEY)}catch(x){}
     render();
@@ -5584,7 +5615,8 @@ function anzeigeKarte(){
   h("div",{class:"small"},"Gilt nur auf diesem Handy."),
   geraetRuhig()?h("label",{class:"check"},h("input",{type:"checkbox",id:"bewegung-an",checked:bewegungErzwungen(),onchange:e=>{try{e.target.checked?localStorage.setItem(BEWEGUNG_KEY,"an"):localStorage.removeItem(BEWEGUNG_KEY)}catch(x){} render(); setTimeout(()=>{try{teichStart()}catch(x){}},400)}}),h("span",{},"Bewegung trotzdem zeigen (Teich, Willkommensbildschirm)")):null,
   teichStatus()?h("div",{class:"small",id:"teich-status"},teichStatus()):null,
-  HANDY?null:h("div",{class:"small",id:"ios-symbol"},"iPhone: Mit Safari und „Teilen, Zum Home-Bildschirm“ bekommt die App das blaue Angler-Symbol von selbst. Für eine eigene Verknüpfung gibt es das ",
+  HANDY||!ONLINE||istInstalliert()?null:btn("app-aufs-handy","App aufs Handy legen",()=>installHilfe(false),"voll"),
+  HANDY?null:h("div",{class:"small",id:"ios-symbol"},"iPhone: Für eine eigene Verknüpfung gibt es das ",
    h("a",{id:"al-ios",href:ANLEITUNG_URL+"Symbol-fuer-iPhone.png",target:"_blank",rel:"noopener"},"blaue Symbol als Bild"),"."),
   HANDY?null:h("div",{class:"logos",id:"logos"},
    h("div",{class:"small"},h("b",{},"Stammtisch-Logos in hoher Qualität")),
@@ -5615,7 +5647,7 @@ function datenschutzKarte(){
   b("Was gespeichert wird:","Name, Spitzname, Funktion, Eintrittsdatum, Anwesenheit, Beiträge und Zahlungen, Zu- und Absagen. Freiwillig: Handynummer, E-Mail-Adresse und Geburtstag, beim Angelspiel die beste Runde des Monats (nur wenn du bei der Monatswertung mitmachst)."),
   b("Wozu:","für die Mitgliederverwaltung, die Kassa und die Organisation von Stammtisch, Ausflug und Dorffest. Grundlage ist deine Mitgliedschaft, für Buchungen auch die gesetzliche Aufzeichnungspflicht."),
   b("Wer was sieht:","Alle Mitglieder sehen Namen, Spitznamen, Anwesenheit, Zusagen, die Monatswertung beim Angeln (nur wer mitmacht, mit Spitznamen) und von Geburtstagen Tag, Monat und Alter. Deinen offenen Betrag siehst nur du. Funktionäre sehen zusätzlich das volle Geburtsdatum und den Eintritt. Handynummer und E-Mail sieht nur der Kassier."),
-  b("Wo:","in einer Datenbank bei Supabase mit Rechenzentrum in Irland, also in der EU. Die Seite der App liegt bei GitHub. Dort werden keine Mitgliederdaten gespeichert; beim Öffnen verarbeitet GitHub wie jede Website technisch die Internet-Adresse deines Geräts. Es gibt keine Werbung und kein Tracking."),
+  b("Wo:","in einer Datenbank bei Supabase mit Rechenzentrum in der EU. Zweimal pro Woche wird der Stand verschlüsselt gesichert. Die Seite der App liegt bei GitHub. Dort werden keine Mitgliederdaten gespeichert; beim Öffnen verarbeitet GitHub wie jede Website technisch die Internet-Adresse deines Geräts. Es gibt keine Werbung und kein Tracking."),
   b("Wie lange:","solange du Mitglied bist. Nach einem Austritt löscht der Kassier Handynummer, E-Mail und Geburtstag. Buchungen bleiben 7 Jahre, weil es die Aufbewahrungspflicht (§ 132 BAO) verlangt. Jede Änderung bleibt zur Sicherheit 90 Tage im Verlauf, dazu kommen Datensicherungen."),
   b("Deine Rechte:","Du kannst jederzeit beim Kassier Auskunft verlangen, Fehler berichtigen oder Daten löschen lassen und widersprechen, zum Beispiel dass dein Geburtstag angezeigt wird. Beschwerden gehen an die österreichische Datenschutzbehörde (dsb.gv.at)."),
   p(h("span",{class:"small"},"Auf deinem Gerät speichert die App nur Einstellungen, dein Fangbuch vom Angelspiel und den letzten Stand für die Nutzung ohne Netz. „Auf diesem Gerät abmelden“ löscht das."))));
@@ -6169,7 +6201,12 @@ function terminForm(){
   f.abstimmung?zeile("Worum ging es?",h("select",{id:"t-thema",onchange:e=>{const alt=THEMEN[f.thema];f.thema=e.target.value;if(!f.titel||f.titel===alt) f.titel=f.thema==="sonstiges"?"":THEMEN[f.thema];render()}},
    Object.keys(THEMEN).map(k=>h("option",{value:k,selected:f.thema===k},THEMEN[k])))):null,
   f.abstimmung||reihe?null:zeile("Art des Termins",h("select",{id:"t-art",onchange:artWahl},Object.keys(TERMIN_ART).map(k=>h("option",{value:k,selected:art===k},TERMIN_ART[k])))),
-  feld("t-titel",f,"titel",{placeholder:art==="sonstiges"?"Was findet statt? (z. B. Schnapsen)":"Bezeichnung",maxlength:60,"aria-label":"Bezeichnung"}),
+  (()=>{const tf=feld("t-titel",f,"titel",{placeholder:art==="sonstiges"?"Was findet statt? (z. B. Schnapsen)":"Bezeichnung",maxlength:60,"aria-label":"Bezeichnung"});
+   const wrap=h("label",{class:"check",id:"t-partner-zeile",style:!f.abstimmung&&/jause/i.test(f.titel||"")?"":"display:none"},
+    h("input",{type:"checkbox",id:"t-partner",checked:!!f.partner,onchange:e=>f.partner=e.target.checked}),
+    h("span",{},"Partner sind willkommen (nur wenn das Geburtstagskind es wünscht). Dann gibt es „Ich komme mit Partner“, und die Jause zählt doppelt."));
+   tf.addEventListener("input",()=>{wrap.style.display=!f.abstimmung&&/jause/i.test(tf.value)?"":"none"});
+   return [tf,wrap]})(),
   zeile(f.abstimmung?"Gewählter Tag":"Datum",h("input",{type:"date",id:"t-datum",value:f.datum,onchange:e=>f.datum=e.target.value})),
   art==="stammtisch"?null:zeile("Bis (nur bei mehreren Tagen)",tagfeld("t-bis","bis")),
   zeile("Uhrzeit",h("input",{type:"time",id:"t-zeit",value:f.zeit,onchange:e=>f.zeit=e.target.value})),
@@ -6182,6 +6219,7 @@ function terminForm(){
    const id=f.id||neueId(), autor=f.id?f.autor:uid; state.termForm=null;
    const termin={datum:f.datum,zeit:f.zeit||"",titel:(f.titel||"").trim()||(f.abstimmung?THEMEN[f.thema]:art==="sonstiges"?"Termin":TERMIN_ART[art]||"Stammtisch"),ort:(f.ort||"").trim(),notiz:(f.notiz||"").trim()};
    if(f.abstimmung){termin.abstimmung=true;termin.thema=f.thema}
+   if(f.partner&&!f.abstimmung&&/jause/i.test(termin.titel)) termin.partner=true;
    if(autor) termin.autor=autor;
    termin.art=reihe?"stammtisch":art;
    let neueReihenfolge=false;
@@ -6267,6 +6305,9 @@ function icsLaden(name,liste){
  }catch(e){toast("Das ging auf diesem Gerät nicht.")}
 }
 /* ---------- Zu- und Absage: jeder antwortet selbst ---------- */
+/* Geburtstagsjause: „Ich komme mit Partner“ verdoppelt beim Ankreuzen der Jause den Betrag */
+const partnerErlaubt=t=>terminArt(t)==="jause"&&t.partner===true;
+const jauseZusage=(datum,id)=>{for(const t of termine()) if(t.datum===datum&&terminArt(t)==="jause"&&!t.faellt){const z=zusagen(t)[id]; if(z) return z==="partner"&&!partnerErlaubt(t)?"ja":z} return ""};
 const zusageKey=t=>terminArtVon(t)==="stammtisch"?"st-"+(t.platz||t.datum):String(t.id);
 const zusagen=t=>((docs("zusagen")[zusageKey(t)]||{}).antworten)||{};
 function zusageIch(){
@@ -6284,15 +6325,17 @@ function zusageSetzen(t,antwort){
 function zusageZeile(t){
  if(!ONLINE||t.faellt||terminEnde(t)<today()) return null;
  const a=zusagen(t), leute=oeffMitglieder().filter(m=>m.aktiv!==false), name=m=>(spitzAnzeige&&spitzVon(m)?spitzVon(m):m.vor+" "+m.nach)+kjZusatz(m);
- const ja=leute.filter(m=>a[m.id]==="ja"), nein=leute.filter(m=>a[m.id]==="nein"), ich=zusageIch(), meins=ich?a[ich]||"":"", key=zusageKey(t), laeuft=state.zusageLaeuft===key;
+ const jause=partnerErlaubt(t), mitP=jause?leute.filter(m=>a[m.id]==="partner"):[], ja=leute.filter(m=>a[m.id]==="ja"||a[m.id]==="partner"), nein=leute.filter(m=>a[m.id]==="nein"), ich=zusageIch(), meins=ich?(!jause&&a[ich]==="partner"?"ja":a[ich]||""):"", key=zusageKey(t), laeuft=state.zusageLaeuft===key;
  const auf=!!state.klapp["zs-"+key];
  return h("div",{class:"zusage",id:"zs-"+key},
   ich?h("div",{class:"chips",style:"margin:8px 0 0"},
    btn("zj-"+key,"Ich komme",()=>zusageSetzen(t,meins==="ja"?"":"ja"),"chip",{"aria-pressed":String(meins==="ja"),disabled:laeuft}),
+   jause?btn("zp-"+key,"Ich komme mit Partner",()=>zusageSetzen(t,meins==="partner"?"":"partner"),"chip",{"aria-pressed":String(meins==="partner"),disabled:laeuft}):null,
    btn("zn-"+key,"Ich komme nicht",()=>zusageSetzen(t,meins==="nein"?"":"nein"),"chip",{"aria-pressed":String(meins==="nein"),disabled:laeuft})):null,
+  ich&&jause&&meins==="partner"?h("div",{class:"small",id:"zph-"+key},"Mit Partner verrechnet der Kassier die Jause doppelt."):null,
   ja.length||nein.length?h("button",{class:"btn link small",id:"zl-"+key,style:"padding:4px 0;min-height:0",onclick:()=>{state.klapp["zs-"+key]=!auf;render()}},
-   ja.length+(ja.length===1?" kommt":" kommen")+(nein.length?", "+nein.length+" nicht":"")+(auf?" ▴":" ▾")):null,
-  auf?h("div",{class:"small"},ja.length?h("div",{},h("b",{},"Kommen: "),ja.map(name).join(", ")):null,nein.length?h("div",{},h("b",{},"Nicht: "),nein.map(name).join(", ")):null):null);
+   ja.length+(ja.length===1?" kommt":" kommen")+(mitP.length?" (+"+mitP.length+(mitP.length===1?" Partner)":" Partner)"):"")+(nein.length?", "+nein.length+" nicht":"")+(auf?" ▴":" ▾")):null,
+  auf?h("div",{class:"small"},ja.length?h("div",{},h("b",{},"Kommen: "),ja.map(m=>name(m)+(jause&&a[m.id]==="partner"?" mit Partner":"")).join(", ")):null,nein.length?h("div",{},h("b",{},"Nicht: "),nein.map(name).join(", ")):null):null);
 }
 function terminReihe(t){
  const plant=chef()||alsFunk(), auf=state.tAuf===t.id, kommt=terminEnde(t)>=today();
@@ -6463,8 +6506,8 @@ function speichereTeilnahme(){
   a.preise=Object.assign({},a.preise||cfg().preise,{jause:cents}); a.jauseEigen=true; a.jauseAktiv=true;
   for(const m of members()){
    const alt=a.eintraege[m.id];
-   if(x.ids[m.id]) a.eintraege[m.id]=Object.assign({s:null,fische:0},alt,{jause:true});
-   else if(alt&&alt.jause) alt.jause=false;
+   if(x.ids[m.id]) a.eintraege[m.id]=Object.assign({s:null,fische:0},alt,{jause:true},alt&&alt.jause?{}:{partner:jauseZusage(x.datum,m.id)==="partner"});
+   else if(alt&&alt.jause){alt.jause=false; alt.partner=false}
   }
   if(gast) a.gastgeber=gast; else delete a.gastgeber;
   save("abende/"+x.datum,a);
@@ -7469,12 +7512,15 @@ function riesenPruefen(){
 let jahrSeit=0;
 const JAHR_AUS_KEY="karpfen-jahr-aus";
 let jahrAus=false; try{jahrAus=localStorage.getItem(JAHR_AUS_KEY)==="aus"}catch(e){}
+function ichSelbst(){
+ let ich=chef()?cfg().kassier:mein&&!alsFunk()?mein.id:null;
+ if(alsFunk()){try{ich=localStorage.getItem(ICH_KEY)}catch(e){ich=null}}
+ return ich?oeffMitglieder().find(x=>x.id===ich)||null:null;
+}
 function jahrKarte(){
  if(jahrAus) return null;   /* in den Einstellungen ausgeblendet */
  const leute=oeffMitglieder();
- let ich=chef()?cfg().kassier:mein&&!alsFunk()?mein.id:null;
- if(alsFunk()){try{ich=localStorage.getItem(ICH_KEY)}catch(e){ich=null}}
- const m=leute.find(x=>x.id===ich);
+ const m=ichSelbst(), ich=m?m.id:null;
  if(!m){
   if(!alsFunk()) return null;
   return h("section",{class:"card jahr",id:"mein-jahr"},h("div",{class:"pad"},h("h2",{class:"gruss"},"Servus!"),h("div",{},"Wer bist du? Dann zeige ich dir dein Stammtisch-Jahr."),
@@ -7493,7 +7539,7 @@ function jahrKarte(){
  const aktuell=j.serie?fischFuer(j.serie):null;
  const titel=!n?"":j.da===0?"Der Teich wartet auf dich.":!aktuell?"Beim nächsten Stammtisch beginnt eine neue Serie, wieder mit einer Forelle.":"Du bist "+einFisch(aktuell)+": "+j.serie+(j.serie===1?" Abend":" Abende")+" in Folge.";
  return h("section",{class:"card jahr",id:"mein-jahr"},h("div",{class:"pad"},
-  h("div",{class:"jahr-kopf"},h("h2",{class:"gruss"},"Servus, "+m.vor+"!"),n>=6&&j.da&&j.rang<=3?h("span",{class:"rang",id:"rang"},"Platz "+j.rang):null),
+  h("div",{class:"jahr-kopf"},h("h2",{class:"gruss",id:"gruss-name"},"Servus "+anrede(m)+"!"),n>=6&&j.da&&j.rang<=3?h("span",{class:"rang",id:"rang"},"Platz "+j.rang):null),
   n?h("p",{class:"satz"},h("b",{},j.da+" von "+n)," "+(n===1?"Abend":"Abenden")+" warst du "+j.jahr+" dabei."):h("p",{class:"satz"},j.jahr+" ist noch kein Abend eingetragen. Dein erster Fisch kommt beim nächsten Stammtisch."),
   fang,
   titel?h("p",{class:"titel",id:"titel"},titel):null,
@@ -7734,6 +7780,17 @@ const BEREICHE_START={
  funk:[["termin","Nächster Termin"],["knoepfe","Große Knöpfe"],["mitteilungen","Neueste Mitteilungen"]],
  mitglied:[["termin","Nächster Termin"],["mitteilungen","Neueste Mitteilungen"],["knoepfe","Große Knöpfe"]]};
 const startBloecke=r=>BEREICHE_START[r];
+/* Untere Leiste: Start bleibt immer, der Rest lässt sich sortieren und ausblenden */
+const navListe=r=>r==="kassier"?[["anwesenheit","Anwesenheit"],["termine","Termine"],["mitteilungen","Mitteilungen"],["kassa","Kassa"]]
+ :[["termine","Termine"],["mitteilungen","Mitteilungen"],["anwesenheit","Anwesenheit"],["versorger","Versorger"]];
+const ausgeblendet=art=>{const a=((ordnungAlle()[rolle()]||{}).aus||{})[art]; return Array.isArray(a)?a:[]};
+const sichtbarIn=(art,liste)=>geordnet(art,liste).filter(([id])=>ausgeblendet(art).indexOf(id)<0);
+function zeigeUmschalten(art,id,an){
+ const o=ordnungAlle(), r=o[rolle()]=o[rolle()]||{}, a=r.aus=r.aus&&typeof r.aus==="object"?r.aus:{}, l=(Array.isArray(a[art])?a[art]:[]).filter(x=>x!==id);
+ if(!an) l.push(id); a[art]=l;
+ try{localStorage.setItem(ORDNUNG_KEY,JSON.stringify(o))}catch(e){return toast("Das Handy lässt das Speichern nicht zu.")}
+ render();
+}
 function geordnet(art,standard){
  const o=((ordnungAlle()[rolle()]||{})[art])||[];
  const rang=x=>{const i=o.indexOf(x[0]);return i<0?100+standard.indexOf(x):i};
@@ -7748,14 +7805,20 @@ function schiebe(art,standard,id,um){
 }
 function anordnenKarte(){
  const r=rolle();
- const liste=(art,standard)=>h("div",{},geordnet(art,standard).map(([id,name],i,alle)=>h("div",{class:"row line schieb"},h("span",{},name),h("span",{class:"step"},
-  btn("hoch-"+id,"▲",()=>schiebe(art,standard,id,-1),"",Object.assign({"aria-label":name+" nach oben"},i===0?{disabled:true}:{})),
-  btn("tief-"+id,"▼",()=>schiebe(art,standard,id,1),"",Object.assign({"aria-label":name+" nach unten"},i===alle.length-1?{disabled:true}:{}))))));
- return klapp("anordnen","Startseite selbst anordnen",
-  h("div",{class:"pad small"},"Mit ▲ und ▼ bestimmst du, was oben steht. Gilt nur auf diesem Handy."),
-  h("h3",{},"Große Knöpfe"),liste("knoepfe",knoepfeListe(r)),
-  h("h3",{},"Reihenfolge der Seite"),liste("bloecke",startBloecke(r)),
-  h("div",{class:"pad"},btn("ord-neu","Wie am Anfang",()=>{const o=ordnungAlle();delete o[r];try{localStorage.setItem(ORDNUNG_KEY,JSON.stringify(o))}catch(e){}render();toast("Wieder wie am Anfang.")},"voll")));
+ const liste=(art,standard)=>h("div",{},geordnet(art,standard).map(([id,name],i,alle)=>{
+  const an=ausgeblendet(art).indexOf(id)<0;
+  return h("div",{class:"row line schieb"+(an?"":" aus")},
+   h("label",{class:"check",style:"margin:0;flex:1"},h("input",{type:"checkbox",id:"zeig-"+art+"-"+id,checked:an,"aria-label":name+" anzeigen",onchange:e=>zeigeUmschalten(art,id,e.target.checked)}),h("span",{},name)),
+   h("span",{class:"step"},
+    btn("hoch-"+id,"▲",()=>schiebe(art,standard,id,-1),"",Object.assign({"aria-label":name+" nach oben"},i===0?{disabled:true}:{})),
+    btn("tief-"+id,"▼",()=>schiebe(art,standard,id,1),"",Object.assign({"aria-label":name+" nach unten"},i===alle.length-1?{disabled:true}:{}))));
+ }));
+ return klapp("anordnen","Menü und Startseite anpassen",
+  h("div",{class:"pad small"},"Haken weg: der Punkt wird ausgeblendet. Mit ▲ und ▼ sortierst du. Gilt nur auf diesem Handy, ändert nichts für die anderen."),
+  h("h3",{},"Untere Leiste"),h("div",{class:"pad small",style:"padding-top:0"},"„Start“ bleibt immer ganz links."),liste("nav",navListe(r)),
+  h("h3",{},"Große Knöpfe auf der Startseite"),liste("knoepfe",knoepfeListe(r)),
+  h("h3",{},"Teile der Startseite"),liste("bloecke",startBloecke(r)),
+  h("div",{class:"pad"},btn("ord-neu","Alles wie am Anfang",()=>{const o=ordnungAlle();delete o[r];try{localStorage.setItem(ORDNUNG_KEY,JSON.stringify(o))}catch(e){}render();toast("Wieder wie am Anfang.")},"voll")));
 }
 /* Kurze Hilfe, passend zur Rolle */
 function hilfeKarte(ort){
@@ -7825,7 +7888,7 @@ function viewStart(c){
  
  const teil={
   termin:naechstes,
-  knoepfe:()=>h("div",{class:"kacheln",id:"knoepfe"},geordnet("knoepfe",knoepfeListe(r)).map(([id])=>knopf[id]())),
+  knoepfe:()=>h("div",{class:"kacheln",id:"knoepfe"},sichtbarIn("knoepfe",knoepfeListe(r)).map(([id])=>knopf[id]())),
   mitteilungen:()=>{const neu=mitteilungen().slice(0,2); return card("Neueste Mitteilungen",neu.length?h("div",{},neu.map(m=>mitteilungZeile(m))):leer("Noch keine Mitteilungen."))}};
  const hinweis=k?null:planerHinweis();
  /* Steht ein Geburtstag oder Jubiläum unmittelbar bevor, rückt er für Kassier und Funktionäre ganz nach oben */
@@ -7847,7 +7910,7 @@ function viewStart(c){
   btn("erste-mitglieder","Mitglieder eintragen",()=>{state.zurueck="start";geheZu("mitglieder")},"primary"),
   btn("erste-sicherung","Sicherung einspielen",()=>{state.klapp.sicherung=true;state.zurueck="start";geheZu("einstellungen")}))));
  out.push(jahrKarte());
- for(const [id] of geordnet("bloecke",startBloecke(r))) {out.push(teil[id]()); if(id==="termin"&&hinweis) out.push(hinweis)}
+ for(const [id] of sichtbarIn("bloecke",startBloecke(r))) {out.push(teil[id]()); if(id==="termin"&&hinweis) out.push(hinweis)}
  if(hilfeAufStart) out.push(hilfeKarte("start"));
  return out.filter(Boolean);
 }
@@ -9278,6 +9341,56 @@ function zurTaste(){
  if(state.tab&&state.tab!=="start") zurStartseite();
 }
 window.STK_NEU_ZEICHNEN=()=>render();
+/* ---------- Erster Start: kurz erklären und anbieten, die App aufs Handy zu legen ---------- */
+const ERST_KEY="karpfen-erststart";
+const istInstalliert=()=>{try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}};
+const geraet=()=>{const u=navigator.userAgent||""; const ios=/iPhone|iPad|iPod/.test(u)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
+ return ios?(/CriOS|FxiOS|EdgiOS/.test(u)?"ios-anders":"ios"):/Android/.test(u)?"android":"pc"};
+let erstGezeigt=false;
+function erstStartPruefen(){
+ if(erstGezeigt||!ONLINE||HANDY||state.vorschau||istInstalliert()) return;
+ try{if(localStorage.getItem(ERST_KEY)) return}catch(e){return}
+ erstGezeigt=true; setTimeout(()=>installHilfe(true),400);
+}
+function installHilfe(erstesMal){
+ const alt=$("erst-ov"); if(alt) alt.remove();
+ const zu=dauerhaft=>{if(dauerhaft) try{localStorage.setItem(ERST_KEY,"fertig")}catch(e){} ov.remove()};
+ const g=geraet(), schritte=(...l)=>h("ol",{class:"erst-schritte"},l.map(x=>h("li",{},x)));
+ const inhalt=h("div",{id:"erst-inhalt"});
+ const zeige=wahl=>{
+  let teil;
+  if(wahl==="firma") teil=[h("h3",{},"Firmenhandy oder lieber nichts installieren"),
+   h("p",{},"Kein Problem. Du brauchst nichts zu installieren. Öffne die App einfach über deinen Link in WhatsApp."),
+   schritte("Tipp: Leg dir im Browser ein Lesezeichen an, dann findest du sie schneller.","Viele Firmenhandys verbieten das Installieren. Das Lesezeichen geht trotzdem.","Ist es nicht dein eigenes Handy: Zahnrad, „Auf diesem Gerät abmelden“, wenn du fertig bist.")];
+  else if(g==="android") teil=[h("h3",{},"App aufs Android-Handy legen"),
+   installAngebot?btn("erst-install","Jetzt installieren",()=>{const a=installAngebot; installAngebot=null; a.prompt(); (a.userChoice||Promise.resolve({})).then(r=>{if(r&&r.outcome==="accepted"){toast("Fertig! Die App liegt jetzt auf deinem Startbildschirm."); zu(true)}})},"primary voll"):null,
+   installAngebot?h("p",{class:"small"},"Oder von Hand:"):null,
+   schritte("Oben rechts auf die drei Punkte ⋮ tippen.","„Zum Startbildschirm hinzufügen“ oder „App installieren“ wählen.","„Hinzufügen“ bestätigen. Das blaue Angler-Symbol liegt jetzt am Startbildschirm.")];
+  else if(g==="ios") teil=[h("h3",{},"App aufs iPhone legen"),
+   schritte("Unten in Safari auf „Teilen“ tippen (das Viereck mit dem Pfeil nach oben).","Nach unten wischen und „Zum Home-Bildschirm“ wählen.","Rechts oben „Hinzufügen“. Das blaue Angler-Symbol liegt jetzt am Home-Bildschirm.")];
+  else if(g==="ios-anders") teil=[h("h3",{},"App aufs iPhone legen"),
+   h("p",{},"Das geht am iPhone nur mit Safari."),
+   schritte("Deinen Link in WhatsApp lange drücken und „In Safari öffnen“ wählen, oder ihn in Safari einfügen.","Dann in Safari „Teilen“ und „Zum Home-Bildschirm“.")];
+  else teil=[h("h3",{},"Am PC oder Laptop"),
+   h("p",{},"Am PC brauchst du nichts zu installieren. Leg dir ein Lesezeichen an (Strg+D, am Mac ⌘+D)."),
+   installAngebot?btn("erst-install","Als App installieren (Chrome, Edge)",()=>{const a=installAngebot; installAngebot=null; a.prompt()},"voll"):null];
+  inhalt.replaceChildren(...teil.filter(Boolean),
+   h("div",{class:"erst-knoepfe"},btn("erst-fertig",wahl==="firma"?"Verstanden":"Erledigt",()=>zu(true),"primary voll"),
+    wahl==="firma"?btn("erst-zurueck","Zurück",()=>zeige(""),"voll"):btn("erst-firma","Firmenhandy oder nicht installieren",()=>zeige("firma"),"voll"),
+    btn("erst-spaeter","Später",()=>zu(false),"voll")));
+ };
+ const ov=h("div",{class:"erst-ov",id:"erst-ov",role:"dialog","aria-modal":"true","aria-labelledby":"erst-titel"},
+  h("div",{class:"erst-karte"},
+   h("h2",{id:"erst-titel"},erstesMal?(anrede(ichSelbst())?"Servus "+anrede(ichSelbst())+"!":"Servus beim Stammtisch!"):"App aufs Handy legen"),
+   erstesMal?h("ul",{class:"erst-kurz"},
+    h("li",{},"„Termine“: wann und wo wir uns treffen."),
+    h("li",{},"„Was muss ich zahlen?“: dein offener Betrag, nur für dich."),
+    h("li",{},"„Anwesenheit“: wer da war."),
+    h("li",{},"Du kannst nichts kaputt machen. Eintragen tut nur der Kassier.")):null,
+   inhalt));
+ document.body.appendChild(ov); zeige("");
+ const k=$("erst-fertig"); if(k) k.focus();
+}
 function render(){
  const el=document.activeElement, focus=el&&el.id;
  let marke=null; try{if(el&&el.selectionStart!=null) marke=[el.selectionStart,el.selectionEnd]}catch(e){}
@@ -9302,6 +9415,10 @@ function render(){
  /* Untere Leiste in derselben Reihenfolge wie die Startseite */
  $("nav-start").parentNode.insertBefore($("nav-anwesenheit"),$(k?"nav-termine":"nav-versorger"));
  const reiter=$("nav-versorger"); reiter.hidden=k; if(gruppe==="versorger") reiter.setAttribute("aria-current","page"); else reiter.removeAttribute("aria-current");
+ /* eigene Reihenfolge und ausgeblendete Punkte der unteren Leiste */
+ {const r=rolle(), alle=navListe(r), zeig=sichtbarIn("nav",alle).map(x=>x[0]), wrap=$("nav-start").parentNode;
+  for(const [id] of geordnet("nav",alle)) wrap.appendChild($("nav-"+id));
+  for(const [id] of alle) $("nav-"+id).hidden=zeig.indexOf(id)<0;}
  $("gear").hidden=!ready()||gesperrt||leerApp;
  $("vorschau-hinweis").hidden=!state.vorschau;
  $("vorschau-wer").textContent=state.vorschau==="funktionaer"?"Funktionäre":"Mitglieder";
@@ -9319,6 +9436,7 @@ function render(){
  zurInnen=tab!=="start"&&!gesperrt&&!leerApp&&ready();
  if(!gesperrt) funkAusLink();
  $("view").replaceChildren(...inhalt);
+ if(!gesperrt&&ready()&&tab==="start"&&!k) erstStartPruefen();
  zurSync();
  document.body.classList.toggle("innen",tab!=="start"&&!gesperrt);
  teichStart();
