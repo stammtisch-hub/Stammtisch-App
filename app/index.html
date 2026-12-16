@@ -897,6 +897,12 @@ a.row.anleitung{display:block;color:inherit;text-decoration:none}
 .logos .chips{flex-wrap:wrap}
 a.row.anleitung:active{background:rgba(0,0,0,.04)}
 fieldset.anrede{border:0;padding:0;margin:.6rem 0}fieldset.anrede legend{font-weight:600;margin-bottom:.2rem}
+.ag-spass{position:absolute;left:50%;top:30%;transform:translateX(-50%);max-width:88%;z-index:6;pointer-events:none;
+ background:rgba(244,228,176,.96);color:#14241b;font:700 1.15rem/1.3 system-ui,sans-serif;text-align:center;padding:12px 18px;border-radius:16px;
+ box-shadow:0 6px 24px rgba(0,0,0,.35);animation:agSpassRein .45s ease-out;transition:opacity .6s}
+.ag-spass.weg{opacity:0}
+@keyframes agSpassRein{from{opacity:0;transform:translate(-50%,-14px) scale(.92)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media (prefers-reduced-motion:reduce){.ag-spass{animation:none}}
 .row.schieb.aus span{color:var(--muted)}
 .erst-ov{position:fixed;inset:0;z-index:80;background:rgba(10,20,16,.72);display:flex;align-items:center;justify-content:center;padding:16px}
 .erst-karte{background:var(--card,#fbf7ef);color:var(--ink,#1d2a22);border-radius:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
@@ -8619,6 +8625,7 @@ function angelnStart(){
  if(agZ()<.3) AG.geister.push(agGeist(true,agWaller()));
  for(let i=0;i<26;i++) AG.blasen.push({x:agZ(),y:agZ(),r:.8+agZ()*2.2,v:(agZ()-.6)*.006,g:i%3,a:.05+agZ()*.09});   /* feine Schwebeteilchen, treiben langsam */
  window.__angeln={wach:()=>!!(agSperre&&!agSperre.released||agSchlaflos&&agSchlaflos.isEnabled),zustand:()=>AG,rnd:f=>{agRnd=f},fische:ANGELFISCHE,waller:()=>{if(AG) AG.geister.push(agGeist(false,agWaller()))},werkzeug:{agSchwimmer,agFischZeichnen,agDrehung,agZeichnen,agSchritt,agFischWaehlen,agFang,agErgebnis}};
+ window.__angeln.vorspulen=s=>{if(AG) AG.spielzeit=s};
  agIntro();
  agWach(true); ov.addEventListener("click",()=>{if(AG) agWach(true)});
  AG.last=performance.now(); AG.raf=requestAnimationFrame(agSchleife);
@@ -9432,7 +9439,20 @@ function agSchleife(ts){
  if(dt>.008&&dt<.045){A.dts=A.dts?A.dts+(dt-A.dts)*.2:dt; dt=A.dts}
  dt*=A.tempo;
  try{if(!A.pause) agSchritt(dt); agZeichnen()}catch(e){console.error(e)}
+ if(AG&&!A.pause&&!document.hidden) agSpielzeit(dt/(A.tempo||1));
  if(AG) AG.raf=requestAnimationFrame(agSchleife);
+}
+/* Nach jeweils 10 Minuten Spielzeit (ohne Pause) kommt ein zufälliger Hinweis */
+const AG_SPASS=["Beweg dich! Deine Beine kribbeln schon!","Spülung betätigen!","Klobürste nicht vergessen!","Zwischenspülung!","Du hast den braunen Bären erfolgreich im Sumpf ausgewildert!","Darmageddon!"];
+const AG_SPASS_ALLE=600;
+function agSpielzeit(dt){
+ const A=AG; A.spielzeit=(A.spielzeit||0)+dt;
+ if(A.spielzeit<(A.spassBei||AG_SPASS_ALLE)) return;
+ A.spassBei=(A.spassBei||AG_SPASS_ALLE)+AG_SPASS_ALLE;
+ let i=Math.floor(Math.random()*AG_SPASS.length); if(i===A.spassLetzt) i=(i+1)%AG_SPASS.length; A.spassLetzt=i;
+ const alt=$("ag-spass"); if(alt) alt.remove();
+ const el=h("div",{id:"ag-spass",class:"ag-spass",role:"status"},AG_SPASS[i]);
+ A.ov.append(el); clearTimeout(A.spassUhr); A.spassUhr=setTimeout(()=>{el.classList.add("weg"); setTimeout(()=>el.remove(),700)},6000);
 }
 
 /* ---------- Eigene Daten melden: E-Mail, Handynummer, Geburtstag ----------
