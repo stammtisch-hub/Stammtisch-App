@@ -3768,8 +3768,8 @@ const kjZusatz=m=>istKescher(m)?" ("+KJ_TEXT+")":"";
 const vollName=m=>(spitzAnzeige&&spitzVon(m)||amtlich(m))+kjZusatz(m);
 const MONATE=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 
-const NAV={start:["start","ausflug","mitglieder","meldung","uebernehmen","strichliste","konto","geburtstage"],anwesenheit:["abend","monat"],termine:["termine"],mitteilungen:["mitteilungen"],kassa:["offen","kassabuch","dorffest","buchungen","versorger","kassa","bericht"]};
-const SEITEN_MITGLIED=["meldung","start","ausflug","abend","termine","mitteilungen","versorger","einstellungen","mitglieder","strichliste","konto","geburtstage"];
+const NAV={start:["start","ausflug","mitglieder","meldung","uebernehmen","strichliste","konto","geburtstage","fischerei"],anwesenheit:["abend","monat"],termine:["termine"],mitteilungen:["mitteilungen"],kassa:["offen","kassabuch","dorffest","buchungen","versorger","kassa","bericht"]};
+const SEITEN_MITGLIED=["meldung","start","ausflug","abend","termine","mitteilungen","versorger","einstellungen","mitglieder","strichliste","konto","geburtstage","fischerei"];
 const TEILE={abend:[["abend","Abend"],["monat","Monatsliste"]],kassa:[["offen","Kassieren"],["kassabuch","Kassabuch"],["dorffest","Dorffest"],["buchungen","Eintragen"],["versorger","Versorger"],["kassa","Abschluss"]]};
 const MIT_MONAT=["abend","monat","kassabuch","buchungen","versorger","kassa","bericht"];
 const $=id=>document.getElementById(id);
@@ -6077,7 +6077,7 @@ function datenschutzKarte(){
   b("Was gespeichert wird:","Name, Spitzname, Funktion, Eintrittsdatum, Anwesenheit, Beiträge und Zahlungen, Zu- und Absagen. Freiwillig: Handynummer, E-Mail-Adresse und Geburtstag, beim Angelspiel die beste Runde des Monats (nur wenn du bei der Monatswertung mitmachst)."),
   b("Wozu:","für die Mitgliederverwaltung, die Kassa und die Organisation von Stammtisch, Ausflug und Dorffest. Grundlage ist deine Mitgliedschaft, für Buchungen auch die gesetzliche Aufzeichnungspflicht."),
   b("Wer was sieht:","Alle Mitglieder sehen Namen, Spitznamen, Anwesenheit, Zusagen, die Monatswertung beim Angeln (nur wer mitmacht, mit Spitznamen) und von Geburtstagen Tag, Monat und Alter. Deinen offenen Betrag siehst nur du. Funktionäre sehen zusätzlich das volle Geburtsdatum und den Eintritt. Handynummer und E-Mail sieht nur der Kassier."),
-  b("Wo:","in einer Datenbank bei Supabase mit Rechenzentrum in der EU. Zweimal pro Woche wird der Stand verschlüsselt gesichert. Die Seite der App liegt bei GitHub. Dort werden keine Mitgliederdaten gespeichert; beim Öffnen verarbeitet GitHub wie jede Website technisch die Internet-Adresse deines Geräts. Es gibt keine Werbung und kein Tracking."),
+  b("Wo:","in einer Datenbank bei Supabase mit Rechenzentrum in der EU. Zweimal pro Woche wird der Stand verschlüsselt gesichert. Die Kachel „Fischereiverband OÖ“ enthält nur Links; an den Verband oder seine App gehen keine Daten. Die Seite der App liegt bei GitHub. Dort werden keine Mitgliederdaten gespeichert; beim Öffnen verarbeitet GitHub wie jede Website technisch die Internet-Adresse deines Geräts. Es gibt keine Werbung und kein Tracking."),
   b("Wie lange:","solange du Mitglied bist. Nach einem Austritt löscht der Kassier Handynummer, E-Mail und Geburtstag. Buchungen bleiben 7 Jahre, weil es die Aufbewahrungspflicht (§ 132 BAO) verlangt. Jede Änderung bleibt zur Sicherheit 90 Tage im Verlauf, dazu kommen Datensicherungen."),
   b("Deine Rechte:","Du kannst jederzeit beim Kassier Auskunft verlangen, Fehler berichtigen oder Daten löschen lassen und widersprechen, zum Beispiel dass dein Geburtstag angezeigt wird. Beschwerden gehen an die österreichische Datenschutzbehörde (dsb.gv.at)."),
   p(h("span",{class:"small"},"Auf deinem Gerät speichert die App nur Einstellungen, dein Fangbuch vom Angelspiel und den letzten Stand für die Nutzung ohne Netz. „Auf diesem Gerät abmelden“ löscht das."))));
@@ -8231,6 +8231,23 @@ function meinKonto(){
 function viewGeburtstage(){
  return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu("start"))),chef()||alsFunk()?jubilaeenKarte():geburtstagsBlock()].filter(Boolean);
 }
+/* Oö. Landesfischereiverband: nur Links, die Stammtisch-App schickt dorthin nichts */
+const LFV={web:"https://www.lfvooe.at/",app:"https://www.lfvooe.at/fischarten/app-fuer-ios-android-schonzeiten-brittelmasse/",
+ play:"https://play.google.com/store/apps/details?id=at.ritec.schonzeiten&hl=de",ios:"https://itunes.apple.com/at/app/fische-oo-schonzeiten-brittelma/id767277097?mt=8",tel:"+43732650507"};
+function viewFischerei(){
+ const g=geraet(), link=(id,text,href,cls)=>h("a",{id,class:"btn voll "+(cls||""),href,target:"_blank",rel:"noopener noreferrer"},text);
+ const app=g==="android"?[link("lfv-play","App „Fische OÖ“ (Google Play)",LFV.play,"primary")]
+  :g==="ios"||g==="ios-anders"?[link("lfv-ios","App „Fische OÖ“ (App Store)",LFV.ios,"primary")]
+  :[link("lfv-play","App „Fische OÖ“ für Android",LFV.play,"primary"),link("lfv-ios","App „Fische OÖ“ für iPhone",LFV.ios,"primary")];
+ return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu("start"))),
+  card("Oö. Landesfischereiverband",h("div",{class:"pad form",id:"lfv"},
+   h("p",{style:"margin:0"},"Die kostenlose App „Fische OÖ“ des Landesfischereiverbands zeigt Schonzeiten und Brittelmaße für Oberösterreich. Beim Verband bekommst du auch die Fischerkarte."),
+   ...app,
+   link("lfv-web","Website des Landesfischereiverbands",LFV.web),
+   h("a",{id:"lfv-tel",class:"btn voll",href:"tel:"+LFV.tel},"Anrufen: 0732 650507"),
+   h("p",{class:"small",style:"margin:0"},"Geschäftsstelle: Stelzhamerstraße 2, 3. Stock, 4020 Linz. Bürozeiten Montag bis Freitag, 9 bis 12 Uhr."),
+   h("p",{class:"small",style:"margin:0"},"Das sind nur Links. Die Stammtisch-App schickt keine Daten an den Verband oder die App.")))];
+}
 function viewKonto(){
  return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu("start"))),meinKonto()];
 }
@@ -8240,9 +8257,9 @@ const ORDNUNG_KEY="karpfen-ordnung";
 const rolle=()=>chef()?"kassier":alsFunk()?"funk":"mitglied";
 const ordnungAlle=()=>{try{return JSON.parse(localStorage.getItem(ORDNUNG_KEY))||{}}catch(e){return {}}};
 const KNOEPFE={
- kassier:[["k-anwesenheit","Anwesenheit"],["k-offen","Kassieren"],["k-buchungen","Kassabuch"],["k-kassa","Kassa"],["k-termine","Termine"],["k-mitteilungen","Mitteilungen"],["k-versorger","Versorger"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-dorffest","Dorffest"],["k-ausflug","Ausflug"],["bericht","Bericht des Kassiers"],["k-strich","Strichliste"],["k-angeln","Angeln"]],
- funk:[["k-anwesenheit","Anwesenheit"],["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-strich","Strichliste"],["k-angeln","Angeln"]],
- mitglied:[["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-anwesenheit","Anwesenheit"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-strich","Strichliste"],["k-angeln","Angeln"]]};
+ kassier:[["k-anwesenheit","Anwesenheit"],["k-offen","Kassieren"],["k-buchungen","Kassabuch"],["k-kassa","Kassa"],["k-termine","Termine"],["k-mitteilungen","Mitteilungen"],["k-versorger","Versorger"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-dorffest","Dorffest"],["k-ausflug","Ausflug"],["bericht","Bericht des Kassiers"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
+ funk:[["k-anwesenheit","Anwesenheit"],["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
+ mitglied:[["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-anwesenheit","Anwesenheit"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]]};
 /* Die Kachel „Geburtstage“ haben nur Funktionäre (mit Funktionärs-Code) und der Kassier */
 const knoepfeListe=r=>KNOEPFE[r].filter(x=>x[0]!=="k-geburtstage"||r!=="mitglied"||!HANDY&&!state.vorschau&&istAmt());
 const BEREICHE_START={
@@ -8353,6 +8370,7 @@ function viewStart(c){
   "bericht":()=>kachel("bericht","bericht","f-gruen","Bericht des Kassiers","Zahlen und Rangliste",zurStart("bericht")),
   "k-strich":()=>{const x=stSumme(stLesen(),today()); return kachel("k-strich","strich","f-gruen","Strichliste",x.n?"Heute: "+stText(x):"Getränke mitzählen",zurStart("strichliste"))},
   "k-angeln":()=>kachel("k-angeln","fisch","f-blau","Angeln",agKachelText(),angelnStart),
+  "k-lfv":()=>kachel("k-lfv","fisch","f-teal","Fischereiverband OÖ","App „Fische OÖ“, Schonzeiten",zurStart("fischerei")),
   "k-ausflug":()=>{const p=ausflugPlan(), mahnen=(k||f)&&erinnerungLaeuft(p)&&(p.erinnert<erinnerungAb()||p.erinnert===today()); return kachel("k-ausflug","bus","f-orange","Ausflug",mahnen?"Erinnerung senden":k||f?"Planen":"Ansehen",nach("ausflug"))},
   "k-konto":()=>{if(mein) kontoLaden(); const d=mein&&meinErgebnis.daten; return kachel("k-konto","kassa","f-rot","Was muss ich zahlen?",d?(d.offen?eur(d.offen)+" offen":"Alles bezahlt"):"Mit deinem Code",zurStart("konto"))}};
  
@@ -9793,7 +9811,7 @@ function viewUebernehmen(){
  return out;
 }
 
-const ANSICHT={geburtstage:viewGeburtstage,konto:viewKonto,strichliste:viewStrichliste,meldung:viewMeldung,uebernehmen:viewUebernehmen,start:viewStart,ausflug:viewAusflug,abend:viewAbend,monat:viewMonat,termine:viewTermine,mitteilungen:viewMitteilungen,offen:viewOffen,kassabuch:viewKassabuch,dorffest:viewDorffest,buchungen:viewBuchungen,versorger:viewVersorger,kassa:viewKassa,bericht:viewBericht,uebergabe:viewUebergabe,abgleich:viewAbgleich,einstellungen:viewEinstellungen,mitglieder:viewMitglieder};
+const ANSICHT={fischerei:viewFischerei,geburtstage:viewGeburtstage,konto:viewKonto,strichliste:viewStrichliste,meldung:viewMeldung,uebernehmen:viewUebernehmen,start:viewStart,ausflug:viewAusflug,abend:viewAbend,monat:viewMonat,termine:viewTermine,mitteilungen:viewMitteilungen,offen:viewOffen,kassabuch:viewKassabuch,dorffest:viewDorffest,buchungen:viewBuchungen,versorger:viewVersorger,kassa:viewKassa,bericht:viewBericht,uebergabe:viewUebergabe,abgleich:viewAbgleich,einstellungen:viewEinstellungen,mitglieder:viewMitglieder};
 /* Countdown links oben: Tage bis zum Dorffest und bis zum Ausflug */
 function zeigeCountdown(sichtbar){
  const naechst=art=>termine().find(t=>terminEnde(t)>=today()&&terminArtVon(t)===art);
