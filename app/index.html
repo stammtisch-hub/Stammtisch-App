@@ -6670,10 +6670,10 @@ function terminForm(){
    Object.keys(THEMEN).map(k=>h("option",{value:k,selected:f.thema===k},THEMEN[k])))):null,
   f.abstimmung||reihe?null:zeile("Art des Termins",h("select",{id:"t-art",onchange:artWahl},Object.keys(TERMIN_ART).map(k=>h("option",{value:k,selected:art===k},TERMIN_ART[k])))),
   (()=>{const tf=feld("t-titel",f,"titel",{placeholder:art==="sonstiges"?"Was findet statt? (z. B. Schnapsen)":"Bezeichnung",maxlength:60,"aria-label":"Bezeichnung"});
-   const wrap=h("label",{class:"check",id:"t-partner-zeile",style:!f.abstimmung&&/jause/i.test(f.titel||"")?"":"display:none"},
+   const wrap=h("label",{class:"check",id:"t-partner-zeile",style:!f.abstimmung&&JAUSE_WORT.test(f.titel||"")?"":"display:none"},
     h("input",{type:"checkbox",id:"t-partner",checked:!!f.partner,onchange:e=>f.partner=e.target.checked}),
-    h("span",{},"Partner sind willkommen (nur wenn das Geburtstagskind es wünscht). Dann gibt es „Ich komme mit Partner“, und die Jause zählt doppelt."));
-   tf.addEventListener("input",()=>{wrap.style.display=!f.abstimmung&&/jause/i.test(tf.value)?"":"none"});
+    h("span",{},"Partner sind willkommen (nur wenn es das Geburtstagskind oder der Gastgeber wünscht). Dann gibt es „Ich komme mit Partner“, und der Betrag zählt doppelt."));
+   tf.addEventListener("input",()=>{wrap.style.display=!f.abstimmung&&JAUSE_WORT.test(tf.value)?"":"none"});
    return [tf,wrap]})(),
   zeile(f.abstimmung?"Gewählter Tag":"Datum",h("input",{type:"date",id:"t-datum",value:f.datum,onchange:e=>f.datum=e.target.value})),
   art==="stammtisch"?null:zeile("Bis (nur bei mehreren Tagen)",tagfeld("t-bis","bis")),
@@ -6687,7 +6687,7 @@ function terminForm(){
    const id=f.id||neueId(), autor=f.id?f.autor:uid; state.termForm=null;
    const termin={datum:f.datum,zeit:f.zeit||"",titel:(f.titel||"").trim()||(f.abstimmung?THEMEN[f.thema]:art==="sonstiges"?"Termin":TERMIN_ART[art]||"Stammtisch"),ort:(f.ort||"").trim(),notiz:(f.notiz||"").trim()};
    if(f.abstimmung){termin.abstimmung=true;termin.thema=f.thema}
-   if(f.partner&&!f.abstimmung&&/jause/i.test(termin.titel)) termin.partner=true;
+   if(f.partner&&!f.abstimmung&&JAUSE_WORT.test(termin.titel)) termin.partner=true;
    if(autor) termin.autor=autor;
    termin.art=reihe?"stammtisch":art;
    let neueReihenfolge=false;
@@ -6939,7 +6939,9 @@ function viewMitteilungen(){
    Wer angehakt ist, schuldet den Betrag. Ausflug und Sonstiges werden als eigener Betrag geführt,
    die Geburtstagsjause steht beim Stammtisch-Abend (damit nichts doppelt verrechnet wird). */
 let ki=null;   // Bilder lesen mit Claude, nur auf Antippen und auf das Konto des Kassiers
-const terminArt=t=>t.thema==="jause"||!t.thema&&/jause/i.test(t.titel||"")?"jause":istAusflug(t)?"ausflug":"sonstiges";
+/* Als Jause gilt ein Termin mit „Jause“, „Essen“, „Feier“ oder „Party“ in der Bezeichnung (ein Ausflug bleibt ein Ausflug) */
+const JAUSE_WORT=/jause|essen|feier|party/i;
+const terminArt=t=>t.thema==="jause"||!t.thema&&(/jause/i.test(t.titel||"")||JAUSE_WORT.test(t.titel||"")&&!istAusflug(t))?"jause":istAusflug(t)?"ausflug":"sonstiges";
 const naechsterAbend=()=>(alleAbende().find(a=>a.datum>=today())||{datum:today()}).datum;
 function teilnahmeNeu(art,datum,titel,id,tag){
  const u=id&&umlagen().find(x=>x.id===id);
