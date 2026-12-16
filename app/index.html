@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src https://heqiajpsoviddfoczkze.supabase.co; media-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src https://heqiajpsoviddfoczkze.supabase.co https://api.open-meteo.com; media-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#14241B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -388,6 +388,11 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   if(!S||S.rolle!=="mitglied"||!S.token) return Promise.reject({code:"permission-denied"});
   return rpc("stk_zusage",{p_token:S.token,p_termin:String(termin),p_antwort:String(antwort||"")},true).then(function(r){return neuLesen("zusagen").then(function(){return r},function(){return r})});
  }
+ /* Mitfahren und Mitbringliste: jeder nur für sich (wie die Zusagen) */
+ function beitrag(doc,wert){
+  if(!S||S.rolle!=="mitglied"||!S.token) return Promise.reject({code:"permission-denied"});
+  return rpc("stk_beitrag",{p_token:S.token,p_doc:String(doc),p_wert:wert===undefined?null:wert},true).then(function(r){return neuLesen("zusagen").then(function(){return r},function(){return r})});
+ }
  /* Belegfoto einzeln holen (nur Kassier) */
  function beleg(id){ return rpc("stk_beleg",{p_id:String(id)}); }
  function angeln(kg){
@@ -396,7 +401,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  }
  function geraete(){if(!istKassier()) return Promise.reject({code:"permission-denied"}); return rpc("stk_geraete",{})}
  function geraeteAbmelden(id){if(!istKassier()) return Promise.reject({code:"permission-denied"}); return rpc("stk_geraete_abmelden",{p_mitglied:String(id)})}
- window.STK_ONLINE_API={geraete:geraete,geraeteAbmelden:geraeteAbmelden,abmelden:abmelden,spitzname:spitzname,zusage:zusage,beleg:beleg,angeln:angeln,mitglied:function(){return !!S&&S.rolle==="mitglied"&&!!S.token},
+ window.STK_ONLINE_API={geraete:geraete,geraeteAbmelden:geraeteAbmelden,abmelden:abmelden,spitzname:spitzname,zusage:zusage,beitrag:beitrag,beleg:beleg,angeln:angeln,mitglied:function(){return !!S&&S.rolle==="mitglied"&&!!S.token},
   mfaStatus:mfaStatus,mfaEinrichten:mfaEinrichten,mfaBestaetigen:mfaPruefen,mfaEntfernen:mfaEntfernen,sperreMinuten:SPERRE_MS/60000};
 
  /* ---------- Prüfung beim Start ---------- */
@@ -728,6 +733,12 @@ html{scroll-padding-top:104px}
 #home .oben{fill:#d9b877}
 #gear{position:absolute;right:0;top:18px;width:44px;height:44px;flex:none;display:grid;place-items:center;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.22);border-radius:12px;cursor:pointer}
 #gear svg{width:23px;height:23px}
+#wetter{position:absolute;right:52px;top:18px;height:44px;padding:0 9px;display:flex;align-items:center;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.22);border-radius:12px;font:600 .95rem var(--font);cursor:pointer;white-space:nowrap}
+.wetter-ov{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.35);display:flex;justify-content:flex-end;align-items:flex-start;padding:70px 10px 0}
+.wetter-box{background:var(--card);color:var(--ink);border-radius:14px;box-shadow:var(--schatten);padding:14px;width:min(360px,100%);display:grid;gap:6px}
+.wetter-jetzt{font-size:1.05rem}
+.jahr .schaufel{display:inline-block;width:20px;height:20px;vertical-align:-4px;margin-right:6px}.jahr .schaufel svg{width:20px;height:20px}
+.mitbringen{margin:6px 0 0;display:grid;gap:4px}.helfer{margin:8px 0 0;display:grid;gap:6px}
 </style>
 <div id="hintergrund" aria-hidden="true"><div class="foto"></div></div>
 <input type="file" id="bild-datei" accept="image/*" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none">
@@ -737,6 +748,7 @@ html{scroll-padding-top:104px}
 <header><div class="wrap">
  <button id="home" aria-label="Stammtisch zum schwulen Karpfen, zur Startseite"><svg viewBox="-4 -4 1008 624" aria-hidden="true"><path class="oben" fill-rule="evenodd" d="M860 115l-8-1-10-4-4 0-10 12-8 6-11-8-2-4 18-20-1-3-8 3-18 15-18-6-1 3 11 7 1 4-12 17-35 30 4 1 8-2 22-13 12-12 8-12 3-3 8 9 1 5-6 9-6 12 0 15 3 6 3 3 4 0 5 4 27-1 1-1-1-2-11-1-11-9-1-8 10-21 22-21 5-5 6-1zM186 72l-12 6-10 10-10 24 0 6 4 6 6 2 7 7 13 0 7-5 4-6 10 3-1 4-4 2-3 5 0 11-2 11 1 12-3 4-3 0-16-6-10-2-22-1-2 1 0 3 20 4 25 15 13 0 10-7 4-2 5-9 3-13 0-20-3-7-2-14-7-6-16 0-14 8-5-4 0-8 9-20 14-12-2-2zM279 46l-10 4-12-1-14 9-4 0-15 6-11 13 2 2 20-8 4 0-2 5 0 20 5 5 5 43 2 5 0 8-2 7 0 4 2 2 7-4 3-11 0-17-5-28-1-42 5-5 10-5 11-1 5-5-2-4zM745 43l-9 4-18-1-2 1 1 3 7 7 0 4-20 30-1 8-9 13-3 12 1 16 8 2 5 4 13 1 12-7 4-4 5-1 6-7 11-8-1-2-24 2-19 9-4-2 0-8 5-7 1-6 6-9 2-6 16-20 6-4 6 0 14 11 6 1 2-2-12-20zM316 17l-3 1-1 5-6 5 0 5-3 3-6 46-20 0 7 5 9 1 3 3-3 22-3 5-2 11-9 17 1 6 4-2 8-8 10-14 1-5 4-6 2-7 0-12 2-2 6 1 23 10 6 6 1 5 2 1 4-1-2-8-3-34-5-17-7-19-12-14-3-5zM316 52l10 9 0 5 8 22-2 6-20-8-2-2 2-26zM632 15l-13 7-6 1-5 5-4 0-14 14 0 2 4 0 16-7 4 1-9 18-1 8-3 5-3 13-2 4 0 6-7 10-1 3 2 3 11-4 10-20 5-4 2-4 6-39 2-9 6-8 1-4zM407 14l-3 1 4 18-1 35-7 18-3-4-4-17-3-5-1-14-10-17-5-4-2 2 5 12 1 17-1 9-8 25-1 10-2 3 2 9 4 1 3-4 0-5 5-7 0-5 3-10 3 1 4 9 5 2 4 8 4 3 5-1 5-16 3-23 1-2 2 1 3 8 0 7 3 3 0 8 5 9 7 9 3 0 0-3-4-13 0-30-5-17-10-19zM684 14l-15 0-5 1-8 4-11 9-6 13 1 17 5 4 8 5 19 0 4 3 5 0 3 2-5 7 0 6-5 6 0 5-4 4-1 6-5 5-9 0-16-19-4 0 0 6 5 10 9 12 5 4 14 0 10-8 16-30 2-16-2-6-6-4-19-2-12-4-4-7 1-8 15-13 7 0 10 12 9 8 3-2-6-12-1-8zM614 0l-13 0-3 2-42-1-18 3-8 2-3 4 2 2 34 0 1 1-10 24-3 20 0 15-2 7 1 23 2 1 4-2 4-7 4-8 2-12 2-44 7-18 3-1 15-1 13-2 8-5zM500 0l-2 3-2 22-6 15-1 12-4 6-3-4-1-14-7-20-7-9-4 4-4 10-1 14-3 8-1 17-4 12 0 9-2 3 1 8 5-2 1-6 7-10 4-18 2-3 6 8 0 13 3 3-1 5 4 3 8-1 8-21 2-10 4-4 2 7-2 6 2 19 7 16 6 1-1-27 2-19 1-24-1-6-6-10z"/><path fill-rule="evenodd" d="M144 431l-3-2-20 5-33 5-27 6-15 9-8 13 16-9 18-6 54-1 8 5 5 1 2-3 0-7 4-11zM630 418l-2 2-8 14-4 26 0 15-4 11-2 21-4 10-1 11-15 28-24 28 0 1 25-8 7-4 2-7 17-14 6-14 7-4 0-12 4-8 0-19-2-5 10 0 4-2 30 1 14-3 7-4-1-2-29 1-32-3-2-3-1-55zM238 410l-3-2-15 0-10 3-16 9-25 26-7 11-6 6-16 33-2-1 0-27-16-1-2 1-2 19-3 5-1 7 3 10-2 10 7 21 4 4 1 4-5 5 1 30-3 5-4 0-2-2-10-17-18-18-11-5-15-5-15-1-2 2 23 11 21 17 6 10 6 7 3 9 11 6 18 0 5-5 8-30 0-23-3-10 0-9-3-5 2-2 3 0 6 3 6 1 8 9-5 5 0 23 2 13 3 1 3-3 4 6 12 0 6 3 3 5 5 5 8-4 14-18 5-11-1-6-3-1-16 14-11 0-9-9-2-7-1-18-3-7-9-9-12-2-4-3-2 0-1-5 5-11 6-6 3-8 5-4 4-10 30-29 19-12 7 5 2 10-2 9 2 5 2 0 6-4 8-9 1-18-2-4zM305 402l-5 0-10 8-12 12-14 20-9 23-3 19-2 2-30 0 2 3 6 0 10 4 10 8-3 11 2 7-3 10 0 13-4 8 0 5-6 11 0 3-8 14 0 4 2 2 10-5 8-7 12-19 2-11 6-9-1-8 3-6 0-9 6 3 15 15 3 10 8 11-1 5 2 3 16-1 6-8 5-12 3-4 6-31-1-53-6-15-17-26zM296 426l3 1 3 4 0 10 3 7-1 8 2 4 1 18 5 5-3 5 1 23-1 17-2 2-25-29-11-7 3-14 9-24 1-9 6-13zM715 396l-6-1-5 3-19 4-33 0-6-1-36 1-16 8-4 5 2 2 8-3 12-1 13-4 38 1 7 2 29-8 12-5zM828 398l-24 0-20-2-3-2-32-1-12 3-7 4-11 9 1 3 13 0 2 1-4 11-3 28 3 5 0 21-3 6-7 1-18 12 5 1 23-4 1 2-6 7-2 11-4 10-1 6-7 16-4 14-4 6-2 9 12-7 18-2 33 1 3 2 12-1 22-8 5-5 0-3-6 0-15 4-32 0-11-3-14 0-2-3 5-5 6-13 4-13 3-3-2-6 2-9 4-5-2-2-3 0-3-2 10-1 22-6 20-12-3-2-11 4-19 3-8-2-1-2 2-11 0-40-5-11 6-1 16 0 14 2 17-2 25-8 2-2zM970 390l-4 0-1 6 5 8 7 36 0 20-5 27-4 5-2 7-4 4-6 11-3 2-3-4-1-11-7-24-16-32-6-6-6-13-17-18-5-1-6 6-7 12-16 37 0 9 8 9 1 9-2 5 4 4 0 3-3 2-2-3-1-17-3-2-3 1-2 6-2 36-3 5-3 14-4 10-16 17 0 3 6 1 10-3 14-10 19-21 5-14 4-4 5-6 0-72 3-4 1 0 5 6 3 11 3 6 5 5 0 4 13 29 2 23 3 12 0 10 5 14 3 2 3 0 6-10 14-2 16-20 8-16 11-30 1-34-7-24-14-28zM553 391l-13-3-13 0-9 2-13 8-27 26 1 1 7 0 10-5 14-11 6-7 9-4 4 0 17 5 15 17 3 8 2 9-3 3-6 0 0 9 4 1 3-4 4 0 2 2 0 7-8 0-2 2 0 5-4 4-4 23-7 13-3 10-8 4-4 0-16-6-10-12-1-8-3-4 7-15 4-23 4-9 0-11 3-11-3-2-6 5-13 17-7 16-4 18 4 3 1 6-2 2-5 2-11 54-4 8-2 14-7 12-1 4 4 0 8-8 3-1 8-10 17-46 8 7 20 10 14 0 11-4 5-6 7-4 5-6 6-7 7-5-1-7 5-11 1-9-1-31-9-25-16-17zM401 389l-18 9-19 18-9 10 8-1 6-6 15-9 8-3 19-3 9 5 2 5 10 15 4 13 0 11-4 9 0 10-2 5-9 13-4 4-28 10-4-1-4-3-3 1-2 6-2-1 1-20 6-14 5-5 0-11 11-29 3-11-2-3-6 2-12 11-6 8-10 22 0 10-4 10-4 37-3 9-2 16-7 18-15 25 3 3 2-2 16-13 10-16 5-15 9-2 2-4 2-5-1-6 3-7 3-2 4 5 0 6 4 15 5 27 10 21 7 4 19 19 14 7 26 0 0-2-28-12-10-8-7-12 0-6-21-49-12-13-8-4 1-2 17 0 17-4 22-15 5-11 6-6 4-20-2-15-2-4 0-13-10-20-14-12-20-1zM215 288l-7-2-20 1-21 20-11 17 0 4-3 4-4 14 4 10-5 20 0 8 15 15 13 3 8-4 11-8 7-3 9-12 15-13 1-6-1-2-6 0-12 8-15 17-10 5-11-1-5-4-2-4 0-7 2-11 4-7 2-14 8-20 7-11 10-5 8 0 12 6 17-3-1-2-9-3zM396 276l-6 28-20 33 1 21-2 4 2 7 3 1 8 0 12-10 8-3 26-25 6 4 11 28 13 0 8-3 4-4 13-25 8-22-1-11-6-14-7-6-3 2 0 9 2 4 0 18-8 19-12 17-4-2-12-26-7-10-4 2 0 4-7 8-20 20-4 0-7 4 2-7 13-19-3-36-5-10zM366 272l-7 1-12 7-15 15-12 23 0 6-2 2-31-1-3-2 0-3 3-9 0-6 8-20-1-5-7 2-13 12-5 13-1 9-3 8-2 2-18 1-7 3 1 2 25 2-3 5 0 11-4 9-9 14-7 7 0 2 1 1 6-1 16-14 8-13 2-11 5-6 0-5 39 3 5 13 5 2 8-1 1-5 7-13 3-12 5-7 3-17 5-8 0-4 6-8zM608 272l-1-1-25 1-8 4-8 10-6 13-1 6 4 13 0 4-4 5 0 19-7 12-9 3-5-1-8-9 1-9-3-4 0-9 6-8 2-8-6-17-13-15-13-6 5 13 5 6 1 9 4 5-1 4-4 5-6 21-1 8 7 12 6 4 5 1 4 5 4 3 19 0 13-5 14-18 0-6 3-4 0-11-3-8 3-7 0-6 2-8 10-15 6-6 8-3zM980 270l-3-1-20 6-12 6-10 9-10 10-3 10-8 12 0 6-2 6-11 14-3-5 0-13-2-6-1-15-3-11-3-6-1-6-4-4 0-4-3-4-4-1-19 12-18 19-14 23-4 12-9 13-1 5-19 17 3 2 15-5 12-7 12-14 15-8 7-17 1-13 6-9 5 5 2 19 10 12 3 10 6 9 8 5 15-1 7-6 2-8 5-2 5-11 19-26 1-13 5-8 12-10 11-6zM808 266l-13 1-7 2-16 0-19-2-5-2-22 0-18 8-3 3 1 2 9 0 1 2-3 5-3 10 0 6-2 5 0 6-4 8-4 18-3 4-3 10-4 4-1 6-7 6 0 3 2 1 12-6 8-2 35 1 28-2 9-3 12-7 5-5-1-1-22 7-46-2-4-3-5 0 0-2 7-13 2-7 0-5-2-2 1-1 25 0 12-2 18-8-1-2-13 3-24-3-2-4 3-5-1-6 4-11 31 0 20-5 11-6zM640 264l-7 1-9 7-6 7-7 11-1 26-2 6-2 18-4 10-10 12-1 2 1 2 7 0 4-3 14 1 32-1 13-5 13-8 3-4-1-2-3 0-10 5-10 2-32 0-7-5 1-8 10-8 8-19 0-19-1-6 6-12 2-8zM152 284l-21 7-27-2-3-3-1-6-16-16-4-2-1 2-1 20-19 1-17 8-12 13-4 10 1 10 1 6 10 10 18 5 22 2 3-3 10 0 9 3 1 3-1 26-5 12-7 5-12-1-12-5-16-13-8-4-13 0-9 3-10 6-8 9 0 3 4 3 29 0 6 3 10 1 13 0 11 6 20 0 13-9 6-7 6-2 6-9 3-11 0-9-3-15-12-7-10-3-25 6-13-2-9-8-2-9 2-12 7-10 13-1 9 1 3 2 15 1 5 5 33-1 8-8 4-7zM414 142l-4 0-8 7-17 7-33 3-7 3-5 4-3 8 0 4 3 2 10 0 24-11 3 0 16-8 2 1-3 6-9 10-19 16-12 14-6 17-2 9 2 5-2 3 2 2 12 2 14-6 5 0 6-4 5 0 17-10 7-7 6-12-2-3-3 0-12 12-15 9-11 1-12 5-5-1 5-9 27-27 3-9 9-10 10-5 3-12zM523 210l0 4 5 4 6 0 2-5 4-4 3-7 9-8 12-13 12-8 2 2 3 8 0 25 3 3 6-3 10-7 15-20 6-4 3 18 0 11-6 8 1 4 12 11 5 3 11 1 11-1 2-2-13-1-4-3-3-4 0-13 4-15 0-18-3-12-4-8-9-5-8-2-19 25-5 4-5-18-11-14 0-3-10-9-2 2 0 15-6 19-14 14-16 12zM548 126l-8-7-18 0-8 5-6 8-10 17-3 15-4 4 1 19-1 11-8 9-7 5-10-2-3-2-2-6 5-20 10-21 0-23-10-9-22-1-1 2 7 6 1 22-1 11-3 4 0 5-5 13 1 20 19 12 11 2 11 0 5-3 14-21 5-23 10-28 12-16 12-5 5 0z"/></svg></button>
  <div id="countdown"></div>
+ <button id="wetter" type="button" hidden></button>
  <button id="gear" aria-label="Einstellungen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.11 10.36L21.51 10.66L21.51 13.34L19.11 13.64L18.19 15.87L19.67 17.78L17.78 19.67L15.87 18.19L13.64 19.11L13.34 21.51L10.66 21.51L10.36 19.11L8.13 18.19L6.22 19.67L4.33 17.78L5.81 15.87L4.89 13.64L2.49 13.34L2.49 10.66L4.89 10.36L5.81 8.13L4.33 6.22L6.22 4.33L8.13 5.81L10.36 4.89L10.66 2.49L13.34 2.49L13.64 4.89L15.87 5.81L17.78 4.33L19.67 6.22L18.19 8.13z"/><circle cx="12" cy="12" r="3"/></svg></button>
 </div></header>
 
@@ -817,6 +829,7 @@ body.innen #hintergrund .foto{display:none}
 .held{height:calc(var(--foto-breite) * .72 - 12px)}
 .voll{width:100%;margin-top:8px;text-decoration:none}
 .kacheln{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.kacheln>.kachel:last-child:nth-child(odd){grid-column:1/-1}   /* ungerade Anzahl: letzte Kachel doppelt breit */
 .kachel{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:14px;background:var(--card);border:0;border-radius:12px;box-shadow:var(--schatten);text-align:left;cursor:pointer;line-height:1.25}
 .kachel .ico{display:grid;place-items:center;width:48px;height:48px;border-radius:10px;margin-bottom:9px;background:var(--f);color:#fff}
 .kachel .ico svg{width:27px;height:27px}
@@ -1077,7 +1090,7 @@ header{padding:3px 10px;padding:calc(3px + env(safe-area-inset-top,0px)) 10px 3p
 header .wrap{height:46px}
 #home{height:46px}
 #home svg{width:75px;height:46px}
-#gear{top:1px}
+#gear{top:1px}#wetter{top:1px}
 body{padding-top:56px;padding-top:calc(56px + env(safe-area-inset-top,0px))}
 body:not(.gesperrt){padding-left:84px}
 body:not(.gesperrt) #hintergrund .foto{left:calc(50% + 42px)}
@@ -1091,6 +1104,7 @@ nav .ico,nav .ico svg{width:22px;height:22px}
 #toast{left:98px;bottom:12px}
 body.gesperrt .held,body.gesperrt #hintergrund .foto{display:none}
 .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.kacheln>.kachel:last-child:nth-child(odd){grid-column:auto}
 #auftakt .schild{top:4%}
 #auftakt .schild svg{width:auto;height:46vh;max-width:70vw}
 #auftakt .linie{top:calc(4% + 46vh + 8px)}
@@ -1120,7 +1134,7 @@ body:not(.innen):not(.gesperrt) #view>*{break-inside:avoid}
 body:not(.innen):not(.gesperrt) #view>.held{column-span:all}
 }
 @media screen and (orientation:landscape) and (max-height:520px) and (min-width:1000px){
-header{padding-top:3px;padding-bottom:3px}header .wrap{height:46px}#home{height:46px}#home svg{width:75px;height:46px}#gear{top:1px}
+header{padding-top:3px;padding-bottom:3px}header .wrap{height:46px}#home{height:46px}#home svg{width:75px;height:46px}#gear{top:1px}#wetter{top:1px}
 body{padding-top:56px}nav{top:56px}html{scroll-padding-top:64px}
 }
 </style>
@@ -3732,8 +3746,8 @@ const kjZusatz=m=>istKescher(m)?" ("+KJ_TEXT+")":"";
 const vollName=m=>(spitzAnzeige&&spitzVon(m)||amtlich(m))+kjZusatz(m);
 const MONATE=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 
-const NAV={start:["start","ausflug","mitglieder","meldung","uebernehmen","strichliste","konto","geburtstage","fischerei"],anwesenheit:["abend","monat"],termine:["termine"],mitteilungen:["mitteilungen"],kassa:["offen","kassabuch","dorffest","buchungen","versorger","kassa","bericht"]};
-const SEITEN_MITGLIED=["meldung","start","ausflug","abend","termine","mitteilungen","versorger","einstellungen","mitglieder","strichliste","konto","geburtstage","fischerei"];
+const NAV={start:["start","unterwegs","ausflug","mitglieder","meldung","uebernehmen","strichliste","konto","geburtstage","fischerei"],anwesenheit:["abend","monat"],termine:["termine"],mitteilungen:["mitteilungen"],kassa:["offen","kassabuch","dorffest","buchungen","versorger","kassa","bericht"]};
+const SEITEN_MITGLIED=["meldung","start","ausflug","abend","termine","mitteilungen","versorger","einstellungen","mitglieder","strichliste","konto","geburtstage","fischerei","unterwegs"];
 const TEILE={abend:[["abend","Abend"],["monat","Monatsliste"]],kassa:[["offen","Kassieren"],["kassabuch","Kassabuch"],["dorffest","Dorffest"],["buchungen","Buchen"],["versorger","Versorger"],["kassa","Abschluss"]]};
 const MIT_MONAT=["abend","monat","kassabuch","buchungen","versorger","kassa","bericht"];
 const $=id=>document.getElementById(id);
@@ -4305,7 +4319,7 @@ function h(tag,attrs,...kids){
  return el;
 }
 const card=(title,...kids)=>h("section",{class:"card"},title&&h("h2",{},title),...kids);
-const ICONS={"fisch":"<path d=\"M3 12c3-5 9-6 13-3 1.2.9 2.2 2 3 3-.8 1-1.8 2.1-3 3-4 3-10 2-13-3z\"/><path d=\"M19 12l3-3v6z\"/><circle cx=\"8\" cy=\"11\" r=\".7\"/>","strich":"<path d=\"M5 5v14M9.5 5v14M14 5v14M18.5 5v14\"/><path d=\"M2.8 16.5L21.2 7.5\"/>","mitglieder":"<circle cx=\"8.5\" cy=\"8\" r=\"3.2\"/><path d=\"M2.5 19.5c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8\"/><circle cx=\"16.8\" cy=\"9.2\" r=\"2.6\"/><path d=\"M16.2 14.2c3 0 5.3 1.9 5.3 4.8\"/>","bus":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"12\" rx=\"2.5\"/><path d=\"M3 11h18M9 5v6M15 5v6\"/><circle cx=\"7.5\" cy=\"18.5\" r=\"1.7\"/><circle cx=\"16.5\" cy=\"18.5\" r=\"1.7\"/>","glocke":"<path d=\"M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15z\"/><path d=\"M10 21a2.2 2.2 0 004 0\"/>","start":"<path d=\"M3 10.5L12 4l9 6.5\"/><path d=\"M5.5 9.5V17h13V9.5\"/><path d=\"M10 17v-4h4v4\"/><path d=\"M3 20.5q2.25-1.6 4.5 0t4.5 0t4.5 0t4.5 0\"/>","anwesenheit":"<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M3 20c0-3.6 2.7-6 6-6 1.5 0 2.8.5 3.8 1.3\"/><path d=\"M13.5 17.5L16 20l5-5.5\"/>","termine":"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/><path d=\"M8 14h.01M12 14h.01M16 14h.01M8 17.200h.01M12 17.200h.01\"/>","megafon":"<path d=\"M4 10v4a1 1 0 001 1h3l9 4.5v-15L8 9H5a1 1 0 00-1 1z\"/><path d=\"M20 9.5a3.5 3.5 0 010 5\"/><path d=\"M7.5 15L9 20h2.5L10.5 16\"/>","kassa":"<rect x=\"3\" y=\"9\" width=\"18\" height=\"11\" rx=\"2.5\"/><circle cx=\"12\" cy=\"14.5\" r=\"2.8\"/><path d=\"M4 9l2.5-4.5h11L20 9\"/>","offen":"<path d=\"M8.5 7.5L7 3.5h10l-1.5 4\"/><path d=\"M8.5 7.5h7c3 2.5 5 5.5 5 8 0 3.5-3 5-8.5 5s-8.5-1.5-8.5-5c0-2.5 2-5.5 5-8z\"/><path d=\"M14.8 11.8a3 3 0 100 4.8M8.8 13.4h3.8M8.8 15.2h3.8\"/>","buchungen":"<path d=\"M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>","versorger":"<path d=\"M6 9h10v10a2 2 0 01-2 2H8a2 2 0 01-2-2z\"/><path d=\"M16 11.5h1.5a2.5 2.5 0 012.5 2.5v1a2.5 2.5 0 01-2.5 2.5H16\"/><path d=\"M6.5 9C3.5 9 3.5 5 6.8 5.5 7 2.5 11 2 12 4.5c2-1.5 5 0 4 2 2 .3 1.5 2.5 0 2.5\"/><path d=\"M9.5 12.5v5M12.5 12.5v5\"/>","bericht":"<rect x=\"4.5\" y=\"4.5\" width=\"15\" height=\"16.5\" rx=\"2.5\"/><path d=\"M9 3h6v3.5H9z\"/><path d=\"M8.5 17v-3M12 17v-6M15.5 17v-4.5\"/>","zahnrad":"<path d=\"M19.11 10.36L21.51 10.66L21.51 13.34L19.11 13.64L18.19 15.87L19.67 17.78L17.78 19.67L15.87 18.19L13.64 19.11L13.34 21.51L10.66 21.51L10.36 19.11L8.13 18.19L6.22 19.67L4.33 17.78L5.81 15.87L4.89 13.64L2.49 13.34L2.49 10.66L4.89 10.36L5.81 8.13L4.33 6.22L6.22 4.33L8.13 5.81L10.36 4.89L10.66 2.49L13.34 2.49L13.64 4.89L15.87 5.81L17.78 4.33L19.67 6.22L18.19 8.13z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","haken":"<path d=\"M5 12.5L9.5 17L19 7.5\"/>","kreuz":"<path d=\"M6.5 6.5l11 11M17.5 6.5l-11 11\"/>","plus":"<path d=\"M12 5v14M5 12h14\"/>","stift":"<path d=\"M4 20l1-4.5L15.5 5a2.1 2.1 0 013 3L8 18.5z\"/><path d=\"M13.5 7l3.5 3.5\"/>","muell":"<path d=\"M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 10.5v6M14 10.5v6\"/>","senden":"<path d=\"M20.5 3.5l-17 7 6.5 3 3 6.5z\"/><path d=\"M10 13.5l10.5-10\"/>","kopie":"<rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2.5\"/><path d=\"M5.5 15H5a1.5 1.5 0 01-1.5-1.5V5A1.5 1.5 0 015 3.5h8.5A1.5 1.5 0 0115 5v.5\"/>","laden":"<path d=\"M12 4v10.5M7.5 10.5L12 15l4.500-4.5\"/><path d=\"M4.5 16.5v2A1.500 1.5 0 006 20h12a1.500 1.5 0 001.5-1.5v-2\"/>","tausch":"<path d=\"M4 8.500h15l-4-4M20 15.500H5l4 4\"/>","auge":"<path d=\"M2.500 12s3.500-6.500 9.500-6.500S21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","links":"<path d=\"M14.500 5.500L8 12l6.500 6.500\"/>","rechts":"<path d=\"M9.500 5.500L16 12l-6.500 6.500\"/>","rueck":"<path d=\"M9 7l-4.500 4.500L9 16\"/><path d=\"M4.500 11.500H15a4.500 4.500 0 010 9h-3\"/>","muenzeplus":"<circle cx=\"10\" cy=\"13.5\" r=\"7\"/><path d=\"M18.5 2.5v7M15 6h7\"/><path d=\"M12 11.2a2.7 2.7 0 100 4.4M7.3 12.6h3M7.3 14.3h3\"/>","fest":"<path d=\"M12 3v2M3 12l9-7 9 7\"/><path d=\"M5 11v10M19 11v10M3 21h18\"/><path d=\"M9 21v-5a3 3 0 016 0v5\"/><path d=\"M5 12q1.75 2 3.5 0t3.5 0t3.5 0t3.5 0\"/>","kuchen":"<path d=\"M4 20.5h16M5.500 20.500v-8h13v8\"/><path d=\"M5.500 15q1.600 1.800 3.250 0t3.250 0t3.250 0t3.250 0\"/><path d=\"M12 12.500v-3.500\"/><path d=\"M12 3.500q-1.700 2 0 3.200 1.700-1.200 0-3.200z\"/>"};
+const ICONS={"auto":"<path d=\"M3 16.5v-4.2l2.2-5.3h13.6l2.2 5.3v4.2z\"/><path d=\"M3 12.3h18\"/><circle cx=\"7.2\" cy=\"16.8\" r=\"1.9\"/><circle cx=\"16.8\" cy=\"16.8\" r=\"1.9\"/>","schaufel":"<path d=\"M14.5 3.5l6 6\"/><path d=\"M17.5 6.5l-7.8 7.8\"/><path d=\"M9.7 14.3l-4.6.9-1.2 4.9 4.9-1.2z\"/>","fisch":"<path d=\"M3 12c3-5 9-6 13-3 1.2.9 2.2 2 3 3-.8 1-1.8 2.1-3 3-4 3-10 2-13-3z\"/><path d=\"M19 12l3-3v6z\"/><circle cx=\"8\" cy=\"11\" r=\".7\"/>","strich":"<path d=\"M5 5v14M9.5 5v14M14 5v14M18.5 5v14\"/><path d=\"M2.8 16.5L21.2 7.5\"/>","mitglieder":"<circle cx=\"8.5\" cy=\"8\" r=\"3.2\"/><path d=\"M2.5 19.5c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8\"/><circle cx=\"16.8\" cy=\"9.2\" r=\"2.6\"/><path d=\"M16.2 14.2c3 0 5.3 1.9 5.3 4.8\"/>","bus":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"12\" rx=\"2.5\"/><path d=\"M3 11h18M9 5v6M15 5v6\"/><circle cx=\"7.5\" cy=\"18.5\" r=\"1.7\"/><circle cx=\"16.5\" cy=\"18.5\" r=\"1.7\"/>","glocke":"<path d=\"M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15z\"/><path d=\"M10 21a2.2 2.2 0 004 0\"/>","start":"<path d=\"M3 10.5L12 4l9 6.5\"/><path d=\"M5.5 9.5V17h13V9.5\"/><path d=\"M10 17v-4h4v4\"/><path d=\"M3 20.5q2.25-1.6 4.5 0t4.5 0t4.5 0t4.5 0\"/>","anwesenheit":"<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M3 20c0-3.6 2.7-6 6-6 1.5 0 2.8.5 3.8 1.3\"/><path d=\"M13.5 17.5L16 20l5-5.5\"/>","termine":"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/><path d=\"M8 14h.01M12 14h.01M16 14h.01M8 17.200h.01M12 17.200h.01\"/>","megafon":"<path d=\"M4 10v4a1 1 0 001 1h3l9 4.5v-15L8 9H5a1 1 0 00-1 1z\"/><path d=\"M20 9.5a3.5 3.5 0 010 5\"/><path d=\"M7.5 15L9 20h2.5L10.5 16\"/>","kassa":"<rect x=\"3\" y=\"9\" width=\"18\" height=\"11\" rx=\"2.5\"/><circle cx=\"12\" cy=\"14.5\" r=\"2.8\"/><path d=\"M4 9l2.5-4.5h11L20 9\"/>","offen":"<path d=\"M8.5 7.5L7 3.5h10l-1.5 4\"/><path d=\"M8.5 7.5h7c3 2.5 5 5.5 5 8 0 3.5-3 5-8.5 5s-8.5-1.5-8.5-5c0-2.5 2-5.5 5-8z\"/><path d=\"M14.8 11.8a3 3 0 100 4.8M8.8 13.4h3.8M8.8 15.2h3.8\"/>","buchungen":"<path d=\"M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>","versorger":"<path d=\"M6 9h10v10a2 2 0 01-2 2H8a2 2 0 01-2-2z\"/><path d=\"M16 11.5h1.5a2.5 2.5 0 012.5 2.5v1a2.5 2.5 0 01-2.5 2.5H16\"/><path d=\"M6.5 9C3.5 9 3.5 5 6.8 5.5 7 2.5 11 2 12 4.5c2-1.5 5 0 4 2 2 .3 1.5 2.5 0 2.5\"/><path d=\"M9.5 12.5v5M12.5 12.5v5\"/>","bericht":"<rect x=\"4.5\" y=\"4.5\" width=\"15\" height=\"16.5\" rx=\"2.5\"/><path d=\"M9 3h6v3.5H9z\"/><path d=\"M8.5 17v-3M12 17v-6M15.5 17v-4.5\"/>","zahnrad":"<path d=\"M19.11 10.36L21.51 10.66L21.51 13.34L19.11 13.64L18.19 15.87L19.67 17.78L17.78 19.67L15.87 18.19L13.64 19.11L13.34 21.51L10.66 21.51L10.36 19.11L8.13 18.19L6.22 19.67L4.33 17.78L5.81 15.87L4.89 13.64L2.49 13.34L2.49 10.66L4.89 10.36L5.81 8.13L4.33 6.22L6.22 4.33L8.13 5.81L10.36 4.89L10.66 2.49L13.34 2.49L13.64 4.89L15.87 5.81L17.78 4.33L19.67 6.22L18.19 8.13z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","haken":"<path d=\"M5 12.5L9.5 17L19 7.5\"/>","kreuz":"<path d=\"M6.5 6.5l11 11M17.5 6.5l-11 11\"/>","plus":"<path d=\"M12 5v14M5 12h14\"/>","stift":"<path d=\"M4 20l1-4.5L15.5 5a2.1 2.1 0 013 3L8 18.5z\"/><path d=\"M13.5 7l3.5 3.5\"/>","muell":"<path d=\"M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 10.5v6M14 10.5v6\"/>","senden":"<path d=\"M20.5 3.5l-17 7 6.5 3 3 6.5z\"/><path d=\"M10 13.5l10.5-10\"/>","kopie":"<rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2.5\"/><path d=\"M5.5 15H5a1.5 1.5 0 01-1.5-1.5V5A1.5 1.5 0 015 3.5h8.5A1.5 1.5 0 0115 5v.5\"/>","laden":"<path d=\"M12 4v10.5M7.5 10.5L12 15l4.500-4.5\"/><path d=\"M4.5 16.5v2A1.500 1.5 0 006 20h12a1.500 1.5 0 001.5-1.5v-2\"/>","tausch":"<path d=\"M4 8.500h15l-4-4M20 15.500H5l4 4\"/>","auge":"<path d=\"M2.500 12s3.500-6.500 9.500-6.500S21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","links":"<path d=\"M14.500 5.500L8 12l6.500 6.500\"/>","rechts":"<path d=\"M9.500 5.500L16 12l-6.500 6.500\"/>","rueck":"<path d=\"M9 7l-4.500 4.500L9 16\"/><path d=\"M4.500 11.500H15a4.500 4.500 0 010 9h-3\"/>","muenzeplus":"<circle cx=\"10\" cy=\"13.5\" r=\"7\"/><path d=\"M18.5 2.5v7M15 6h7\"/><path d=\"M12 11.2a2.7 2.7 0 100 4.4M7.3 12.6h3M7.3 14.3h3\"/>","fest":"<path d=\"M12 3v2M3 12l9-7 9 7\"/><path d=\"M5 11v10M19 11v10M3 21h18\"/><path d=\"M9 21v-5a3 3 0 016 0v5\"/><path d=\"M5 12q1.75 2 3.5 0t3.5 0t3.5 0t3.5 0\"/>","kuchen":"<path d=\"M4 20.5h16M5.500 20.500v-8h13v8\"/><path d=\"M5.500 15q1.600 1.800 3.250 0t3.250 0t3.250 0t3.250 0\"/><path d=\"M12 12.500v-3.500\"/><path d=\"M12 3.500q-1.700 2 0 3.200 1.700-1.200 0-3.200z\"/>"};
 /* nur feste Zeichnungen aus dieser Datei, nie Daten */
 function ico(name){const el=document.createElement("span");el.className="ico";el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[name]+'</svg>';return el}
 const KNOPF_ICON=[[/^sn-ok/,"haken"],[/^pdf|^sicherung|^off-/,"laden"],[/^wh-wahl/,"rueck"],[/^wh-ok/,"haken"],[/^wh-ab/,"kreuz"],[/^(da-|alleda|alles-|t-ok|e-ok|p-ok|k-ok|s-ok|x-add)/,"haken"],[/^(weg-|t-ab|e-ab|s-ab|k-ab|x-ab)/,"kreuz"],
@@ -6255,14 +6269,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="16.12.2026, 16:19 Uhr";
+const APP_STAND="16.12.2026, 17:00 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.8.1";
+const APP_VERSION="3.9.0";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -6808,7 +6822,7 @@ function findetStatt(t){
  const doc=Object.assign({},docs("termine")[t.id]); delete doc.faellt;
  if(save("termine/"+t.id,doc.nurFaellt?null:doc)) toast("Der Stammtisch am "+tagText(t.datum)+" findet statt.");
 }
-const TERMIN_ART={stammtisch:"Stammtisch",ausflug:"Ausflug",dorffest:"Dorffest",sonstiges:"Sonstiges"};
+const TERMIN_ART={stammtisch:"Stammtisch",ausflug:"Ausflug",dorffest:"Dorffest",arbeitseinsatz:"Arbeitseinsatz am Teich",sonstiges:"Sonstiges"};
 const terminArtVon=t=>TERMIN_ART[t.art]?t.art:t.thema==="ausflug"||!t.thema&&/ausflug/i.test(t.titel||"")?"ausflug":/dorffest/i.test(t.titel||"")?"dorffest":t.thema==="sonstiges"?"sonstiges":"stammtisch";
 const terminEnde=t=>TAG.test(t.bis)&&t.bis>t.datum?t.bis:t.datum;
 const tagText=d=>wochentag(d)+", "+dlong(d);
@@ -6884,6 +6898,8 @@ function terminForm(){
    return [tf,wrap]})(),
   zeile(f.abstimmung?"Gewählter Tag":"Datum",h("input",{type:"date",id:"t-datum",value:f.datum,onchange:e=>f.datum=e.target.value})),
   art==="stammtisch"?null:zeile("Bis (nur bei mehreren Tagen)",tagfeld("t-bis","bis")),
+  art==="arbeitseinsatz"&&!f.abstimmung?zeile("Was wird gebraucht? (ein Ding pro Zeile, z. B. Motorsense)",h("textarea",{id:"t-mitbringen",rows:4,maxlength:440,"aria-label":"Mitbringliste",
+   value:Array.isArray(f.mitbringen)?f.mitbringen.join("\n"):f.mitbringen||"",oninput:e=>f.mitbringen=e.target.value})):null,
   zeile("Uhrzeit",h("input",{type:"time",id:"t-zeit",value:f.zeit,onchange:e=>f.zeit=e.target.value})),
   reihe?ortWahl():feld("t-ort",f,"ort",{placeholder:"Ort (z. B. Fischerhütte)",maxlength:60,"aria-label":"Ort"}),
   extra,
@@ -6897,6 +6913,11 @@ function terminForm(){
    if(f.partner&&!f.abstimmung&&JAUSE_WORT.test(termin.titel)) termin.partner=true;
    if(autor) termin.autor=autor;
    termin.art=reihe?"stammtisch":art;
+   if(art==="arbeitseinsatz"&&!f.abstimmung){
+    const l=(Array.isArray(f.mitbringen)?f.mitbringen:String(f.mitbringen||"").split("\n")).map(x=>sauber(x,40)).filter(Boolean).slice(0,10);
+    if(l.length) termin.mitbringen=l;
+    const vorher=docs("termine")[id]; if(vorher&&Array.isArray(vorher.geholfen)) termin.geholfen=vorher.geholfen;
+   }
    let neueReihenfolge=false;
    if(reihe){
     const alt=docs("termine")[id]||{};
@@ -7009,12 +7030,12 @@ function zusageZeile(t){
  const auf=!!state.klapp["zs-"+key];
  return h("div",{class:"zusage",id:"zs-"+key},
   ich?h("div",{class:"chips",style:"margin:8px 0 0"},
-   btn("zj-"+key,"Ich komme",()=>zusageSetzen(t,meins==="ja"?"":"ja"),"chip",{"aria-pressed":String(meins==="ja"),disabled:laeuft}),
+   btn("zj-"+key,istEinsatz(t)?"Ich helfe mit":"Ich komme",()=>zusageSetzen(t,meins==="ja"?"":"ja"),"chip",{"aria-pressed":String(meins==="ja"),disabled:laeuft}),
    jause?btn("zp-"+key,"Ich komme mit Partner",()=>zusageSetzen(t,meins==="partner"?"":"partner"),"chip",{"aria-pressed":String(meins==="partner"),disabled:laeuft}):null,
-   btn("zn-"+key,"Ich komme nicht",()=>zusageSetzen(t,meins==="nein"?"":"nein"),"chip",{"aria-pressed":String(meins==="nein"),disabled:laeuft})):null,
+   btn("zn-"+key,istEinsatz(t)?"Ich kann nicht":"Ich komme nicht",()=>zusageSetzen(t,meins==="nein"?"":"nein"),"chip",{"aria-pressed":String(meins==="nein"),disabled:laeuft})):null,
   ich&&jause&&meins==="partner"?h("div",{class:"small",id:"zph-"+key},"Mit Partner verrechnet der Kassier die Jause doppelt."):null,
   ja.length||nein.length?h("button",{class:"btn link small",id:"zl-"+key,style:"padding:4px 0;min-height:0",onclick:()=>{state.klapp["zs-"+key]=!auf;render()}},
-   ja.length+(ja.length===1?" kommt":" kommen")+(mitP.length?" (+"+mitP.length+(mitP.length===1?" Partner)":" Partner)"):"")+(nein.length?", "+nein.length+" nicht":"")+(auf?" ▴":" ▾")):null,
+   ja.length+(istEinsatz(t)?(ja.length===1?" hilft mit":" helfen mit"):ja.length===1?" kommt":" kommen")+(mitP.length?" (+"+mitP.length+(mitP.length===1?" Partner)":" Partner)"):"")+(nein.length?", "+nein.length+" nicht":"")+(auf?" ▴":" ▾")):null,
   auf?h("div",{class:"small"},ja.length?h("div",{},h("b",{},"Kommen: "),ja.map(m=>name(m)+(jause&&a[m.id]==="partner"?" mit Partner":"")).join(", ")):null,nein.length?h("div",{},h("b",{},"Nicht: "),nein.map(name).join(", ")):null):null);
 }
 function terminReihe(t){
@@ -7028,7 +7049,7 @@ function terminReihe(t){
   chef()&&!t.faellt&&(t.abstimmung||terminArt(t)!=="sonstiges")?btn("tg-"+t.id,"Wer ist dabei?",()=>zeigeTeilnahme(teilnahmeAusTermin(t))):null,
   kommt?btn("tm-"+t.id,"Mitteilung",()=>{state.msg={an:"alle",text:terminText(t),vorlage:false};geheZu("mitteilungen")}):null,
   darf&&!t.serie?confirmButton("tx-"+t.id,"Löschen","Wirklich löschen?",()=>mitRueckgaengig("Termin gelöscht.",["termine/"+t.id],()=>{if(state.termForm&&state.termForm.id===t.id)state.termForm=null;save("termine/"+t.id,null)})):null].filter(Boolean);
- return h("div",{class:"row",id:"zeile-"+t.id},terminZeile(t),zusageZeile(t),
+ return h("div",{class:"row",id:"zeile-"+t.id},terminZeile(t),zusageZeile(t),istEinsatz(t)?mitbringTeil(t):null,helferTeil(t),
   kommt&&!t.faellt?h("div",{class:"chips",style:"margin:6px 0 0"},btn("ics-"+t.id,"In den Kalender",()=>icsLaden("Stammtisch Termin "+t.datum+".ics",[t]),"chip")):null,
   plant&&knoepfe.length?[btn("ta-"+t.id,auf?"Schließen":"Ändern",()=>{state.tAuf=auf?null:t.id;state.confirm=null;render()},"toggle voll",{"aria-expanded":String(auf)}),
    auf?h("div",{class:"reihe"},knoepfe):null]:null);
@@ -7351,19 +7372,25 @@ function programmKarte(p,schreibt){
 const programmSauber=v=>String(typeof v==="string"?v:"").replace(/\r\n?/g,"\n").replace(/\t/g,"    ").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,"").replace(/\s+$/,"").slice(0,3000);
 /* Organisatoren melden das Programm: Es geht als unterschriebene Meldung an den Kassier, der es mit einem Tipp übernimmt */
 function programmMelden(alt){
- const e=state.pgMeld!=null?state.pgMeld:alt;
+ const e=state.pgMeld!=null?state.pgMeld:alt, hAlt=wege().hotel, hf=state.hoMeld||(state.hoMeld={name:hAlt?hAlt.name:"",ziel:hAlt?hAlt.ziel:""});
  const feld=h("textarea",{id:"pgm-text",maxlength:3000,placeholder:"Programm eintippen oder aus einem Dokument kopieren und hier einfügen","aria-label":"Programm für den Kassier",style:"min-height:150px",value:e,oninput:ev=>state.pgMeld=ev.target.value});
  const bauen=()=>{
   const t=programmSauber(state.pgMeld!=null?state.pgMeld:alt), name=(oeffMitglieder().find(m=>m.id===mein.id)||{}).name||"";
-  if(!t) return {fehler:"Bitte zuerst das Programm eingeben."};
-  if(t===alt) return {fehler:"Das Programm ist unverändert."};
-  return {text:["Meldung an den Kassier (Stammtisch)","Von: "+name+", "+dlong(today()),"","Programm für den Ausflug:",t,"",
-   "Für den Kassier: diese ganze Nachricht kopieren, in der Stammtisch-App auf „Meldung aus WhatsApp einfügen“ tippen und einfügen.",packe({von:mein.id,am:today(),pg:t})].join("\n")};
+  const hn=sauber(hf.name,60), hz=sauber(hf.ziel,120), hAlt=wege().hotel, hNeu=hn&&hz&&!(hAlt&&hAlt.name===hn&&hAlt.ziel===hz);
+  if((hn||hz)&&!(hn&&hz)) return {fehler:"Beim Hotel bitte Name und Adresse eintragen."};
+  const pgNeu=t&&t!==alt;
+  if(!pgNeu&&!hNeu) return {fehler:t?"Programm und Hotel sind unverändert.":"Bitte zuerst das Programm oder das Hotel eingeben."};
+  const p={von:mein.id,am:today()}; if(pgNeu) p.pg=t; if(hNeu) p.ho={name:hn,ziel:hz};
+  return {text:["Meldung an den Kassier (Stammtisch)","Von: "+name+", "+dlong(today()),"",...(pgNeu?["Programm für den Ausflug:",t,""]:[]),...(hNeu?["Hotel: "+hn+", "+hz,""]:[]),
+   "Für den Kassier: diese ganze Nachricht kopieren, in der Stammtisch-App auf „Meldung aus WhatsApp einfügen“ tippen und einfügen.",packe(p)].join("\n")};
  };
- const wa=h("a",{id:"pgm-wa",class:"btn primary",href:"https://wa.me/",target:"_blank",rel:"noopener"},"Programm per WhatsApp an den Kassier");
+ const wa=h("a",{id:"pgm-wa",class:"btn primary",href:"https://wa.me/",target:"_blank",rel:"noopener"},"Programm und Hotel per WhatsApp an den Kassier");
  wa.addEventListener("click",ev=>{const r=bauen(); if(r.fehler){ev.preventDefault(); return toast(r.fehler)} wa.href=waLink("",r.text)});
  return h("div",{id:"pg-melden"},h("div",{class:"small"},h("b",{},"Du organisierst den Ausflug."),
-  " Schreib das Programm hier hinein oder kopiere es aus deinem Dokument. Der Kassier übernimmt es mit einem Tipp."),feld,wa);
+  " Schreib das Programm hier hinein oder kopiere es aus deinem Dokument. Der Kassier übernimmt es mit einem Tipp."),feld,
+  h("div",{class:"small"},h("b",{},"Hotel (für „Unterwegs“: Navigation und Taxi)")),
+  h("input",{id:"pgm-hotel",type:"text",maxlength:60,placeholder:"Name des Hotels","aria-label":"Name des Hotels",value:hf.name,oninput:ev=>hf.name=ev.target.value}),
+  h("input",{id:"pgm-hotel-ziel",type:"text",maxlength:120,placeholder:"Adresse des Hotels","aria-label":"Adresse des Hotels",value:hf.ziel,oninput:ev=>hf.ziel=ev.target.value}),wa);
 }
 function programmFoto(datei){
  if(!datei||!(chef()||alsFunk())) return;
@@ -8220,6 +8247,7 @@ function jahrKarte(){
   h("div",{class:"jahr-kopf"},h("h2",{class:"gruss",id:"gruss-name"},"Servus "+anrede(m)+"!"),n>=6&&j.da&&j.rang<=3?h("span",{class:"rang",id:"rang"},"Platz "+j.rang):null),
   n?h("p",{class:"satz"},h("b",{},j.da+" von "+n)," "+(n===1?"Abend":"Abenden")+" warst du "+j.jahr+" dabei."):h("p",{class:"satz"},j.jahr+" ist noch kein Abend eingetragen. Dein erster Fisch kommt beim nächsten Stammtisch."),
   fang,
+  (n=>n?h("p",{class:"satz",id:"geholfen"},h("span",{class:"schaufel","aria-hidden":"true"},ico("schaufel")),n+(n===1?"× ":"× ")+"beim Arbeitseinsatz am Teich geholfen. Danke!"):null)(geholfenZahl(ich,j.jahr)),
   titel?h("p",{class:"titel",id:"titel"},titel):null,
   koiHeute(j)?h("p",{class:"titel riesig",id:"riesig"},riesenAus||ruhig()?"Heute ist dein Riesen-Koi dran: dein "+koiHeute(j)+". Stammtisch-Abend in diesem Jahr!":"Dein "+koiHeute(j)+". Abend in diesem Jahr: Dein Riesen-Koi schwimmt heute Abend über den Bildschirm."):null,
   n?h("p",{class:"titel ziel",id:"ziel"},naechsterFisch(j.serie)):null,
@@ -8462,6 +8490,129 @@ function viewGeburtstage(){
 /* Oö. Landesfischereiverband: nur Links, die Stammtisch-App schickt dorthin nichts */
 const LFV={web:"https://www.lfvooe.at/",app:"https://www.lfvooe.at/fischarten/app-fuer-ios-android-schonzeiten-brittelmasse/",
  play:"https://play.google.com/store/apps/details?id=at.ritec.schonzeiten&hl=de",ios:"https://itunes.apple.com/at/app/fische-oo-schonzeiten-brittelma/id767277097?mt=8",tel:"+43732650507"};
+/* ---------- Unterwegs: Wegpunkte, Hotel beim Ausflug, Taxi, Mitfahren ----------
+   Die Navigation öffnet Google Maps oder die Karten-App des Handys. Mitfahren tragen die Mitglieder selbst ein, wie die Zusagen. */
+const FISCHTEICH={name:"Fischteich",ziel:"48.107028,13.435250"};   /* 48°06'25.3"N 13°26'06.9"E */
+const wege=()=>{const w=docs("ausflug").wege||{}, ok=o=>o&&typeof o.name==="string"&&typeof o.ziel==="string"&&o.ziel.trim();
+ return {orte:Array.isArray(w.orte)?w.orte.filter(ok):[],hotel:ok(w.hotel)?w.hotel:null,taxi:w.taxi&&typeof w.taxi.tel==="string"&&w.taxi.tel.trim()?w.taxi:null}};
+const navLink=ziel=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(ziel);
+const telLink=t=>"tel:"+String(t).replace(/[^+0-9]/g,"");
+const beitraege=doc=>((docs("zusagen")[doc]||{}).eintraege)||{};
+const kurzName=id=>{const m=oeffMitglieder().find(x=>x.id===id); return m?(spitzAnzeige&&spitzVon(m)?spitzVon(m):m.vor+" "+m.nach):"Mitglied"};
+function beitragSetzen(doc,wert){
+ const ich=zusageIch(); if(!ich) return;
+ if(navigator.onLine===false) return toast("Das geht nur mit Internet.");
+ if(chef()){const e=Object.assign({},beitraege(doc)); if(wert==null) delete e[ich]; else e[ich]=wert; save("zusagen/"+doc,{eintraege:e}); return}
+ const api=window.STK_ONLINE_API; if(!api||!api.beitrag) return;
+ state.beitragLaeuft=doc; render();
+ api.beitrag(doc,wert==null?null:wert).then(()=>{state.beitragLaeuft=null; render()},()=>{state.beitragLaeuft=null; toast("Das ging gerade nicht. Bitte später nochmal."); render()});
+}
+const kommende=n=>termine().filter(t=>!t.faellt&&terminEnde(t)>=today()).slice(0,n);
+function mitfahrTeil(t){
+ const doc="mf-"+zusageKey(t), e=beitraege(doc), ich=zusageIch(), meins=ich?e[ich]:null, laeuft=state.beitragLaeuft===doc;
+ const f=(state.mf||(state.mf={}))[doc]||(state.mf[doc]={plaetze:String(meins&&meins.plaetze||"3"),von:meins&&meins.von||""});
+ const fahrer=Object.entries(e).filter(([,w])=>w&&w.art==="fahre"), sucher=Object.entries(e).filter(([,w])=>w&&w.art==="suche");
+ const wert=art=>{const v=sauber(f.von,40), w={art}; if(v) w.von=v; if(art==="fahre") w.plaetze=String(Math.max(0,Math.min(8,+f.plaetze||0))); return w};
+ return h("div",{class:"row",id:"mf-"+t.id},
+  h("b",{},dlong(t.datum)+" · "+(t.titel||"Stammtisch")),
+  fahrer.length?h("div",{class:"small"},h("b",{},"Fahren: "),fahrer.map(([id,w])=>kurzName(id)+(w.von?" ab "+w.von:"")+(+w.plaetze?", "+w.plaetze+(w.plaetze==="1"?" Platz frei":" Plätze frei"):"")).join("; ")):null,
+  sucher.length?h("div",{class:"small"},h("b",{},"Suchen eine Mitfahrt: "),sucher.map(([id,w])=>kurzName(id)+(w.von?" ab "+w.von:"")).join("; ")):null,
+  !fahrer.length&&!sucher.length?h("div",{class:"small"},"Noch niemand eingetragen."):null,
+  ich?h("div",{class:"controls",style:"margin:6px 0 0"},
+   h("input",{id:"mf-von-"+t.id,type:"text",maxlength:40,placeholder:"ab wo? (z. B. Linz)","aria-label":"Abfahrtsort",value:f.von,oninput:ev=>f.von=ev.target.value,style:"flex:1 1 140px"}),
+   h("select",{id:"mf-pl-"+t.id,"aria-label":"Freie Plätze",onchange:ev=>f.plaetze=ev.target.value},[1,2,3,4,5,6,7,8].map(n=>h("option",{value:String(n),selected:String(n)===f.plaetze},n+(n===1?" Platz":" Plätze"))))):null,
+  ich?h("div",{class:"chips",style:"margin:6px 0 0"},
+   btn("mf-fahre-"+t.id,"Ich fahre",()=>beitragSetzen(doc,wert("fahre")),"chip",{"aria-pressed":String(!!meins&&meins.art==="fahre"),disabled:laeuft}),
+   btn("mf-suche-"+t.id,"Ich suche eine Mitfahrt",()=>beitragSetzen(doc,wert("suche")),"chip",{"aria-pressed":String(!!meins&&meins.art==="suche"),disabled:laeuft}),
+   meins?btn("mf-weg-"+t.id,"Austragen",()=>beitragSetzen(doc,null),"chip",{disabled:laeuft}):null):null);
+}
+function viewUnterwegs(){
+ const w=wege(), out=[h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu("start")))];
+ const ziel=(id,text,z,cls)=>h("a",{class:"btn voll "+(cls||""),id,href:navLink(z),target:"_blank",rel:"noopener noreferrer"},ico("auto"),h("span",{},text));
+ const taxi=w.taxi?h("a",{class:"btn voll",id:"taxi-rufen",href:telLink(w.taxi.tel)},"Taxi rufen"+(w.taxi.name?": "+w.taxi.name:"")+" ("+w.taxi.tel+")"):null;
+ out.push(card("Wegpunkte",h("div",{class:"pad form",id:"wegpunkte"},
+  w.hotel?h("div",{id:"hotel"},h("b",{},"Hotel beim Ausflug: "+w.hotel.name),h("div",{class:"small"},w.hotel.ziel),
+   ziel("wp-hotel","Navigation zum Hotel",w.hotel.ziel,"primary"),taxi,
+   btn("hotel-kopie","Hoteladresse kopieren (für den Taxler)",async()=>toast(await agKopieren(w.hotel.name+", "+w.hotel.ziel)?"Adresse kopiert.":"Kopieren ging nicht."))):null,
+  ziel("wp-teich","Navigation zum Fischteich",FISCHTEICH.ziel,w.hotel?"":"primary"),
+  w.orte.map((o,i)=>ziel("wp-"+i,"Navigation: "+o.name,o.ziel)),
+  w.hotel?null:taxi,
+  h("div",{class:"small"},"Die Navigation öffnet Google Maps oder die Karten-App deines Handys, mit dem Weg von dort, wo du gerade bist."))));
+ const k=kommende(3);
+ out.push(card("Mitfahren",h("div",{id:"mitfahren"},
+  h("div",{class:"pad small"},"Wer fährt, wer sucht eine Mitfahrt? Trag dich ein, die anderen sehen es. Nach dem Termin verschwindet es."),
+  k.length?k.map(mitfahrTeil):h("div",{class:"pad"},"Kein Termin in Sicht."),
+  !zusageIch()&&ONLINE?h("div",{class:"pad small"},"Eintragen geht, sobald du mit deinem Code angemeldet bist."):null)));
+ if(chef()) out.push(wegeEinstellen(w));
+ return out;
+}
+function wegeEinstellen(w){
+ const f=state.wegeForm||(state.wegeForm={hotel:w.hotel?w.hotel.name:"",hotelZiel:w.hotel?w.hotel.ziel:"",taxi:w.taxi?w.taxi.name||"":"",taxiTel:w.taxi?w.taxi.tel:"",orte:w.orte.map(o=>o.name+" | "+o.ziel).join("\n")});
+ const zeile=(id,key,platz,extra)=>h("input",Object.assign({id,type:"text",value:f[key],placeholder:platz,"aria-label":platz,oninput:e=>f[key]=e.target.value},extra||{}));
+ return klapp("wege-edit","Wegpunkte, Hotel und Taxi einstellen",h("div",{class:"pad form"},
+  h("b",{},"Hotel beim Ausflug"),zeile("we-hotel","hotel","Name des Hotels",{maxlength:60}),zeile("we-hotel-ziel","hotelZiel","Adresse oder Koordinaten (48.1070,13.4353)",{maxlength:120}),
+  h("b",{},"Taxi"),zeile("we-taxi","taxi","Name (z. B. Taxi Huber)",{maxlength:40}),zeile("we-taxi-tel","taxiTel","Telefonnummer",{type:"tel",maxlength:30}),
+  h("b",{},"Weitere Wegpunkte"),h("textarea",{id:"we-orte",rows:3,maxlength:800,placeholder:"Eine Zeile pro Ort: Name | Adresse\nz. B. Gasthaus Post | Hauptplatz 1, 4600 Wels","aria-label":"Weitere Wegpunkte",value:f.orte,oninput:e=>f.orte=e.target.value}),
+  h("div",{class:"small"},"Der Fischteich ist schon eingetragen. Hotel und Adresse können dir auch die Ausflug-Organisatoren per Meldung schicken."),
+  btn("we-ok","Speichern",()=>{
+   const orte=String(f.orte||"").split("\n").map(z=>z.split("|")).filter(x=>x.length>=2&&x[0].trim()&&x[1].trim()).slice(0,8).map(x=>({name:sauber(x[0],40),ziel:sauber(x.slice(1).join("|"),120)}));
+   const neu={orte}; if(f.hotel.trim()&&f.hotelZiel.trim()) neu.hotel={name:sauber(f.hotel,60),ziel:sauber(f.hotelZiel,120)};
+   if(f.taxiTel.trim()){if(!TEL_FORM.test(f.taxiTel.trim())) return toast(TEL_FEHLER); neu.taxi={name:sauber(f.taxi,40),tel:f.taxiTel.trim()}}
+   if(save("ausflug/wege",neu)){state.wegeForm=null; toast("Gespeichert.")}
+  },"primary")));
+}
+/* ---------- Arbeitseinsatz am Fischteich: Mithelfen, Mitbringliste, Dank im Stammtisch-Jahr ---------- */
+const istEinsatz=t=>terminArtVon(t)==="arbeitseinsatz";
+const mitbringListe=t=>Array.isArray(t.mitbringen)?t.mitbringen.filter(x=>typeof x==="string"&&x.trim()).slice(0,10):[];
+function mitbringTeil(t){
+ const dinge=mitbringListe(t); if(!dinge.length) return null;
+ const doc="mb-"+zusageKey(t), e=beitraege(doc), ich=zusageIch(), meine=ich&&Array.isArray(e[ich])?e[ich]:[], laeuft=state.beitragLaeuft===doc;
+ const wer=d=>Object.entries(e).filter(([,l])=>Array.isArray(l)&&l.includes(d)).map(([id])=>kurzName(id));
+ return h("div",{class:"mitbringen",id:"mb-"+t.id},h("div",{class:"small"},h("b",{},"Was wird gebraucht?")),
+  dinge.map((d,i)=>{const w=wer(d), ja=meine.includes(d);
+   return h("div",{class:"line small"},h("span",{},d+": "+(w.length?w.join(", "):"noch offen")),
+    ich&&terminEnde(t)>=today()?btn("mb-"+t.id+"-"+i,ja?"Doch nicht":"Bringe ich",()=>beitragSetzen(doc,ja?meine.filter(x=>x!==d):meine.concat([d])),"chip",{"aria-pressed":String(ja),disabled:laeuft}):null)}));
+}
+function helferTeil(t){
+ if(!chef()||!istEinsatz(t)||t.datum>today()) return null;
+ const a=zusagen(t), f=(state.helfer||(state.helfer={}))[t.id]||(state.helfer[t.id]=Array.isArray(t.geholfen)?t.geholfen.slice():Object.keys(a).filter(id=>a[id]==="ja"));
+ return h("div",{class:"helfer",id:"helfer-"+t.id},h("div",{class:"small"},h("b",{},"Wer hat geholfen?"),Array.isArray(t.geholfen)?" (gespeichert)":" (vorgeschlagen aus den Zusagen)"),
+  h("div",{class:"chips"},aktive().map(m=>btn("hf-"+t.id+"-"+m.id,m.name,()=>{const i=f.indexOf(m.id); if(i<0) f.push(m.id); else f.splice(i,1); render()},"chip",{"aria-pressed":String(f.includes(m.id))}))),
+  btn("hf-ok-"+t.id,"Helfer speichern",()=>{const alt=docs("termine")[t.id]; if(!alt) return; if(save("termine/"+t.id,Object.assign({},alt,{geholfen:f.slice()}))) toast("Danke ist eingetragen. Im Stammtisch-Jahr erscheint die Schaufel.")},"primary"));
+}
+const geholfenZahl=(id,jahr)=>Object.values(docs("termine")).filter(t=>t&&t.art==="arbeitseinsatz"&&typeof t.datum==="string"&&t.datum.startsWith(jahr)&&Array.isArray(t.geholfen)&&t.geholfen.includes(id)).length;
+/* ---------- Wetter am Fischteich: klein neben dem Zahnrad, Daten von Open-Meteo (Modelle u. a. von GeoSphere Austria) ---------- */
+const WETTER_KEY="karpfen-wetter";
+let wetter=null, wetterLaedt=false; try{wetter=JSON.parse(localStorage.getItem(WETTER_KEY))}catch(e){}
+const WMO=c=>c===0?["☀️","Sonnig"]:c<=2?["🌤️","Heiter"]:c===3?["☁️","Bewölkt"]:c<=48?["🌫️","Nebel"]:c<=57?["🌦️","Nieselregen"]:c<=67?["🌧️","Regen"]:c<=77?["🌨️","Schnee"]:c<=82?["🌧️","Regenschauer"]:c<=86?["🌨️","Schneeschauer"]:["⛈️","Gewitter"];
+function wetterLaden(){
+ if(wetterLaedt||navigator.onLine===false||wetter&&wetter.j&&Date.now()-wetter.zeit<30*60000) return;
+ wetterLaedt=true;
+ fetch("https://api.open-meteo.com/v1/forecast?latitude=48.1070&longitude=13.4353&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=Europe%2FVienna&forecast_days=3")
+  .then(r=>r.ok?r.json():Promise.reject(new Error("wetter"))).then(j=>{if(!j||!j.current||!j.daily) throw new Error("wetter"); wetter={zeit:Date.now(),j}; try{localStorage.setItem(WETTER_KEY,JSON.stringify(wetter))}catch(e){} wetterLaedt=false; wetterKnopf()})
+  .catch(()=>{wetterLaedt=false});
+}
+function wetterKnopf(){
+ const b=$("wetter"); if(!b) return;
+ const ok=wetter&&wetter.j&&wetter.j.current&&Date.now()-wetter.zeit<12*3600000&&!$("gear").hidden;
+ b.hidden=!ok; if(!ok) return;
+ const c=wetter.j.current, w=WMO(+c.weather_code);
+ b.textContent=w[0]+" "+Math.round(c.temperature_2m)+"°"; b.setAttribute("aria-label","Wetter am Fischteich: "+w[1]+", "+Math.round(c.temperature_2m)+" Grad");
+}
+function wetterZeigen(){
+ const alt=$("wetter-ov"); if(alt) return alt.remove();
+ if(!wetter||!wetter.j) return;
+ const j=wetter.j, d=j.daily, c=j.current, tag=i=>i===0?"Heute":i===1?"Morgen":["So","Mo","Di","Mi","Do","Fr","Sa"][new Date(d.time[i]+"T12:00:00").getDay()]+" "+(+d.time[i].slice(8))+"."+(+d.time[i].slice(5,7))+".";
+ const ov=h("div",{id:"wetter-ov",class:"wetter-ov",role:"dialog","aria-label":"Wetter am Fischteich",onclick:e=>{if(e.target===ov) ov.remove()}},
+  h("div",{class:"wetter-box"},
+   h("b",{},"Wetter am Fischteich"),
+   h("div",{class:"wetter-jetzt"},WMO(+c.weather_code)[0]+" "+Math.round(c.temperature_2m)+"° · "+WMO(+c.weather_code)[1]+" · Wind "+Math.round(c.wind_speed_10m)+" km/h"),
+   d.time.map((x,i)=>h("div",{class:"line small"},h("span",{},tag(i)+" "+WMO(+d.weather_code[i])[0]),
+    h("span",{},Math.round(d.temperature_2m_min[i])+"° bis "+Math.round(d.temperature_2m_max[i])+"° · "+(d.precipitation_probability_max&&d.precipitation_probability_max[i]!=null?d.precipitation_probability_max[i]+" % Regen":(+d.precipitation_sum[i]).toFixed(1)+" mm")+" · Wind bis "+Math.round(d.wind_speed_10m_max[i])+" km/h"))),
+   h("div",{class:"small",style:"opacity:.75;margin-top:6px"},"Stand "+standText(wetter.zeit)+". Wetterdaten: Open-Meteo.com (CC BY 4.0), Modelle u. a. von GeoSphere Austria."),
+   btn("wetter-zu","Schließen",()=>ov.remove())));
+ document.body.appendChild(ov);
+}
 function viewFischerei(){
  const g=geraet(), link=(id,text,href,cls)=>h("a",{id,class:"btn voll "+(cls||""),href,target:"_blank",rel:"noopener noreferrer"},text);
  const app=g==="android"?[link("lfv-play","App „Fische OÖ“ (Google Play)",LFV.play,"primary")]
@@ -8485,11 +8636,11 @@ const ORDNUNG_KEY="karpfen-ordnung";
 const rolle=()=>chef()?"kassier":alsFunk()?"funk":"mitglied";
 const ordnungAlle=()=>{try{return JSON.parse(localStorage.getItem(ORDNUNG_KEY))||{}}catch(e){return {}}};
 const KNOEPFE={
- kassier:[["k-anwesenheit","Anwesenheit"],["k-offen","Kassieren"],["k-buchungen","Kassabuch"],["k-kassa","Abschluss"],["k-termine","Termine"],["k-mitteilungen","Mitteilungen"],["k-versorger","Versorger"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-dorffest","Dorffest"],["k-ausflug","Ausflug"],["bericht","Bericht des Kassiers"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
- funk:[["k-anwesenheit","Anwesenheit"],["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
- mitglied:[["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-anwesenheit","Anwesenheit"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]]};
+ kassier:[["k-anwesenheit","Anwesenheit"],["k-offen","Kassieren"],["k-buchungen","Kassabuch"],["k-kassa","Abschluss"],["k-termine","Termine"],["k-mitteilungen","Mitteilungen"],["k-versorger","Versorger"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-dorffest","Dorffest"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["bericht","Bericht des Kassiers"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
+ funk:[["k-anwesenheit","Anwesenheit"],["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
+ mitglied:[["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-anwesenheit","Anwesenheit"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]]};
 const KACHEL_GRUPPEN=[["Am Abend",["k-anwesenheit","k-offen","k-strich"]],["Geld",["k-buchungen","k-kassa","bericht","k-dorffest"]],
- ["Verein",["k-termine","k-mitteilungen","k-mitglieder","k-geburtstage","k-versorger","k-ausflug"]],["Freizeit",["k-angeln","k-lfv"]]];
+ ["Verein",["k-termine","k-mitteilungen","k-mitglieder","k-geburtstage","k-versorger","k-ausflug","k-unterwegs"]],["Freizeit",["k-angeln","k-lfv"]]];
 /* Die Kachel „Geburtstage“ haben nur Funktionäre (mit Funktionärs-Code) und der Kassier */
 const knoepfeListe=r=>KNOEPFE[r].filter(x=>x[0]!=="k-geburtstage"||r!=="mitglied"||!HANDY&&!state.vorschau&&istAmt());
 const BEREICHE_START={
@@ -8607,6 +8758,7 @@ function viewStart(c){
   "bericht":()=>kachel("bericht","bericht","f-gruen","Bericht des Kassiers","Zahlen und Rangliste",zurStart("bericht")),
   "k-strich":()=>{const x=stSumme(stLesen(),today()); return kachel("k-strich","strich","f-gruen","Strichliste",x.n?"Heute: "+stText(x):"Getränke mitzählen",zurStart("strichliste"))},
   "k-angeln":()=>kachel("k-angeln","fisch","f-blau","Angeln",agKachelText(),angelnStart),
+  "k-unterwegs":()=>kachel("k-unterwegs","auto","f-violett","Unterwegs",wege().hotel?"Hotel, Taxi, Mitfahren":"Wege und Mitfahren",zurStart("unterwegs")),
   "k-lfv":()=>kachel("k-lfv","fisch","f-teal","Fischerei\u00ADverband\u00A0OÖ","App „Fische OÖ“, Schonzeiten",zurStart("fischerei")),
   "k-ausflug":()=>{const p=ausflugPlan(), mahnen=(k||f)&&erinnerungLaeuft(p)&&(p.erinnert<erinnerungAb()||p.erinnert===today()); return kachel("k-ausflug","bus","f-orange","Ausflug",mahnen?"Erinnerung senden":k||f?"Planen":"Ansehen",nach("ausflug"))},
   "k-konto":()=>{if(mein) kontoLaden(); const d=mein&&meinErgebnis.daten; return kachel("k-konto","kassa","f-rot","Was muss ich zahlen?",d?(d.offen?eur(d.offen)+" offen":"Alles bezahlt"):"Mit deinem Code",zurStart("konto"))}};
@@ -10044,8 +10196,10 @@ function liesMeldung(text){
  const geb=typeof x.geb==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x.geb)&&echterTag(x.geb)&&x.geb>="1900-01-01"&&x.geb<=heute?x.geb:"";
  const o=leseLeitung(x.o,von), ignoriert=!!(x.o&&typeof x.o==="object"&&Object.keys(x.o).length&&!LEITUNG.includes(von.funktion));
  /* Ausflugsprogramm: nur von den eingetragenen Organisatoren */
- const pgRoh=typeof x.pg==="string"?programmSauber(x.pg):"", pgDarf=ausflugPlan().planer.includes(von.id), pg=pgDarf?pgRoh:"", pgIgnoriert=!!pgRoh&&!pgDarf;
- return a.length||t||m||e||tel||geb||o||ignoriert||pg||pgIgnoriert?{von,am:echterTag(x.am)?x.am:heute,a,t,m,e,tel,geb,o,ignoriert,pg,pgIgnoriert,echt:u.v===2}:null;
+ const pgRoh=typeof x.pg==="string"?programmSauber(x.pg):"", pgDarf=ausflugPlan().planer.includes(von.id);
+ const hoRoh=x.ho&&typeof x.ho==="object"&&sauber(x.ho.name,60)&&sauber(x.ho.ziel,120)?{name:sauber(x.ho.name,60),ziel:sauber(x.ho.ziel,120)}:null;
+ const pg=pgDarf?pgRoh:"", ho=pgDarf?hoRoh:null, pgIgnoriert=(!!pgRoh||!!hoRoh)&&!pgDarf;
+ return a.length||t||m||e||tel||geb||o||ignoriert||pg||ho||pgIgnoriert?{von,am:echterTag(x.am)?x.am:heute,a,t,m,e,tel,geb,o,ignoriert,pg,ho,pgIgnoriert,echt:u.v===2}:null;
 }
 const echterWert=v=>typeof v==="string"&&(v===""||v.length===4&&v>="1900"&&v<=today().slice(0,4)||v.length===10&&echterTag(v)&&v<=today());
 /* Nur was der Obmann oder Schriftführer laut Mitgliederliste des Kassiers melden darf, wird überhaupt gelesen */
@@ -10086,6 +10240,7 @@ function meldSchritte(x){
  if(x.tel&&(x.von.tel||"")!==x.tel) out.push({art:"tel",alt:x.von.tel||""});
  if(x.geb){const alt=ehrenWert(x.von.id,"geb"); if(alt!==x.geb) out.push({art:"geb",alt})}
  if(x.pg&&x.pg!==programmText()) out.push({art:"pg",alt:programmText()});
+ if(x.ho){const hAlt=wege().hotel; if(!hAlt||hAlt.name!==x.ho.name||hAlt.ziel!==x.ho.ziel) out.push({art:"ho",alt:hAlt})}
  const o=x.o;
  if(o){
   const alle=members();
@@ -10109,6 +10264,7 @@ function meldUebernehmen(x){
   else if(s.art==="f") setzeMitglied(x.o.fn.id,{funktion:x.o.fn.funktion});
   else if(s.art==="p") merkePlan({planer:x.o.planer,aus:false,erinnert:""});
   else if(s.art==="pg") save("ausflug/programm",{text:x.pg,stand:today()});
+  else if(s.art==="ho") save("ausflug/wege",Object.assign({},docs("ausflug").wege||{},{hotel:x.ho}));
   else {
    const neu=s.art==="t"?Object.assign({},x.t):{datum:today(),zeit:Date.now(),text:x.m}; if(uid) neu.autor=uid;
    save((s.art==="t"?"termine/":"mitteilungen/")+s.id,neu);
@@ -10151,7 +10307,9 @@ function viewUebernehmen(){
   schritte.some(s=>s.art==="p")?h("div",{id:"ue-planer"},h("b",{},"Ausflug-Organisatoren"),h("div",{class:"text"},x.o.planer.filter(Boolean).map(id=>namen.get(id)).join(" und "))):null,
   schritte.some(s=>s.art==="pg")?h("div",{id:"ue-programm"},h("b",{},"Programm für den Ausflug"),h("div",{class:"text"},x.pg),
    schritte.find(s=>s.art==="pg").alt?h("div",{class:"small bad"},"Ersetzt das bisherige Programm."):null):null,
-  x.pgIgnoriert?h("div",{class:"small bad",id:"ue-pg-ignoriert"},"Hinweis: "+x.von.name+" ist nicht als Ausflug-Organisator eingetragen. Das Programm wird nicht übernommen."):null,
+  schritte.some(s=>s.art==="ho")?h("div",{id:"ue-hotel"},h("b",{},"Hotel für den Ausflug"),h("div",{class:"text"},x.ho.name+", "+x.ho.ziel),
+   schritte.find(s=>s.art==="ho").alt?h("div",{class:"small bad"},"Ersetzt das bisherige Hotel."):null):null,
+  x.pgIgnoriert?h("div",{class:"small bad",id:"ue-pg-ignoriert"},"Hinweis: "+x.von.name+" ist nicht als Ausflug-Organisator eingetragen. Programm und Hotel werden nicht übernommen."):null,
   x.ignoriert?h("div",{class:"small bad",id:"ue-ignoriert"},"Hinweis: "+x.von.name+" ist nicht als Obmann oder Schriftführer eingetragen. Die Wünsche zu Mitgliedern und Ausflug werden ignoriert."):null,
   schritte.length?[schritte.some(s=>s.art==="a")?h("div",{class:"small"},"Die Beiträge rechnet die App dabei wie gewohnt."):null,
     btn("ue-ok","Übernehmen",()=>meldUebernehmen(x),"primary")]
@@ -10160,7 +10318,7 @@ function viewUebernehmen(){
  return out;
 }
 
-const ANSICHT={fischerei:viewFischerei,geburtstage:viewGeburtstage,konto:viewKonto,strichliste:viewStrichliste,meldung:viewMeldung,uebernehmen:viewUebernehmen,start:viewStart,ausflug:viewAusflug,abend:viewAbend,monat:viewMonat,termine:viewTermine,mitteilungen:viewMitteilungen,offen:viewOffen,kassabuch:viewKassabuch,dorffest:viewDorffest,buchungen:viewBuchungen,versorger:viewVersorger,kassa:viewKassa,bericht:viewBericht,uebergabe:viewUebergabe,abgleich:viewAbgleich,einstellungen:viewEinstellungen,mitglieder:viewMitglieder};
+const ANSICHT={fischerei:viewFischerei,unterwegs:viewUnterwegs,geburtstage:viewGeburtstage,konto:viewKonto,strichliste:viewStrichliste,meldung:viewMeldung,uebernehmen:viewUebernehmen,start:viewStart,ausflug:viewAusflug,abend:viewAbend,monat:viewMonat,termine:viewTermine,mitteilungen:viewMitteilungen,offen:viewOffen,kassabuch:viewKassabuch,dorffest:viewDorffest,buchungen:viewBuchungen,versorger:viewVersorger,kassa:viewKassa,bericht:viewBericht,uebergabe:viewUebergabe,abgleich:viewAbgleich,einstellungen:viewEinstellungen,mitglieder:viewMitglieder};
 /* Countdown links oben: Tage bis zum Dorffest und bis zum Ausflug */
 function zeigeCountdown(sichtbar){
  const naechst=art=>termine().find(t=>terminEnde(t)>=today()&&terminArtVon(t)===art);
@@ -10283,6 +10441,7 @@ function render(){
   if(n&&!p) b.appendChild(neuPunkt()); if(!n&&p) p.remove();
   if(n) b.setAttribute("aria-label","Mitteilungen, "+n+" neu"); else b.removeAttribute("aria-label");}
  $("gear").hidden=!ready()||gesperrt||leerApp;
+ if(ready()&&!gesperrt&&!leerApp) wetterLaden(); wetterKnopf();
  $("vorschau-hinweis").hidden=!state.vorschau;
  $("vorschau-wer").textContent=state.vorschau==="funktionaer"?"Funktionäre":"Mitglieder";
  $("monatsleiste").hidden=gesperrt||!MIT_MONAT.includes(tab)||(!k&&tab==="versorger");
@@ -10921,6 +11080,7 @@ async function start(saved){
  if(!HANDY){window.addEventListener("popstate",zurTaste);setInterval(zurSync,400)}
  for(const [n,seite] of [["start","start"],["anwesenheit","abend"],["termine","termine"],["mitteilungen","mitteilungen"],["versorger","versorger"],["kassa","offen"]])
   $("nav-"+n).addEventListener("click",()=>oeffne(seite));
+ $("wetter").addEventListener("click",wetterZeigen);
  $("gear").addEventListener("click",()=>{if(!["einstellungen","uebergabe"].includes(state.tab)) state.zurueck=state.tab||"start";geheZu("einstellungen")});
  $("umfrage-datei").addEventListener("change",e=>{const datei=e.target.files[0];e.target.value="";bildUmfrage(datei)});
  $("programm-datei").addEventListener("change",e=>{const datei=e.target.files[0];e.target.value="";programmFoto(datei)});
