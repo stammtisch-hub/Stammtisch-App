@@ -5788,14 +5788,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="16.12.2026, 17:31 Uhr";
+const APP_STAND="16.12.2026, 18:32 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.10.0";
+const APP_VERSION="3.10.1";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -8798,13 +8798,15 @@ function agBewegen(s,dt,v,yz,ky,vymax){
  /* die Geschwindigkeit ändert sich weich: beim Schlagen etwas schneller, beim Gleiten langsam auslaufend */
  const vZiel=v*(s.takt!==undefined?(gleit?1.3:.7):1);
  s.vi=s.vi===undefined||v===0?vZiel:s.vi+(vZiel-s.vi)*Math.min(1,dt*(vZiel>s.vi?3:1.2));   /* am Köder steht er still */
- const vx=s.vi*s.face; s.x+=vx*dt;
+ const vx=s.vi*s.face*(1+.07*Math.sin(2*s.ph)*Math.min(1,s.vi/(s.b*.2+1))); s.x+=vx*dt;   /* jeder Schwanzschlag schiebt ein wenig an */
  if(yz!==null){
-  const vm=vymax||v*.8, vz=agKlemm((yz-s.y)*(ky||2.2),-vm,vm);
-  s.vy+=(vz-s.vy)*Math.min(1,dt*3.2); s.y+=s.vy*dt;
+  /* Tiefe wie an einer gedämpften Feder: sanft anfahren, sanft auslaufen. Frei schwimmende Fische pendeln dazu langsam in der Höhe. */
+  const frei=(ky||2.2)<2; if(frei) s.wph=(s.wph===undefined?agZ()*6.28:s.wph)+dt*(.35+.15*Math.sin(s.ph*.05));
+  const ziel=yz+(frei?s.b*.07*Math.sin(s.wph):0), w=1.15*(ky||2.2), vm=vymax||v*.8;
+  s.vy+=(w*w*(ziel-s.y)-1.8*w*s.vy)*Math.min(dt,.05); s.vy=agKlemm(s.vy,-vm,vm); s.y+=s.vy*dt;
  }
- const nz=agKlemm(Math.atan2(s.vy,Math.max(60,Math.abs(vx)))*.6,-.28,.28)*Math.abs(s.face);   /* Fische steigen und sinken fast waagrecht */
- s.nick+=(nz-s.nick)*Math.min(1,dt*5);
+ const nz=agKlemm(Math.atan2(s.vy,Math.max(60,Math.abs(vx)))*.75,-.3,.3)*Math.abs(s.face);   /* der Kopf zeigt in die Richtung, in die er steigt oder sinkt */
+ s.nick+=(nz-s.nick)*Math.min(1,dt*3);
  const bl=Math.min(2,Math.hypot(vx,s.vy)/s.b);
  s.ph+=dt*6.283*(s.fq||(.7+1.5*bl))*(s.f.fq||1);
  const turn=Math.sin(s.yaw);
@@ -8819,37 +8821,70 @@ function agMund(s,b){
 /* Der Fisch wird in schmale Streifen zerlegt. Echte Fische schlagen seitlich: von der Seite gesehen schwingt der Schwanz
    auf uns zu und von uns weg, wirkt dabei kürzer und wieder länger. Der Kopf bleibt ruhig. Beim Wenden dreht der Kopf zuerst,
    der Leib folgt, dazwischen sieht man den Fisch kurz schräg von vorn. */
+/* Die Kamera schaut leicht von oben ins Wasser: Was sich seitlich auf uns zu bewegt, rückt im Bild etwas nach unten und wird
+   ein wenig größer. So sieht man das Schlängeln des Körpers und beim Wenden einen runden Leib statt eines flachen Blattes. */
+const AG_SICHT=.34;
 function agScheiben(g,im,s,b,hh,n,amp){
  const iw=im.naturalWidth, ih=im.naturalHeight, sw=iw/n, dw=b/n;
- const yk=s.yaw===undefined?(s.face<0?Math.PI:0):s.yaw, yt=s.yawT===undefined?yk:s.yawT, A=amp/(b*.075)*.62;
- const xs=new Array(n+1), ws=new Array(n), ys=new Array(n); let x=0; xs[n]=0;
+ const yk=s.yaw===undefined?(s.face<0?Math.PI:0):s.yaw, yt=s.yawT===undefined?yk:s.yawT, A=amp/(b*.075);
+ const xs=new Array(n+1), ws=new Array(n), zs=new Array(n), hs=new Array(n); let x=0, z=0, zSum=0; xs[n]=0;
  for(let i=n-1;i>=0;i--){
-  const u=1-(i+.5)/n, w=yk+(yt-yk)*Math.pow(u,1.3)+A*(u*u*Math.sin(s.ph-5.6*u)+.07*(1-u)*Math.sin(s.ph+2.6));
-  let c=Math.cos(w); if(Math.abs(c)<.14) c=c<0?-.14:.14;
+  const u=1-(i+.5)/n, w=yk+(yt-yk)*Math.pow(u,1.3)+A*(u*u*Math.sin(s.ph-5.2*u)+.06*(1-u)*Math.sin(s.ph+2.6));
+  let c=Math.cos(w); if(Math.abs(c)<.1) c=c<0?-.1:.1;
   ws[i]=c*dw; x-=ws[i]; xs[i]=x;
-  ys[i]=amp*.12*u*u*Math.sin(s.ph-5.6*u+1.2);   /* kaum auf und ab, nur ein Hauch Rollen */
+  z+=Math.sin(w)*dw*(s.face<0?-1:1); zs[i]=z; zSum+=z;
  }
- const mitte=x/2;
+ const mitte=x/2, zM=zSum/n, kant=Math.abs(Math.sin(yk));
  for(let i=0;i<n;i++){
-  const breite=ws[i], links=xs[i]-mitte, rand=i<n-1?.8:0;
-  if(breite>=0) g.drawImage(im,i*sw,0,sw,ih,links,-hh/2+ys[i],breite+rand,hh);
-  else{g.save(); g.translate(links,0); g.scale(-1,1); g.drawImage(im,i*sw,0,sw,ih,-rand,-hh/2+ys[i],-breite+rand,hh); g.restore()}
+  const zz=zs[i]-zM, gr=1+zz/(b*3.2);   /* näher = etwas größer */
+  /* von vorn gesehen ist der Leib rund: die Höhe bleibt, der Querschnitt wird zur Mitte hin voller */
+  hs[i]=hh*gr*(1-.12*kant*Math.abs(2*(i+.5)/n-1));
+  const breite=ws[i], links=xs[i]-mitte, rand=i<n-1?.9:0, oben=-hs[i]/2+zz*AG_SICHT;
+  if(breite>=0) g.drawImage(im,i*sw,0,sw,ih,links,oben,breite+rand,hs[i]);
+  else{g.save(); g.translate(links,0); g.scale(-1,1); g.drawImage(im,i*sw,0,sw,ih,-rand,oben,-breite+rand,hs[i]); g.restore()}
  }
+ /* Beim Wenden sieht man den Fisch kurz von vorn oder hinten: dann zeigt ein voller, runder Leib seinen Querschnitt */
+ const q=agKlemm((kant-.86)/.11,0,1);
+ if(q>0){
+  const i0=Math.max(0,Math.min(n-1,Math.round(.62*n))), dick=(s.f.id==="karpfen"||s.f.id==="gold")?.21:s.f.id==="waller"?.18:.15;
+  const ex=xs[i0]-mitte+ws[i0]/2, ey=(zs[i0]-zM)*AG_SICHT, rx=b*dick*.5*(.35+.65*q), ry=hh*.36;
+  g.save(); g.globalAlpha=q; g.beginPath(); g.ellipse(ex,ey,rx,ry,0,0,6.2832); g.clip();
+  g.drawImage(im,iw*.45,ih*.12,iw*.25,ih*.76,ex-rx,ey-ry,rx*2,ry*2);
+  const sh=g.createRadialGradient(ex-rx*.3,ey-ry*.45,rx*.1,ex,ey,Math.max(rx,ry)*1.05);
+  sh.addColorStop(0,"rgba(255,255,255,.22)"); sh.addColorStop(.45,"rgba(0,0,0,0)"); sh.addColorStop(1,"rgba(18,14,8,.45)");
+  g.fillStyle=sh; g.fillRect(ex-rx,ey-ry,rx*2,ry*2); g.restore();
+ }
+ return kant;
+}
+/* Rundung: zum Rand des Leibs hin dunkler, oben ein feiner Glanz. Beim Wenden stärker, weil man den runden Rücken sieht. */
+function agRundung(g,w,h,kant){
+ g.globalCompositeOperation="source-atop";
+ const v=g.createLinearGradient(0,0,0,h); v.addColorStop(0,"rgba(255,255,255,.10)"); v.addColorStop(.32,"rgba(255,255,255,0)"); v.addColorStop(.7,"rgba(0,0,0,0)"); v.addColorStop(1,"rgba(0,10,20,.22)");
+ g.fillStyle=v; g.fillRect(0,0,w,h);
+ if(kant>.15){const q=g.createLinearGradient(0,0,w,0), a=.38*Math.min(1,kant*1.2);
+  q.addColorStop(0,"rgba(0,12,20,"+a+")"); q.addColorStop(.3,"rgba(0,12,20,0)"); q.addColorStop(.5,"rgba(255,255,255,"+(a*.25)+")"); q.addColorStop(.7,"rgba(0,12,20,0)"); q.addColorStop(1,"rgba(0,12,20,"+a+")");
+  g.fillStyle=q; g.fillRect(0,0,w,h)}
+ g.globalCompositeOperation="source-over";
+}
+/* Schatten auf dem Grund: je tiefer der Fisch, desto dunkler und schärfer */
+function agSchatten(c,s,x,y,b){
+ const A=AG; if(!A||y>A.gy||y<A.sy) return;
+ const nah=agKlemm(1-(A.gy-y)/Math.max(1,A.gy-A.sy),0,1), rx=b*(.32+.12*(1-nah)), ry=b*.035+(1-nah)*b*.03;
+ const gr=c.createRadialGradient(x,A.gy-ry,0,x,A.gy-ry,rx); gr.addColorStop(0,"rgba(0,18,14,"+(.10+.18*nah)+")"); gr.addColorStop(1,"rgba(0,18,14,0)");
+ c.save(); c.translate(x,A.gy-ry); c.scale(1,ry/rx); c.translate(-x,-(A.gy-ry)); c.fillStyle=gr; c.beginPath(); c.arc(x,A.gy-ry,rx,0,6.2832); c.fill(); c.restore();
 }
 function agFischZeichnen(c,s,x,y,b,rot,alpha,dunst){
  const im=FISCH[s.f.bild]; if(!im||!im.complete||!im.naturalWidth) return;
- const hh=b*im.naturalHeight/im.naturalWidth, fern=alpha<.98||dunst>.02, n=fern?(b>150?14:10):(b>150?28:b>80?22:14), amp=s.amp*b*.075;
- if(alpha>=.98&&!(dunst>.02)){
-  c.save(); c.translate(x,y); c.rotate(rot); agScheiben(c,im,s,b,hh,n,amp); c.restore(); return;
- }
- /* ferne Fische: erst ganz in einen kleinen Zwischenspeicher, dann halb durchsichtig und bläulich eingetrübt */
- const A=AG, sw=Math.ceil(b+8), sh=Math.ceil(hh+amp*2+8);
- if(!A.sk||A.sk.width<sw||A.sk.height<sh) A.sk=leinwand(Math.max(sw,Math.ceil(A.basis*.7)+8),Math.max(sh,Math.ceil(A.basis*.4)+8));
+ const hh=b*im.naturalHeight/im.naturalWidth, fern=alpha<.98||dunst>.02, n=fern?(b>150?16:12):(b>150?34:b>80?26:16), amp=s.amp*b*.075;
+ if(!fern) agSchatten(c,s,x,y,b);
+ /* jeder Fisch zuerst in einen Zwischenspeicher: dort bekommt er Rundung und Glanz, ferne Fische zusätzlich den bläulichen Dunst */
+ const A=AG, sw=Math.ceil(b*1.1+12), sh=Math.ceil(hh*1.25+b*AG_SICHT*.5+12);
+ if(!A.sk||A.sk.width<sw||A.sk.height<sh) A.sk=leinwand(Math.max(sw,Math.ceil(A.basis*1.1)+12),Math.max(sh,Math.ceil(A.basis*.7)+12));
  const g=A.sk.getContext("2d"); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,sw,sh);
- g.translate(sw/2,sh/2); agScheiben(g,im,s,b,hh,n,amp);
- g.setTransform(1,0,0,1,0,0);
+ g.translate(sw/2,sh/2); const kant=agScheiben(g,im,s,b,hh,n,amp);
+ g.setTransform(1,0,0,1,0,0); agRundung(g,sw,sh,kant);
  if(dunst>.02){g.globalCompositeOperation="source-atop"; g.fillStyle="rgba(28,120,140,"+dunst+")"; g.fillRect(0,0,sw,sh); g.globalCompositeOperation="source-over"}
- c.globalAlpha=alpha; c.drawImage(A.sk,0,0,sw,sh,x-sw/2,y-sh/2,sw,sh); c.globalAlpha=1;
+ c.save(); c.globalAlpha=alpha; c.translate(x,y); c.rotate(rot); c.drawImage(A.sk,0,0,sw,sh,-sw/2,-sh/2,sw,sh); c.restore();
 }
 /* Fische im Hintergrund: ziehen gemächlich ihre Bahn, ändern Tiefe und Richtung mit Kurven. Der Waller kommt selten und zieht einmal durch. */
 function agGeist(zufaellig,art){
@@ -9365,7 +9400,7 @@ function agZeichnen(){
  c.restore();
  /* Fische im Hintergrund, die hintersten zuerst */
  const gs=A.geister.slice().sort((a,b)=>a.z-b.z);
- for(const g of gs) agFischZeichnen(c,g,g.x,g.y+Math.sin(t*.7+g.b)*3,g.b,agDrehung(g),g.alpha,g.dunst);
+ for(const g of gs) agFischZeichnen(c,g,g.x,g.y,g.b,agDrehung(g),g.alpha,g.dunst);
  for(const s of A.vorbei) agFischZeichnen(c,s,s.x,s.y,s.b,agDrehung(s),1,0);
  /* Schnur, Pose, Haken, Fisch */
  const rx=w*.08, ry=-20, hakenAn=A.phase==="drill"||A.phase==="fang"||(A.phase==="weg"&&A.haken);
