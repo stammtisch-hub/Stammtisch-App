@@ -3737,10 +3737,10 @@ const spitzVon=m=>{const n=eigeneSpitz()[m.id]; return typeof n==="string"?n:typ
 const SPITZ_KEY="karpfen-spitznamen";
 let spitzAnzeige=false; try{spitzAnzeige=localStorage.getItem(SPITZ_KEY)==="ja"}catch(e){}
 const amtlich=m=>(m.nach+" "+m.vor).trim();
-/* Kescherjunge: das Mitglied mit dem jüngsten Eintritt heißt 3 Monate lang zusätzlich „(Kescherjunge)“.
-   Der Kassier rechnet es aus den Eintrittsdaten aus, alle anderen sehen es über die öffentliche Liste (Feld kj = bis wann). */
-const KJ_START="2026-12-16", KJ_TEXT="Kescherjunge";
-const istKescher=m=>{ if(!m||m.aktiv===false) return false; if(m.kj) return today()<=m.kj; if(!chef()) return false; const k=kescherInfo(); return !!k&&k.ids.indexOf(m.id)>=0 };
+/* Kescherjunge: der Kassier bestimmt ihn unter „Funktionen & Bereiche“. Er hat nur Mitgliederrechte;
+   hinter seinem Namen steht „(Kescherjunge)“, bis der Kassier es wieder entfernt. Alle anderen sehen es über die öffentliche Liste (kj). */
+const KJ_TEXT="Kescherjunge";
+const istKescher=m=>!!m&&m.aktiv!==false&&(m.kj===true||chef()&&!!cfg().kescher&&cfg().kescher===m.id);
 const kjZusatz=m=>istKescher(m)?" ("+KJ_TEXT+")":"";
 const vollName=m=>(spitzAnzeige&&spitzVon(m)||amtlich(m))+kjZusatz(m);
 const MONATE=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
@@ -3892,8 +3892,7 @@ function loescheAbend(datum){
 }
 /* Was alle Mitglieder von der Liste sehen: Namen, aber keine Nummern; von Geburtstagen nur Tag und Monat */
 function oeffentlicheListe(){
- const kj=kescherInfo();
- const soll={"verein/liste":{kassier:cfg().kassier,mitglieder:cfg().mitglieder.map(m=>({id:m.id,nach:m.nach,vor:m.vor,spitz:spitzVon(m),aktiv:m.aktiv!==false,...(m.funktion?{amt:true}:{}),...(m.ab?{ab:m.ab}:{}),...(m.aus?{aus:m.aus}:{}),...(kj&&kj.ids.indexOf(m.id)>=0?{kj:kj.bis}:{})}))}};
+ const soll={"verein/liste":{kassier:cfg().kassier,mitglieder:cfg().mitglieder.map(m=>({id:m.id,nach:m.nach,vor:m.vor,spitz:spitzVon(m),aktiv:m.aktiv!==false,...(m.funktion?{amt:true}:{}),...(m.ab?{ab:m.ab}:{}),...(m.aus?{aus:m.aus}:{}),...(cfg().kescher&&cfg().kescher===m.id&&m.aktiv!==false?{kj:true}:{})}))}};
  const tage={};
  for(const m of aktive()){const g=ehrenWert(m.id,"geb"); if(g.length===10) tage[m.id]=g.slice(5)}
  if(Object.keys(tage).length) soll["verein/geburtstage"]={tage};
@@ -4099,7 +4098,7 @@ function mitgliederListe(alt){
 function cfg(){
  const c=docs("einstellungen").verein||{};
  return {mitglieder:mitgliederListe(c.mitglieder),preise:c.preise||START_PREISE,anlaesse:anlassListe(c.anlaesse),
-  artenAus:c.artenAus||START_ARTEN.artenAus,artenEin:(c.artenEin||START_ARTEN.artenEin).map(a=>a==="Getränkeverkauf"?"Bierkassa":a).filter((a,i,l)=>l.indexOf(a)===i),kassier:c.kassier||(docs("verein").liste||{}).kassier||KASSIER_STD,kassastand:c.kassastand||null,girostand:c.girostand||null,bargrenze:typeof c.bargrenze==="number"?c.bargrenze:200000,bierpreis:c.bierpreis>0?c.bierpreis:150,dfWaren:Array.isArray(c.dfWaren)?c.dfWaren:undefined,bank:c.bank&&typeof c.bank==="object"?c.bank:undefined};
+  artenAus:c.artenAus||START_ARTEN.artenAus,artenEin:(c.artenEin||START_ARTEN.artenEin).map(a=>a==="Getränkeverkauf"?"Bierkassa":a).filter((a,i,l)=>l.indexOf(a)===i),kassier:c.kassier||(docs("verein").liste||{}).kassier||KASSIER_STD,kassastand:c.kassastand||null,girostand:c.girostand||null,bargrenze:typeof c.bargrenze==="number"?c.bargrenze:200000,bierpreis:c.bierpreis>0?c.bierpreis:150,dfWaren:Array.isArray(c.dfWaren)?c.dfWaren:undefined,bank:c.bank&&typeof c.bank==="object"?c.bank:undefined,kescher:typeof c.kescher==="string"?c.kescher:""};
 }
 const saveCfg=patch=>save("einstellungen/verein",Object.assign(copy(cfg()),patch));
 const members=()=>cfg().mitglieder.map(m=>Object.assign({},m,{name:vollName(m)})).sort((a,b)=>a.name.localeCompare(b.name,"de"));
@@ -6226,6 +6225,17 @@ function viewEinstellungen(){
 
 /* ---------- Mitglieder: Kassier und Funktionäre ---------- */
 const bereiche=()=>{const l=(docs("bereiche").liste||{}).namen; return Array.isArray(l)?l.filter(x=>typeof x==="string"&&x):START_BEREICHE};
+/* Kescherjunge auswählen: keine Funktion, keine Rechte, nur der Zusatz beim Namen */
+function kescherZeile(leute){
+ const kid=cfg().kescher||"", jetzt=leute.find(m=>m.id===kid);
+ if(!canEdit()) return h("div",{class:"row line",id:"kj-zeile"},h("span",{class:"name"},KJ_TEXT),h("span",{class:"small"},jetzt?amtlich(jetzt):"niemand"));
+ return h("div",{class:"pad form",id:"kj-zeile",style:"border-top:1px solid var(--line)"},
+  h("label",{class:"field"},h("span",{},KJ_TEXT),
+   h("select",{id:"kj-wahl",onchange:e=>{const v=e.target.value; if(saveCfg({kescher:v})) toast(v?amtlich(leute.find(m=>m.id===v))+" ist jetzt "+KJ_TEXT+".":"Niemand ist mehr "+KJ_TEXT+".")}},
+    h("option",{value:""},"niemand"),
+    leute.slice().sort((x,y)=>amtlich(x).localeCompare(amtlich(y),"de")).map(m=>h("option",{value:m.id,selected:m.id===kid},amtlich(m))))),
+  h("div",{class:"small"},"Hat nur die Rechte eines Mitglieds. Hinter seinem Namen steht überall „("+KJ_TEXT+")“, bis du hier „niemand“ wählst oder es bei „Mitglieder verwalten“ entfernst."));
+}
 function bereicheKarte(){
  const liste=bereiche(), leute=aktive();
  return klapp("bereiche","Funktionen & Bereiche",
@@ -6257,6 +6267,7 @@ function bereicheKarte(){
      btn("brz-"+i,"Zuweisen",zuweisen,"primary"),
      h("div",{class:"small"},"Bei einem Wechsel: die bisherige Person entfernen und die neue wählen. Der Funktionärs-Code wechselt von selbst mit.")));
   })),
+  kescherZeile(leute),
   h("div",{class:"pad form",style:"border-top:1px solid var(--line);padding-top:12px"},
    feld("br-neu",state.neuWert,"bereich",{placeholder:"Neuer Bereich, z. B. Fischwart",maxlength:40,"aria-label":"Neuer Bereich"}),
    btn("add-bereich","Bereich hinzufügen",()=>{
@@ -6305,6 +6316,7 @@ function mitgliedZeile(m){
   darf&&!(ehrenWert(m.id,"geb")&&ehrenWert(m.id,"seit"))?h("div",{class:"small bad fehlt-datum"},[!ehrenWert(m.id,"geb")?"Geburtstag fehlt":"",!ehrenWert(m.id,"seit")?"Eintritt fehlt":""].filter(Boolean).join(", ")+" (bei „Ändern“ eintragen)"):null,
   nummerFraglich(m)?[h("div",{class:"small bad"},"Nummer bitte prüfen"),chef()?btn("nok-"+m.id,"Nummer stimmt",()=>setzeMitglied(m.id,{telOk:waNummer(m.tel)})):null]:null,
   h("div",{class:"reihe"},
+   istKescher(m)&&canEdit()?confirmButton("kjx-"+m.id,KJ_TEXT+" entfernen","Wirklich?",()=>{if(saveCfg({kescher:""})) toast(amtlich(m)+" ist nicht mehr "+KJ_TEXT+".")}):null,
    btn("me-"+m.id,"Ändern",()=>{state.mEdit={id:m.id,nach:m.nach,vor:m.vor,spitz:spitzVon(m),tel:m.tel||"",mail:m.mail||"",funktion:m.funktion||"",geb:datumText(ehrenWert(m.id,"geb")),seit:datumText(ehrenWert(m.id,"seit"))};state.confirm=null;render();const f=$("mform");if(f) f.scrollIntoView({block:"start"})}),
    waNummer(m.tel)?h("a",{id:"mw-wa-"+m.id,class:"btn",href:waLink(m.tel,""),target:"_blank",rel:"noopener"},ico("senden"),h("span",{},"WhatsApp")):null));
 }
@@ -6472,19 +6484,6 @@ const SERIE_START={ab:"2026-12-16",tag:3,zeit:"19:30",orte:["Gasthaus","Fischtei
 const SERIE_TAGE=183;
 const serie=()=>{const x=Object.assign({},SERIE_START,docs("termine").serie||{}); if(!Array.isArray(x.orte)||x.orte.length!==2) x.orte=SERIE_START.orte; return x};
 function plusMonate(d,n){const x=datumObj(d), tag=x.getDate(); x.setDate(1); x.setMonth(x.getMonth()+n); const max=new Date(x.getFullYear(),x.getMonth()+1,0).getDate(); x.setDate(Math.min(tag,max)); return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())}
-/* nur mit allen Daten (Kassier): wer ist zuletzt eingetreten, und bis wann gilt der Titel */
-function kescherInfo(){
- let best="", ids=[];
- for(const m of cfg().mitglieder){
-  if(m.aktiv===false) continue;
-  const s=ehrenWert(m.id,"seit"), d=s.length===10?s:s.length===4?s+"-01-01":(m.ab||"");
-  if(!d) continue;
-  if(d>best){best=d; ids=[m.id]} else if(d===best) ids.push(m.id);
- }
- if(!best) return null;
- const bis=plusMonate(best>KJ_START?best:KJ_START,3);
- return today()<=bis?{ids,bis,ab:best}:null;
-}
 const plusTage=(d,n)=>{const x=datumObj(d);x.setDate(x.getDate()+n);return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())};
 const ortKern=o=>String(o||"").toLowerCase().replace(/[^a-zäöüß0-9]/g,"");
 const ortIndex=(o,orte)=>orte.findIndex(x=>{const k=ortKern(x).slice(0,5);return !!k&&ortKern(o).indexOf(k)===0});
