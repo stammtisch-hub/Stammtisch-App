@@ -289,7 +289,9 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   if(!S||!S.token) return Promise.reject(new Error("nicht angemeldet"));
   return rpc("stk_angeln",{p_token:S.token,p_kg:kg===null?null:Math.round(+kg*10)/10},true).then(function(r){return neuLesen("angeln").then(function(){return r},function(){return r})});
  }
- window.STK_ONLINE_API={abmelden:abmelden,spitzname:spitzname,zusage:zusage,beleg:beleg,angeln:angeln,mitglied:function(){return !!S&&S.rolle==="mitglied"&&!!S.token}};
+ function geraete(){if(!istKassier()) return Promise.reject({code:"permission-denied"}); return rpc("stk_geraete",{})}
+ function geraeteAbmelden(id){if(!istKassier()) return Promise.reject({code:"permission-denied"}); return rpc("stk_geraete_abmelden",{p_mitglied:String(id)})}
+ window.STK_ONLINE_API={geraete:geraete,geraeteAbmelden:geraeteAbmelden,abmelden:abmelden,spitzname:spitzname,zusage:zusage,beleg:beleg,angeln:angeln,mitglied:function(){return !!S&&S.rolle==="mitglied"&&!!S.token}};
 
  /* ---------- Prüfung beim Start ---------- */
  var angemeldet;
@@ -330,7 +332,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
    return holeJson("/rest/v1/rpc/stk_sitzung",{body:{p_token:S.token}}).then(function(j){
     if(j&&j.id) return true;
     S=null; speichereS(); try{localStorage.removeItem(MEIN)}catch(e){}
-    return zeigeAnmeldung("Dein Code gilt nicht mehr. Bitte gib den neuen Code ein.").then(neuLaden).then(function(){return new Promise(function(){})});
+    return zeigeAnmeldung(j&&ABMELDE_TEXT[j.fehler]||"Dein Code gilt nicht mehr. Bitte gib den neuen Code ein.").then(neuLaden).then(function(){return new Promise(function(){})});
    },function(e){return true}); /* ohne Netz trotzdem weiter: die App meldet, dass die Daten noch nicht erreichbar sind */
   }
   return tokenJetzt().then(function(){return true},function(e){
@@ -357,10 +359,12 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  var stab=function(v){return Array.isArray(v)?"["+v.map(stab).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+":"+stab(v[k])}).join(",")+"}":JSON.stringify(v)};
  var snap=function(c){var m=daten[c]||{}; return {docs:Object.keys(m).sort().map(function(id){var d=m[id]; return {id:id,data:function(){return kopie(d)}}}),metadata:{fromCache:false}}};
  var melde=function(c){var s=subs[c]; if(s&&s.cb&&daten[c]) setTimeout(function(){try{s.cb(snap(c))}catch(e){console.error(e)}},0)};
- var codeUngueltig=function(){
+ var ABMELDE_TEXT={anderes_geraet:"Dein Code wurde auf zu vielen Geräten angemeldet. Darum bist du hier abgemeldet. Tippe deinen Link nochmal an oder gib deinen Code ein.",
+  abgemeldet_kassier:"Der Kassier hat dich auf allen Geräten abgemeldet. Tippe deinen Link nochmal an oder gib deinen Code ein."};
+ var codeUngueltig=function(grund){
   if(istKassier()||relogin) return;
   relogin=true; S=null; speichereS(); try{localStorage.removeItem(MEIN)}catch(e){}
-  zeigeAnmeldung("Dein Code gilt nicht mehr. Bitte gib den neuen Code ein.").then(neuLaden);
+  zeigeAnmeldung(ABMELDE_TEXT[grund]||"Dein Code gilt nicht mehr. Bitte gib den neuen Code ein.").then(neuLaden);
  };
  /* Letzter Stand auf dem Gerät (für alle, die sich angemeldet haben): Jeder speichert nur, was er selbst lesen darf.
     Er wird nur gezeigt, wenn die Datenbank beim Öffnen nicht erreichbar ist, und ersetzt, sobald sie wieder antwortet.
@@ -395,7 +399,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   laeuft=true; nochmal=false;
   var nr=schreibNr;
   rpc("stk_lesen_alle",{p_colls:cols,p_token:istKassier()?null:S&&S.token,p_etags:etags},false,(standVorhanden&&!Object.keys(daten).length)?6000:undefined).then(function(r){
-   if(r&&r.fehler==="code_ungueltig"){codeUngueltig(); return}
+   if(r&&(r.fehler==="code_ungueltig"||ABMELDE_TEXT[r.fehler])){codeUngueltig(r.fehler); return}
    if(nr!==schreibNr){nochmal=true; return}   /* währenddessen wurde geschrieben: Antwort kann veraltet sein */
    fehlZahl=0; var sam=(r&&r.sammlungen)||{};
    if(window.STK_AUS_CACHE){window.STK_AUS_CACHE=0; standSchmutz=true}   /* Netz ist wieder da: die frische Antwort ersetzt den gesicherten Stand (beim Laden aus dem Stand war etags leer, es kommt alles) */
@@ -3750,6 +3754,7 @@ const spitzVon=m=>{const n=eigeneSpitz()[m.id]; return typeof n==="string"?n:typ
 /* Anzeige auf diesem Gerät: offizielle Namen (Standard) oder Spitznamen */
 const SPITZ_KEY="karpfen-spitznamen";
 let spitzAnzeige=false; try{spitzAnzeige=localStorage.getItem(SPITZ_KEY)==="ja"}catch(e){}
+const geraeteMax=()=>{const n=+(((docs("einstellungen")||{}).geraete||{}).max); return n>=1&&n<=5?Math.round(n):3};
 const amtlich=m=>(m.nach+" "+m.vor).trim();
 /* Anrede („Servus Udo“): jedes Mitglied wählt selbst, Spitzname (Standard) oder Vorname */
 const ANREDE_KEY="karpfen-anrede";
@@ -6162,6 +6167,7 @@ function neuesMitglied(){
  if(spitz) setzeSpitz({[id]:spitz});
  render(); toast(nach+" "+vor+" ist jetzt Mitglied."+(chef()?HANDY?" Nach dem Abgleich bekommt er in der Claude-App einen Code.":" Den Code findest du in den Einstellungen.":" Den Anmelde-Code schickt der Kassier."));
 }
+const mitOeffnen=(f,d)=>{d.addEventListener("toggle",()=>{if(d.open) f()}); return d};
 function klapp(key,titel,...kids){
  const d=h("details",{class:"card",open:!!state.klapp[key]},h("summary",{id:"kl-"+key},titel),...kids);
  d.addEventListener("toggle",()=>{state.klapp[key]=d.open});
@@ -6215,8 +6221,21 @@ function viewEinstellungen(){
   ?"Servus "+m.vor+", hier ist dein persönlicher Link zur Stammtisch-App:\n"+linkVon(m)+"\n\nEinfach antippen, fertig. Dein Handy merkt sich dich. Ein Konto brauchst du nicht."+(m.funktion&&fcodes[m.id]?" Der Link schaltet auch deinen Funktionärsbereich frei.":"")+"\n\nKlappt der Link nicht? Öffne "+String(window.STK_ONLINE_URL||"")+" und gib deinen Code ein: "+codeAnzeige(code)+"\n\nBitte nicht weitergeben."
   :"Servus "+m.vor+", dein Code für die Stammtisch-App: "+codeAnzeige(code)+"\n\nApp öffnen:\n"+APP_URL+
   "\nBitte im Browser bei Claude anmelden, mit der E-Mail deiner Einladung (Konto ist gratis). Dann in der App deinen Namen wählen und den Code eingeben. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.";
- if(!HANDY&&(!FREI||ONLINE)) out.push(klapp("zugang","Anmelde-Codes der Mitglieder",
+ const gapi=ONLINE&&window.STK_ONLINE_API&&window.STK_ONLINE_API.geraete?window.STK_ONLINE_API:null;
+ const geraeteLaden=()=>{
+  if(!gapi||state.geraeteLaeuft||Date.now()-(state.geraeteZeit||0)<30000) return;
+  state.geraeteLaeuft=true;
+  gapi.geraete().then(r=>{state.geraete=r&&r.anzahl||{}; state.geraeteZeit=Date.now(); state.geraeteLaeuft=false; render()},()=>{state.geraeteZeit=Date.now()-25000; state.geraeteLaeuft=false});
+ };
+ if(state.klapp.zugang) geraeteLaden();
+ const gmax=geraeteMax(), gZahl=id=>(state.geraete||{})[id]||0;
+ const geraeteTeil=gapi?h("div",{class:"pad form",id:"geraete-teil",style:"border-bottom:1px solid var(--line)"},
+  h("label",{class:"field"},h("span",{},"Geräte pro Code gleichzeitig"),h("select",{id:"geraete-max",onchange:e=>{save("einstellungen/geraete",{max:+e.target.value}); toast("Höchstens "+e.target.value+(e.target.value==="1"?" Gerät":" Geräte")+" pro Code.")}},
+   [1,2,3,4,5].map(n=>h("option",{value:String(n),selected:n===gmax},n+(n===1?" Gerät":" Geräte"))))),
+  h("div",{class:"small"},"Meldet sich jemand auf einem weiteren Gerät an, wird das am längsten nicht benutzte Gerät abgemeldet. Gilt ab der nächsten Anmeldung.")):null;
+ if(!HANDY&&(!FREI||ONLINE)) out.push(mitOeffnen(()=>geraeteLaden(),klapp("zugang","Anmelde-Codes der Mitglieder",
   h("div",{class:"pad"},"Ohne eigenen Code kommt kein Mitglied in die App. Mit dem Code sieht jeder auch den eigenen offenen Betrag. Schick jedem seinen Code. Funktionäre bekommen zusätzlich einen Funktionärs-Code für Geburtstage und Jubiläen."),
+  geraeteTeil,
   h("div",{},aktive().map(m=>h("div",{class:"row code-zeile"},
    h("div",{class:"name"},m.name),
    !waNummer(m.tel)?h("div",{class:"small"},"keine Handynummer"):nummerFraglich(m)?h("div",{class:"small bad"},"Nummer bitte prüfen"):null,
@@ -6226,13 +6245,19 @@ function viewEinstellungen(){
      confirmButton("cn-"+m.id,"Neu","Wirklich?",()=>{
       save("einstellungen/zugang",{codes:Object.assign({},zugangCodes(),{[m.id]:neuerCode(Object.values(zugangCodes()))}),fcodes:zugangFcodes()}); toast("Neuer Code für "+m.name+".");
      })):null),
+   gapi&&codes[m.id]?h("div",{class:"geraete-zeile controls",id:"gz-"+m.id},
+    h("span",{class:"small"+(gZahl(m.id)>=gmax?" bad":""),id:"gn-"+m.id},state.geraete?(gZahl(m.id)===1?"1 Gerät angemeldet":gZahl(m.id)+" Geräte angemeldet"):"Geräte werden gezählt …"),
+    gZahl(m.id)?confirmButton("ga-"+m.id,"Alle Geräte abmelden","Wirklich alle abmelden?",()=>{
+     gapi.geraeteAbmelden(m.id).then(n=>{state.geraete=Object.assign({},state.geraete,{[m.id]:0}); toast(m.name+" ist auf "+(+n||0)+(+n===1?" Gerät":" Geräten")+" abgemeldet. Der Code bleibt gleich."); render()},
+      ()=>toast("Das ging gerade nicht. Bitte später nochmal."));
+    }):null):null,
    m.funktion?h("div",{class:"fcode-zeile"},h("div",{class:"small"},"Funktionärs-Code ("+m.funktion+")"),
     h("div",{class:"code-block"},h("div",{class:"code",id:"fc-"+m.id},fcodes[m.id]?fcodeAnzeige(fcodes[m.id]):"wird erstellt …"),
      fcodes[m.id]?h("div",{class:"code-knoepfe"},
       h("a",{id:"fcs-"+m.id,class:"btn primary",href:waLink(m.tel,fcodeText(m,fcodes[m.id])),target:"_blank",rel:"noopener"},"Senden"),
       confirmButton("fcn-"+m.id,"Neu","Wirklich?",()=>{
        save("einstellungen/zugang",{codes:zugangCodes(),fcodes:Object.assign({},zugangFcodes(),{[m.id]:neuerFcode(Object.values(zugangFcodes()))})}); toast("Neuer Funktionärs-Code für "+m.name+".");
-      })):null)):null)))));
+      })):null)):null))))));
  out.push(offlineKarte());
  if(ONLINE) out.push(bankKarte());
  out.push(klapp("preise","Preise",h("div",{class:"pad form"},
