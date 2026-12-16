@@ -5734,14 +5734,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="16.12.2026, 17:00 Uhr";
+const APP_STAND="16.12.2026, 17:03 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.9.0";
+const APP_VERSION="3.9.1";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -7957,7 +7957,6 @@ const LFV={web:"https://www.lfvooe.at/",app:"https://www.lfvooe.at/fischarten/ap
  play:"https://play.google.com/store/apps/details?id=at.ritec.schonzeiten&hl=de",ios:"https://itunes.apple.com/at/app/fische-oo-schonzeiten-brittelma/id767277097?mt=8",tel:"+43732650507"};
 /* ---------- Unterwegs: Wegpunkte, Hotel beim Ausflug, Taxi, Mitfahren ----------
    Die Navigation öffnet Google Maps oder die Karten-App des Handys. Mitfahren tragen die Mitglieder selbst ein, wie die Zusagen. */
-const FISCHTEICH={name:"Fischteich",ziel:"48.107028,13.435250"};   /* 48°06'25.3"N 13°26'06.9"E */
 const wege=()=>{const w=docs("ausflug").wege||{}, ok=o=>o&&typeof o.name==="string"&&typeof o.ziel==="string"&&o.ziel.trim();
  return {orte:Array.isArray(w.orte)?w.orte.filter(ok):[],hotel:ok(w.hotel)?w.hotel:null,taxi:w.taxi&&typeof w.taxi.tel==="string"&&w.taxi.tel.trim()?w.taxi:null}};
 const navLink=ziel=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(ziel);
@@ -7999,7 +7998,7 @@ function viewUnterwegs(){
   w.hotel?h("div",{id:"hotel"},h("b",{},"Hotel beim Ausflug: "+w.hotel.name),h("div",{class:"small"},w.hotel.ziel),
    ziel("wp-hotel","Navigation zum Hotel",w.hotel.ziel,"primary"),taxi,
    btn("hotel-kopie","Hoteladresse kopieren (für den Taxler)",async()=>toast(await agKopieren(w.hotel.name+", "+w.hotel.ziel)?"Adresse kopiert.":"Kopieren ging nicht."))):null,
-  ziel("wp-teich","Navigation zum Fischteich",FISCHTEICH.ziel,w.hotel?"":"primary"),
+  w.hotel?null:h("div",{id:"kein-hotel"},"Sobald das Hotel für den Ausflug feststeht, kommst du hier mit einem Tipp hin, und das Taxi ist gleich dabei."),
   w.orte.map((o,i)=>ziel("wp-"+i,"Navigation: "+o.name,o.ziel)),
   w.hotel?null:taxi,
   h("div",{class:"small"},"Die Navigation öffnet Google Maps oder die Karten-App deines Handys, mit dem Weg von dort, wo du gerade bist."))));
@@ -8018,7 +8017,7 @@ function wegeEinstellen(w){
   h("b",{},"Hotel beim Ausflug"),zeile("we-hotel","hotel","Name des Hotels",{maxlength:60}),zeile("we-hotel-ziel","hotelZiel","Adresse oder Koordinaten (48.1070,13.4353)",{maxlength:120}),
   h("b",{},"Taxi"),zeile("we-taxi","taxi","Name (z. B. Taxi Huber)",{maxlength:40}),zeile("we-taxi-tel","taxiTel","Telefonnummer",{type:"tel",maxlength:30}),
   h("b",{},"Weitere Wegpunkte"),h("textarea",{id:"we-orte",rows:3,maxlength:800,placeholder:"Eine Zeile pro Ort: Name | Adresse\nz. B. Gasthaus Post | Hauptplatz 1, 4600 Wels","aria-label":"Weitere Wegpunkte",value:f.orte,oninput:e=>f.orte=e.target.value}),
-  h("div",{class:"small"},"Der Fischteich ist schon eingetragen. Hotel und Adresse können dir auch die Ausflug-Organisatoren per Meldung schicken."),
+  h("div",{class:"small"},"Hotel und Adresse können dir auch die Ausflug-Organisatoren per Meldung schicken."),
   btn("we-ok","Speichern",()=>{
    const orte=String(f.orte||"").split("\n").map(z=>z.split("|")).filter(x=>x.length>=2&&x[0].trim()&&x[1].trim()).slice(0,8).map(x=>({name:sauber(x[0],40),ziel:sauber(x.slice(1).join("|"),120)}));
    const neu={orte}; if(f.hotel.trim()&&f.hotelZiel.trim()) neu.hotel={name:sauber(f.hotel,60),ziel:sauber(f.hotelZiel,120)};
