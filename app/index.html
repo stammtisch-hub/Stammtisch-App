@@ -233,6 +233,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   "#stk-login input{width:100%;box-sizing:border-box;font-size:22px;padding:12px;border-radius:10px;border:2px solid #3b6a68;background:#fff;color:#111;margin-bottom:12px}"+
   "#stk-login input.mail{font-size:17px}"+
   "#stk-login button{width:100%;font-size:18px;padding:13px;border-radius:10px;border:0;background:#e8b84a;color:#1b1b1b;font-weight:700;cursor:pointer}"+
+  "#stk-login p.klein{font-size:14px;margin:14px 0 4px;color:#b9c9c4}"+
   "#stk-login button.leise{background:transparent;color:#c9d6d2;font-weight:500;text-decoration:underline;margin-top:8px;font-size:15px}"+
   "#stk-login .logo{margin:0 0 22px;text-align:center}#stk-login .logo svg{display:block;margin:0 auto;width:min(240px,70vw);height:auto;fill:#f4ecdc;stroke:none}#stk-login .logo .oben{fill:#d9b877}"+
   "#stk-login #login-kassier{margin-top:28px;font-size:14px;color:#9fb3ae}"+
@@ -264,6 +265,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
       var inp=el("input",{id:"login-code",type:"text",inputmode:"numeric",autocomplete:"one-time-code",maxlength:"14",placeholder:"1234 5678"});
       box.appendChild(inp);
       var ok=el("button",{id:"login-ok",type:"button"},"Anmelden"); box.appendChild(ok);
+      box.appendChild(el("p",{id:"login-vergessen","class":"klein"},"Code vergessen? Such in WhatsApp nach „Stammtisch-App“. Die Nachricht vom Kassier mit deinem Link ist noch in deinem Chat: einfach den Link antippen."));
       var wechsel=el("button",{id:"login-kassier",type:"button","class":"leise"},"Anmeldung für den Kassier (Admin)"); box.appendChild(wechsel);
       var los=function(){
        var code=inp.value.replace(/\D/g,"");
@@ -469,7 +471,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  var codeUngueltig=function(grund){
   if(istKassier()||relogin) return;
   relogin=true; S=null; speichereS(); try{localStorage.removeItem(MEIN)}catch(e){}
-  zeigeAnmeldung(ABMELDE_TEXT[grund]||"Dein Code gilt nicht mehr. Bitte gib den neuen Code ein.").then(neuLaden);
+  zeigeAnmeldung(ABMELDE_TEXT[grund]||"Du bist auf diesem Gerät abgemeldet, zum Beispiel weil die App lange nicht offen war. Tippe deinen Link vom Kassier in WhatsApp nochmal an oder gib deinen Code ein. Geht der Code nicht mehr, frag den Kassier.").then(neuLaden);
  };
  /* Letzter Stand auf dem Gerät (für alle, die sich angemeldet haben): Jeder speichert nur, was er selbst lesen darf.
     Er wird nur gezeigt, wenn die Datenbank beim Öffnen nicht erreichbar ist, und ersetzt, sobald sie wieder antwortet.
@@ -905,7 +907,8 @@ nav .lbl{display:block;white-space:nowrap}
 .mfa-qr{max-width:220px;margin:4px 0}.mfa-qr svg{display:block;width:100%;height:auto;border-radius:8px}
 #nav-mitteilungen,.kachel.hat-neu{position:relative}
 .neu-punkt{position:absolute;top:5px;right:7px;width:11px;height:11px;border-radius:50%;background:#d0342c;box-shadow:0 0 0 2px #fff;pointer-events:none}
-.card h3.einst-teil{padding:12px 0 0;margin-top:4px;color:var(--muted);font-size:.95rem}
+.card h3.code-wert{font-size:1.8rem;font-weight:700;letter-spacing:.12em;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.einst-teil{padding:12px 0 0;margin-top:4px;color:var(--muted);font-size:.95rem}
 .card h3.einst-teil:first-child{border-top:0;padding-top:2px;margin-top:0}
 /* Überschriften der Kachel-Gruppen: kleines Schild, lesbar auf Foto und auf hellem Grund */
 .kachel-gruppe{display:inline-block;margin:10px 2px 8px;padding:3px 12px;border-radius:999px;background:rgba(251,248,241,.94);color:var(--brand);font-size:.9rem;box-shadow:var(--schatten)}
@@ -6252,7 +6255,7 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="16.12.2026, 15:53 Uhr";
+const APP_STAND="16.12.2026, 16:08 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
@@ -8360,7 +8363,7 @@ function viewAnmeldung(){
   h("div",{},"Wähle deinen Namen und gib deinen 8-stelligen Code ein. Du brauchst das nur einmal auf diesem Handy."),
   mein?h("div",{class:"bad",role:"alert"},"Dein Code gilt nicht mehr. Bitte den Kassier um einen neuen."):null,
   anmeldeFelder("Anmelden"),
-  h("div",{class:"small"},"Noch keinen Code? Frag den Kassier.")));
+  h("div",{class:"small"},"Code vergessen? Such in WhatsApp nach „Stammtisch-App“: Die Nachricht vom Kassier mit deinem Link ist noch im Chat. Noch keinen Code? Frag den Kassier.")));
 }
 /* ---------- Überweisen: IBAN des Vereinskontos und Zahlungs-QR (EPC-Standard, „Zahlen mit Code“) ---------- */
 const ibanNorm=t=>String(t||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -9803,6 +9806,32 @@ function agSpielzeit(dt){
 const TEL_FORM=/^[+0-9][0-9 ()\/.\-]{5,29}$/;
 const TEL_FEHLER="Bitte die Handynummer prüfen, z. B. 0660 1234567.";
 const tippDatum=v=>v?(+v.slice(8))+"."+(+v.slice(5,7))+"."+v.slice(0,4):"";
+/* Eigenen Code anzeigen: nur auf einem angemeldeten Gerät, erst nach zweimaligem Tippen und 5 Sekunden Wartezeit, dann 30 Sekunden sichtbar */
+let codeZeigen={stufe:0,uhr:0};
+function codeZeigenTeil(){
+ if(!mein||!mein.code||HANDY||state.vorschau) return null;
+ const box=h("div",{class:"pad form",id:"code-zeigen"});
+ const zeichne=()=>{
+  clearTimeout(codeZeigen.uhr);
+  if(codeZeigen.stufe===0) box.replaceChildren(h("div",{class:"small"},"Code vergessen? Hier kannst du ihn ansehen. Zeig ihn niemandem."),
+   btn("code-zeigen-knopf","Meinen Code anzeigen",()=>{codeZeigen={stufe:1,uhr:0,seit:Date.now()}; zeichne()}));
+  else if(codeZeigen.stufe===1) box.replaceChildren(btn("code-zeigen-knopf","Nochmal tippen: Code wirklich anzeigen",()=>{if(Date.now()-codeZeigen.seit<500) return; codeZeigen={stufe:2,bis:Date.now()+5000}; zeichne()},"on-bad"),
+   btn("code-zeigen-ab","Abbrechen",()=>{codeZeigen={stufe:0}; zeichne()}));
+  else if(codeZeigen.stufe===2){
+   const rest=Math.max(0,Math.ceil((codeZeigen.bis-Date.now())/1000));
+   if(!rest){codeZeigen={stufe:3,bis:Date.now()+30000}; return zeichne()}
+   box.replaceChildren(h("div",{id:"code-warte"},"Dein Code erscheint in "+rest+" Sekunden. Schau, dass niemand mitliest."));
+   codeZeigen.uhr=setTimeout(zeichne,1000);
+  }else{
+   const rest=Math.max(0,Math.ceil((codeZeigen.bis-Date.now())/1000));
+   if(!rest){codeZeigen={stufe:0}; return zeichne()}
+   box.replaceChildren(h("div",{class:"small"},"Dein Code (noch "+rest+" Sekunden sichtbar):"),h("div",{id:"code-wert",class:"code-wert"},codeAnzeige(mein.code)),
+    btn("code-verbergen","Verbergen",()=>{codeZeigen={stufe:0}; zeichne()}));
+   codeZeigen.uhr=setTimeout(zeichne,1000);
+  }
+ };
+ zeichne(); return box;
+}
 function mailKarte(){
  const spitz=spitzTeil();
  if(chef()||HANDY||state.vorschau||!mein||anmeldeStand()!=="ja") return spitz?klapp("mail","Meine Daten ändern",spitz):null;
@@ -9835,7 +9864,8 @@ function mailKarte(){
    h("div",{},"Wähle in WhatsApp"+(kName?" den Kassier, "+kName+".":" den Kassier.")),
    wa,
    btn("em-kopie","Text kopieren",async()=>{const r=bauen(); if(r.fehler) return toast(r.fehler); toast(await agKopieren(r.text)?"Kopiert. Jetzt in WhatsApp einfügen.":"Kopieren ging nicht. Bitte „Per WhatsApp an den Kassier senden“ nehmen.")}),
-   h("div",{class:"small"},"Der Kassier übernimmt die Änderung. Geburtstag und Alter sehen alle, Telefon und E-Mail nur er.")));
+   h("div",{class:"small"},"Der Kassier übernimmt die Änderung. Geburtstag und Alter sehen alle, Telefon und E-Mail nur er.")),
+  codeZeigenTeil());
 }
 /* ---------- Meldung an den Kassier ----------
    Funktionäre haben nur Leserechte. Anwesenheit, einen Termin oder eine Mitteilung stellen sie hier zusammen und
