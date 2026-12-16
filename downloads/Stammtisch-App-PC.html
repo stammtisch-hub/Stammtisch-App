@@ -5724,7 +5724,7 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="16.12.2026, 15:46 Uhr";
+const APP_STAND="16.12.2026, 15:53 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
@@ -6805,14 +6805,33 @@ function programmKarte(p,schreibt){
    h("textarea",{id:"pg-text",maxlength:3000,placeholder:"Programm eintippen, z. B.\n07:00 Abfahrt Fischerhütte\n12:00 Mittagessen","aria-label":"Ausflugsprogramm",style:"min-height:150px",value:wert,oninput:e=>state.programm=e.target.value}),
    btn("pg-ok","Programm speichern",()=>{const t=(state.programm!=null?state.programm:text).trim(); if(save("ausflug/programm",{text:t,stand:today()})){state.programm=null;toast("Programm gespeichert.")}},"primary"),
    blaetter.length<BLAETTER.length?btn("pg-bild","Foto vom Programm hochladen",()=>$("programm-datei").click()):h("div",{class:"small"},"Höchstens 3 Fotos."),
-   h("div",{class:"small"},"Ein PDF bitte als Screenshot oder Foto hochladen."),
+   h("div",{class:"small"},"Text aus einem Dokument (Word, PDF, Mail) einfach kopieren und oben einfügen, Zeilen und Abstände bleiben erhalten. Ein PDF geht auch als Screenshot oder Foto."),
    bilder));
  }
  return klapp("programm","Programm",h("div",{class:"pad form"},
   text?h("div",{class:"text",id:"pg-lesen"},text):blaetter.length?null:h("div",{},"Noch kein Programm eingetragen."),
   bilder,
-  organisiert?[h("div",{class:"small",id:"pg-org"},"Du organisierst den Ausflug. Schick das Programm dem Kassier, er lädt es hier hoch."),
+  organisiert?programmMelden(text):null,
+  organisiert?[h("div",{class:"small",id:"pg-org"},"Fotos oder ein Dokument (z. B. Word oder PDF) kannst du dem Kassier auch direkt schicken. Er fügt den Text 1 zu 1 hier ein."),
    h("a",{id:"pg-wa",class:"btn voll",href:waLink("","Servus, hier das Programm für unseren Ausflug. Bitte in der Stammtisch-App hochladen."),target:"_blank",rel:"noopener"},ico("senden"),h("span",{},"Per WhatsApp schicken"))]:null));
+}
+/* Programmtext: Zeilen und Abstände bleiben wie im Dokument, Tabulatoren werden zu Leerzeichen, Steuerzeichen fallen weg */
+const programmSauber=v=>String(typeof v==="string"?v:"").replace(/\r\n?/g,"\n").replace(/\t/g,"    ").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,"").replace(/\s+$/,"").slice(0,3000);
+/* Organisatoren melden das Programm: Es geht als unterschriebene Meldung an den Kassier, der es mit einem Tipp übernimmt */
+function programmMelden(alt){
+ const e=state.pgMeld!=null?state.pgMeld:alt;
+ const feld=h("textarea",{id:"pgm-text",maxlength:3000,placeholder:"Programm eintippen oder aus einem Dokument kopieren und hier einfügen","aria-label":"Programm für den Kassier",style:"min-height:150px",value:e,oninput:ev=>state.pgMeld=ev.target.value});
+ const bauen=()=>{
+  const t=programmSauber(state.pgMeld!=null?state.pgMeld:alt), name=(oeffMitglieder().find(m=>m.id===mein.id)||{}).name||"";
+  if(!t) return {fehler:"Bitte zuerst das Programm eingeben."};
+  if(t===alt) return {fehler:"Das Programm ist unverändert."};
+  return {text:["Meldung an den Kassier (Stammtisch)","Von: "+name+", "+dlong(today()),"","Programm für den Ausflug:",t,"",
+   "Für den Kassier: diese ganze Nachricht kopieren, in der Stammtisch-App auf „Meldung aus WhatsApp einfügen“ tippen und einfügen.",packe({von:mein.id,am:today(),pg:t})].join("\n")};
+ };
+ const wa=h("a",{id:"pgm-wa",class:"btn primary",href:"https://wa.me/",target:"_blank",rel:"noopener"},"Programm per WhatsApp an den Kassier");
+ wa.addEventListener("click",ev=>{const r=bauen(); if(r.fehler){ev.preventDefault(); return toast(r.fehler)} wa.href=waLink("",r.text)});
+ return h("div",{id:"pg-melden"},h("div",{class:"small"},h("b",{},"Du organisierst den Ausflug."),
+  " Schreib das Programm hier hinein oder kopiere es aus deinem Dokument. Der Kassier übernimmt es mit einem Tipp."),feld,wa);
 }
 function programmFoto(datei){
  if(!datei||!(chef()||alsFunk())) return;
@@ -9465,7 +9484,9 @@ function liesMeldung(text){
  const tel=typeof x.tel==="string"&&TEL_FORM.test(x.tel.trim())?x.tel.trim().replace(/\s+/g," "):"";
  const geb=typeof x.geb==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x.geb)&&echterTag(x.geb)&&x.geb>="1900-01-01"&&x.geb<=heute?x.geb:"";
  const o=leseLeitung(x.o,von), ignoriert=!!(x.o&&typeof x.o==="object"&&Object.keys(x.o).length&&!LEITUNG.includes(von.funktion));
- return a.length||t||m||e||tel||geb||o||ignoriert?{von,am:echterTag(x.am)?x.am:heute,a,t,m,e,tel,geb,o,ignoriert,echt:u.v===2}:null;
+ /* Ausflugsprogramm: nur von den eingetragenen Organisatoren */
+ const pgRoh=typeof x.pg==="string"?programmSauber(x.pg):"", pgDarf=ausflugPlan().planer.includes(von.id), pg=pgDarf?pgRoh:"", pgIgnoriert=!!pgRoh&&!pgDarf;
+ return a.length||t||m||e||tel||geb||o||ignoriert||pg||pgIgnoriert?{von,am:echterTag(x.am)?x.am:heute,a,t,m,e,tel,geb,o,ignoriert,pg,pgIgnoriert,echt:u.v===2}:null;
 }
 const echterWert=v=>typeof v==="string"&&(v===""||v.length===4&&v>="1900"&&v<=today().slice(0,4)||v.length===10&&echterTag(v)&&v<=today());
 /* Nur was der Obmann oder Schriftführer laut Mitgliederliste des Kassiers melden darf, wird überhaupt gelesen */
@@ -9505,6 +9526,7 @@ function meldSchritte(x){
  if(x.e&&(x.von.mail||"")!==x.e) out.push({art:"e",alt:x.von.mail||""});
  if(x.tel&&(x.von.tel||"")!==x.tel) out.push({art:"tel",alt:x.von.tel||""});
  if(x.geb){const alt=ehrenWert(x.von.id,"geb"); if(alt!==x.geb) out.push({art:"geb",alt})}
+ if(x.pg&&x.pg!==programmText()) out.push({art:"pg",alt:programmText()});
  const o=x.o;
  if(o){
   const alle=members();
@@ -9527,6 +9549,7 @@ function meldUebernehmen(x){
   else if(s.art==="x"){const m=members().find(q=>q.id===x.o.aus); if(m) entferneMitglied(m)}
   else if(s.art==="f") setzeMitglied(x.o.fn.id,{funktion:x.o.fn.funktion});
   else if(s.art==="p") merkePlan({planer:x.o.planer,aus:false,erinnert:""});
+  else if(s.art==="pg") save("ausflug/programm",{text:x.pg,stand:today()});
   else {
    const neu=s.art==="t"?Object.assign({},x.t):{datum:today(),zeit:Date.now(),text:x.m}; if(uid) neu.autor=uid;
    save((s.art==="t"?"termine/":"mitteilungen/")+s.id,neu);
@@ -9567,6 +9590,9 @@ function viewUebernehmen(){
   schritte.some(s=>s.art==="x")?h("div",{id:"ue-aus"},h("b",{},"Austritt"),h("div",{class:"text"},namen.get(x.o.aus))):null,
   schritte.some(s=>s.art==="f")?h("div",{id:"ue-fn"},h("b",{},"Funktion"),h("div",{class:"text"},namen.get(x.o.fn.id)+": "+(x.o.fn.funktion||"keine Funktion"))):null,
   schritte.some(s=>s.art==="p")?h("div",{id:"ue-planer"},h("b",{},"Ausflug-Organisatoren"),h("div",{class:"text"},x.o.planer.filter(Boolean).map(id=>namen.get(id)).join(" und "))):null,
+  schritte.some(s=>s.art==="pg")?h("div",{id:"ue-programm"},h("b",{},"Programm für den Ausflug"),h("div",{class:"text"},x.pg),
+   schritte.find(s=>s.art==="pg").alt?h("div",{class:"small bad"},"Ersetzt das bisherige Programm."):null):null,
+  x.pgIgnoriert?h("div",{class:"small bad",id:"ue-pg-ignoriert"},"Hinweis: "+x.von.name+" ist nicht als Ausflug-Organisator eingetragen. Das Programm wird nicht übernommen."):null,
   x.ignoriert?h("div",{class:"small bad",id:"ue-ignoriert"},"Hinweis: "+x.von.name+" ist nicht als Obmann oder Schriftführer eingetragen. Die Wünsche zu Mitgliedern und Ausflug werden ignoriert."):null,
   schritte.length?[schritte.some(s=>s.art==="a")?h("div",{class:"small"},"Die Beiträge rechnet die App dabei wie gewohnt."):null,
     btn("ue-ok","Übernehmen",()=>meldUebernehmen(x),"primary")]
