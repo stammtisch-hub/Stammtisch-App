@@ -518,7 +518,8 @@ html.gross{font-size:118%}html.gross body{font-size:19.4px}.schieb .btn{min-widt
 .jahr .krone{display:inline-block;vertical-align:-2px;margin-right:6px}
 .ag-warn{margin:2px 0 6px;color:#ffd27a;font-weight:700}
 .ag-regeln-klapp{margin:6px 0}.ag-regeln-klapp summary{cursor:pointer;color:#e8dcc0;font-size:.92rem}
-.ag-fuss{opacity:.8;font-size:.8rem}.ag-regeln li{margin:0 0 5px}
+.ag-fuss{opacity:.8;font-size:.8rem}
+#ag-texte-feld{color:#1b2a22;background:#fbf8f1;border:1px solid #b9975b;border-radius:10px;padding:8px;font:1rem/1.4 var(--font);box-sizing:border-box;margin:6px 0}.ag-regeln li{margin:0 0 5px}
 .ag-klein{font-size:.88rem;color:#c3d8cf}
 .ag-gross{font-family:var(--kopf);font-size:1.7rem;color:#f4d98a;margin:2px 0}
 .ag-rekord{color:#9be7a8;font-weight:700}
@@ -5788,14 +5789,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="17.12.2026, 00:59 Uhr";
+const APP_STAND="17.12.2026, 01:14 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.10.3";
+const APP_VERSION="3.10.4";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
