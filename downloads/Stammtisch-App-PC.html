@@ -483,6 +483,7 @@ html.gross{font-size:118%}html.gross body{font-size:19.4px}.schieb .btn{min-widt
 .held{position:relative}
 .held.teich{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .teich-hinweis{position:absolute;right:2px;right:max(2px,calc(50% - var(--foto-breite) / 2 + 8px));top:14px;background:rgba(12,26,20,.78);color:#f4ecdc;border:1px solid rgba(217,184,119,.6);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:700;pointer-events:none}
+.card.jahr.klickbar{cursor:pointer}
 .card.jahr{background:linear-gradient(165deg,#1c3a2c,#0e1d17);color:#f4ecdc;border:1.5px solid #b9975b}
 .jahr .pad{padding-top:14px}
 .jahr-kopf{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -5789,14 +5790,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="17.12.2026, 08:37 Uhr";
+const APP_STAND="17.12.2026, 08:58 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.10.6";
+const APP_VERSION="3.10.7";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -7778,7 +7779,9 @@ function jahrKarte(){
  const titel=!n?"":j.da===0?"Der Teich wartet auf dich.":!aktuell?"Beim nächsten Stammtisch beginnt eine neue Serie, wieder mit einer Forelle."
   :runde>1?[h("span",{class:"krone",id:"koi-krone",title:"Koi-Krone","aria-hidden":"true"},KRONE()),runde+". Runde mit Koi-Krone: "+j.serie+" Abende in Folge. Jetzt bist du "+einFisch(aktuell)+"."]
   :"Du bist "+einFisch(aktuell)+": "+j.serie+(j.serie===1?" Abend":" Abende")+" in Folge.";
- return h("section",{class:"card jahr",id:"mein-jahr"},h("div",{class:"pad"},
+ /* Ein Tipp auf die Kachel öffnet die Anwesenheitsliste; Knöpfe und „So zählt dein Fang“ bleiben, was sie sind */
+ const zurListe=e=>{if(e.target.closest("button,a,select,input,details")) return; $("nav-anwesenheit").click()};
+ return h("section",{class:"card jahr klickbar",id:"mein-jahr",onclick:zurListe},h("div",{class:"pad"},
   h("div",{class:"jahr-kopf"},h("h2",{class:"gruss",id:"gruss-name"},"Servus "+anrede(m)+"!"),n>=6&&j.da&&j.rang<=3?h("span",{class:"rang",id:"rang"},"Platz "+j.rang):null),
   n?h("p",{class:"satz"},h("b",{},j.da+" von "+n)," "+(n===1?"Abend":"Abenden")+" warst du "+j.jahr+" dabei."):h("p",{class:"satz"},j.jahr+" ist noch kein Abend eingetragen. Dein erster Fisch kommt beim nächsten Stammtisch."),
   fang,
@@ -7787,6 +7790,7 @@ function jahrKarte(){
   koiHeute(j)?h("p",{class:"titel riesig",id:"riesig"},riesenAus||ruhig()?"Heute ist dein Riesen-Koi dran: dein "+koiHeute(j)+". Stammtisch-Abend in diesem Jahr!":"Dein "+koiHeute(j)+". Abend in diesem Jahr: Dein Riesen-Koi schwimmt heute Abend über den Bildschirm."):null,
   n?h("p",{class:"titel ziel",id:"ziel"},naechsterFisch(j.serie)):null,
   n?h("details",{class:"mehr fangregel",open:!!state.klapp.fangregel,ontoggle:e=>{state.klapp.fangregel=e.target.open}},h("summary",{id:"kl-fangregel"},"So zählt dein Fang"),h("div",{class:"pad small",id:"fangregel"},FANGREGEL)):null,
+  h("button",{class:"btn chip",id:"jahr-liste",style:"margin-top:8px;margin-right:6px",onclick:()=>$("nav-anwesenheit").click()},"Zur Anwesenheitsliste"),
   alsFunk()?h("button",{class:"btn chip",id:"ich-neu",style:"margin-top:8px",onclick:()=>{try{localStorage.removeItem(ICH_KEY)}catch(x){} render()}},"Ich bin jemand anderer"):null));
 }
 const MEIN_KEY="karpfen-mein-konto", SPERR_KEY="karpfen-versuche";
