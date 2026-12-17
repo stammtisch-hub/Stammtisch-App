@@ -5789,14 +5789,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="17.12.2026, 08:27 Uhr";
+const APP_STAND="17.12.2026, 08:37 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.10.5";
+const APP_VERSION="3.10.6";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -6355,7 +6355,9 @@ function findetStatt(t){
  const doc=Object.assign({},docs("termine")[t.id]); delete doc.faellt;
  if(save("termine/"+t.id,doc.nurFaellt?null:doc)) toast("Der Stammtisch am "+tagText(t.datum)+" findet statt.");
 }
-const TERMIN_ART={stammtisch:"Stammtisch",ausflug:"Ausflug",dorffest:"Dorffest",arbeitseinsatz:"Arbeitseinsatz am Teich",sonstiges:"Sonstiges"};
+const TERMIN_ART={stammtisch:"Stammtisch",ausflug:"Ausflug",dorffest:"Dorffest",arbeitseinsatz:"Arbeitseinsatz am Teich",hilfe:"Mithilfe (Bau, Wald, Not am Mann)",sonstiges:"Sonstiges"};
+/* Bezeichnung, wenn beim Termin keine eingetragen ist */
+const artTitel=art=>art==="sonstiges"?"Termin":art==="hilfe"?"Mithilfe":TERMIN_ART[art]||"Stammtisch";
 const terminArtVon=t=>TERMIN_ART[t.art]?t.art:t.thema==="ausflug"||!t.thema&&/ausflug/i.test(t.titel||"")?"ausflug":/dorffest/i.test(t.titel||"")?"dorffest":t.thema==="sonstiges"?"sonstiges":"stammtisch";
 const terminEnde=t=>TAG.test(t.bis)&&t.bis>t.datum?t.bis:t.datum;
 const tagText=d=>wochentag(d)+", "+dlong(d);
@@ -6413,7 +6415,7 @@ function terminForm(){
  const ortWahl=()=>h("div",{class:"ortwahl"},h("div",{class:"small"},"Ort"),h("div",{class:"chips",style:"margin:0"},
   [[0,orte[0]],[1,orte[1]],[-1,"Anderer Ort"]].map(([nr,name])=>btn("t-ort"+(nr<0?"x":nr),name,()=>{f.ortWahl=nr;render()},"chip",{"aria-pressed":String(f.ortWahl===nr)}))),
   f.ortWahl<0?feld("t-ort",f,"ort",{placeholder:"Wo trefft ihr euch?",maxlength:60,"aria-label":"Anderer Ort"}):h("div",{class:"small"},"Die Abende danach wechseln von hier weiter."));
- const artWahl=e=>{const alt=TERMIN_ART[art];f.art=e.target.value;if(!f.titel||f.titel===alt) f.titel=f.art==="sonstiges"?"":TERMIN_ART[f.art];render()};
+ const artWahl=e=>{const alt=TERMIN_ART[art];f.art=e.target.value;if(!f.titel||f.titel===alt) f.titel=f.art==="sonstiges"||f.art==="hilfe"?"":TERMIN_ART[f.art];render()};
  const block=(titel,...kids)=>h("fieldset",{class:"block"},h("legend",{},titel),...kids);
  const extra=art==="ausflug"?[block("Abfahrt",ortfeld("t-startort","startOrt","Startort (z. B. Fischerhütte)"),zeile("Abfahrtszeit",zeitfeld("t-startzeit","startZeit"))),
    block("Ankunft",ortfeld("t-zielort","zielOrt","Ankunftsort"),zeile("Ankunftszeit",zeitfeld("t-zielzeit","zielZeit")))]
@@ -6423,7 +6425,7 @@ function terminForm(){
   f.abstimmung?zeile("Worum ging es?",h("select",{id:"t-thema",onchange:e=>{const alt=THEMEN[f.thema];f.thema=e.target.value;if(!f.titel||f.titel===alt) f.titel=f.thema==="sonstiges"?"":THEMEN[f.thema];render()}},
    Object.keys(THEMEN).map(k=>h("option",{value:k,selected:f.thema===k},THEMEN[k])))):null,
   f.abstimmung||reihe?null:zeile("Art des Termins",h("select",{id:"t-art",onchange:artWahl},Object.keys(TERMIN_ART).map(k=>h("option",{value:k,selected:art===k},TERMIN_ART[k])))),
-  (()=>{const tf=feld("t-titel",f,"titel",{placeholder:art==="sonstiges"?"Was findet statt? (z. B. Schnapsen)":"Bezeichnung",maxlength:60,"aria-label":"Bezeichnung"});
+  (()=>{const tf=feld("t-titel",f,"titel",{placeholder:art==="sonstiges"?"Was findet statt? (z. B. Schnapsen)":art==="hilfe"?"Wobei? (z. B. Holz machen beim Sepp)":"Bezeichnung",maxlength:60,"aria-label":"Bezeichnung"});
    const wrap=h("label",{class:"check",id:"t-partner-zeile",style:!f.abstimmung&&JAUSE_WORT.test(f.titel||"")?"":"display:none"},
     h("input",{type:"checkbox",id:"t-partner",checked:!!f.partner,onchange:e=>f.partner=e.target.checked}),
     h("span",{},"Partner sind willkommen (nur wenn es das Geburtstagskind oder der Gastgeber wünscht). Dann gibt es „Ich komme mit Partner“, und der Betrag zählt doppelt."));
@@ -6431,7 +6433,7 @@ function terminForm(){
    return [tf,wrap]})(),
   zeile(f.abstimmung?"Gewählter Tag":"Datum",h("input",{type:"date",id:"t-datum",value:f.datum,onchange:e=>f.datum=e.target.value})),
   art==="stammtisch"?null:zeile("Bis (nur bei mehreren Tagen)",tagfeld("t-bis","bis")),
-  (art==="arbeitseinsatz"||art==="dorffest")&&!f.abstimmung?zeile("Was wird gebraucht? (ein Ding pro Zeile, z. B. Motorsense)",h("textarea",{id:"t-mitbringen",rows:4,maxlength:440,"aria-label":"Mitbringliste",
+  (art==="arbeitseinsatz"||art==="dorffest"||art==="hilfe")&&!f.abstimmung?zeile("Was wird gebraucht? (ein Ding pro Zeile, z. B. Motorsense)",h("textarea",{id:"t-mitbringen",rows:4,maxlength:440,"aria-label":"Mitbringliste",
    value:Array.isArray(f.mitbringen)?f.mitbringen.join("\n"):f.mitbringen||"",oninput:e=>f.mitbringen=e.target.value})):null,
   zeile("Uhrzeit",h("input",{type:"time",id:"t-zeit",value:f.zeit,onchange:e=>f.zeit=e.target.value})),
   reihe?ortWahl():feld("t-ort",f,"ort",{placeholder:"Ort (z. B. Fischerhütte)",maxlength:60,"aria-label":"Ort"}),
@@ -6441,12 +6443,12 @@ function terminForm(){
    if(!f.datum) return toast("Bitte ein Datum wählen.");
    if(art!=="stammtisch"&&f.bis&&f.bis<f.datum) return toast("Das Enddatum liegt vor dem Beginn.");
    const id=f.id||neueId(), autor=f.id?f.autor:uid; state.termForm=null;
-   const termin={datum:f.datum,zeit:f.zeit||"",titel:(f.titel||"").trim()||(f.abstimmung?THEMEN[f.thema]:art==="sonstiges"?"Termin":TERMIN_ART[art]||"Stammtisch"),ort:(f.ort||"").trim(),notiz:(f.notiz||"").trim()};
+   const termin={datum:f.datum,zeit:f.zeit||"",titel:(f.titel||"").trim()||(f.abstimmung?THEMEN[f.thema]:artTitel(art)),ort:(f.ort||"").trim(),notiz:(f.notiz||"").trim()};
    if(f.abstimmung){termin.abstimmung=true;termin.thema=f.thema}
    if(f.partner&&!f.abstimmung&&JAUSE_WORT.test(termin.titel)) termin.partner=true;
    if(autor) termin.autor=autor;
    termin.art=reihe?"stammtisch":art;
-   if((art==="arbeitseinsatz"||art==="dorffest")&&!f.abstimmung){
+   if((art==="arbeitseinsatz"||art==="dorffest"||art==="hilfe")&&!f.abstimmung){
     const l=(Array.isArray(f.mitbringen)?f.mitbringen:String(f.mitbringen||"").split("\n")).map(x=>sauber(x,40)).filter(Boolean).slice(0,10);
     if(l.length) termin.mitbringen=l;
     const vorher=docs("termine")[id]; if(vorher&&Array.isArray(vorher.geholfen)) termin.geholfen=vorher.geholfen;
@@ -7780,7 +7782,7 @@ function jahrKarte(){
   h("div",{class:"jahr-kopf"},h("h2",{class:"gruss",id:"gruss-name"},"Servus "+anrede(m)+"!"),n>=6&&j.da&&j.rang<=3?h("span",{class:"rang",id:"rang"},"Platz "+j.rang):null),
   n?h("p",{class:"satz"},h("b",{},j.da+" von "+n)," "+(n===1?"Abend":"Abenden")+" warst du "+j.jahr+" dabei."):h("p",{class:"satz"},j.jahr+" ist noch kein Abend eingetragen. Dein erster Fisch kommt beim nächsten Stammtisch."),
   fang,
-  (n=>n?h("p",{class:"satz",id:"geholfen"},h("span",{class:"schaufel","aria-hidden":"true"},ico("schaufel")),n+"× mitgeholfen (Arbeitseinsatz am Teich, Dorffest). Danke!"):null)(geholfenZahl(ich,j.jahr)),
+  (n=>n?h("p",{class:"satz",id:"geholfen"},h("span",{class:"schaufel","aria-hidden":"true"},ico("schaufel")),n+"× mitgeholfen (Teich, Dorffest, Mithilfe). Danke!"):null)(geholfenZahl(ich,j.jahr)),
   titel?h("p",{class:"titel",id:"titel"},titel):null,
   koiHeute(j)?h("p",{class:"titel riesig",id:"riesig"},riesenAus||ruhig()?"Heute ist dein Riesen-Koi dran: dein "+koiHeute(j)+". Stammtisch-Abend in diesem Jahr!":"Dein "+koiHeute(j)+". Abend in diesem Jahr: Dein Riesen-Koi schwimmt heute Abend über den Bildschirm."):null,
   n?h("p",{class:"titel ziel",id:"ziel"},naechsterFisch(j.serie)):null,
@@ -8102,7 +8104,7 @@ function wegeEinstellen(w){
   },"primary")));
 }
 /* ---------- Arbeitseinsatz am Fischteich: Mithelfen, Mitbringliste, Dank im Stammtisch-Jahr ---------- */
-const istEinsatz=t=>terminArtVon(t)==="arbeitseinsatz"||terminArtVon(t)==="dorffest";   /* das Dorffest ist auch ein Arbeitseinsatz */
+const istEinsatz=t=>["arbeitseinsatz","dorffest","hilfe"].includes(terminArtVon(t));   /* Dorffest und Mithilfe bei Mitgliedern zählen auch als Einsatz */
 const mitbringListe=t=>Array.isArray(t.mitbringen)?t.mitbringen.filter(x=>typeof x==="string"&&x.trim()).slice(0,10):[];
 function mitbringTeil(t){
  const dinge=mitbringListe(t); if(!dinge.length) return null;
@@ -9635,7 +9637,7 @@ function entpacke(text){
   return x;
  }catch(e){return null}
 }
-const terminKurz=t=>[t.titel||TERMIN_ART[t.art]||"Termin",tagText(t.datum)+(t.zeit?" um "+t.zeit+" Uhr":""),t.ort,t.notiz].filter(Boolean).join(", ");
+const terminKurz=t=>[t.titel||(TERMIN_ART[t.art]?artTitel(t.art):"Termin"),tagText(t.datum)+(t.zeit?" um "+t.zeit+" Uhr":""),t.ort,t.notiz].filter(Boolean).join(", ");
 
 /* --- beim Funktionär: zusammenstellen und senden --- */
 const leererEntwurf=()=>({datum:"",kreuze:{},t:{art:"sonstiges",titel:"",datum:"",zeit:"",ort:"",notiz:""},m:"",o:{neu:{nach:"",vor:"",tel:"",mail:"",geb:"",seit:""},aus:"",fn:{id:"",funktion:""},planer:["",""]}});
@@ -9777,7 +9779,7 @@ function liesMeldung(text){
  let t=null;
  if(x.t&&echterTag(x.t.datum)){
   const art=Object.keys(TERMIN_ART).includes(x.t.art)?x.t.art:"sonstiges";
-  t={datum:x.t.datum,zeit:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.t.zeit)?x.t.zeit:"",titel:sauber(x.t.titel,60)||(art==="sonstiges"?"Termin":TERMIN_ART[art]),ort:sauber(x.t.ort,60),notiz:sauber(x.t.notiz,300),art};
+  t={datum:x.t.datum,zeit:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.t.zeit)?x.t.zeit:"",titel:sauber(x.t.titel,60)||artTitel(art),ort:sauber(x.t.ort,60),notiz:sauber(x.t.notiz,300),art};
  }
  const m=sauber(x.m,1000);
  const e=typeof x.e==="string"&&x.e.trim().length<=80&&MAIL_FORM.test(x.e.trim())?x.e.trim():"";
