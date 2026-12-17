@@ -5790,14 +5790,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="17.12.2026, 08:58 Uhr";
+const APP_STAND="17.12.2026, 09:08 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.10.7";
+const APP_VERSION="3.10.8";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -7780,7 +7780,7 @@ function jahrKarte(){
   :runde>1?[h("span",{class:"krone",id:"koi-krone",title:"Koi-Krone","aria-hidden":"true"},KRONE()),runde+". Runde mit Koi-Krone: "+j.serie+" Abende in Folge. Jetzt bist du "+einFisch(aktuell)+"."]
   :"Du bist "+einFisch(aktuell)+": "+j.serie+(j.serie===1?" Abend":" Abende")+" in Folge.";
  /* Ein Tipp auf die Kachel öffnet die Anwesenheitsliste; Knöpfe und „So zählt dein Fang“ bleiben, was sie sind */
- const zurListe=e=>{if(e.target.closest("button,a,select,input,details")) return; $("nav-anwesenheit").click()};
+ const zurListe=e=>{if(e.target.closest("button,a,select,input,details")) return; zurMonatsliste()};
  return h("section",{class:"card jahr klickbar",id:"mein-jahr",onclick:zurListe},h("div",{class:"pad"},
   h("div",{class:"jahr-kopf"},h("h2",{class:"gruss",id:"gruss-name"},"Servus "+anrede(m)+"!"),n>=6&&j.da&&j.rang<=3?h("span",{class:"rang",id:"rang"},"Platz "+j.rang):null),
   n?h("p",{class:"satz"},h("b",{},j.da+" von "+n)," "+(n===1?"Abend":"Abenden")+" warst du "+j.jahr+" dabei."):h("p",{class:"satz"},j.jahr+" ist noch kein Abend eingetragen. Dein erster Fisch kommt beim nächsten Stammtisch."),
@@ -7790,7 +7790,6 @@ function jahrKarte(){
   koiHeute(j)?h("p",{class:"titel riesig",id:"riesig"},riesenAus||ruhig()?"Heute ist dein Riesen-Koi dran: dein "+koiHeute(j)+". Stammtisch-Abend in diesem Jahr!":"Dein "+koiHeute(j)+". Abend in diesem Jahr: Dein Riesen-Koi schwimmt heute Abend über den Bildschirm."):null,
   n?h("p",{class:"titel ziel",id:"ziel"},naechsterFisch(j.serie)):null,
   n?h("details",{class:"mehr fangregel",open:!!state.klapp.fangregel,ontoggle:e=>{state.klapp.fangregel=e.target.open}},h("summary",{id:"kl-fangregel"},"So zählt dein Fang"),h("div",{class:"pad small",id:"fangregel"},FANGREGEL)):null,
-  h("button",{class:"btn chip",id:"jahr-liste",style:"margin-top:8px;margin-right:6px",onclick:()=>$("nav-anwesenheit").click()},"Zur Anwesenheitsliste"),
   alsFunk()?h("button",{class:"btn chip",id:"ich-neu",style:"margin-top:8px",onclick:()=>{try{localStorage.removeItem(ICH_KEY)}catch(x){} render()}},"Ich bin jemand anderer"):null));
 }
 const MEIN_KEY="karpfen-mein-konto", SPERR_KEY="karpfen-versuche";
@@ -8106,6 +8105,13 @@ function wegeEinstellen(w){
    if(f.taxiTel.trim()){if(!TEL_FORM.test(f.taxiTel.trim())) return toast(TEL_FEHLER); neu.taxi={name:sauber(f.taxi,40),tel:f.taxiTel.trim()}}
    if(save("ausflug/wege",neu)){state.wegeForm=null; toast("Gespeichert.")}
   },"primary")));
+}
+/* Von „Mein Stammtisch-Jahr“ direkt zur Monatsliste der Anwesenheit, im laufenden Monat, für jeden */
+function zurMonatsliste(){
+ state.termForm=null; state.ym=today().slice(0,7); state.datum=null;
+ if(chef()) return geheZu("monat");
+ if(alsFunk()){state.klapp.monatsuebersicht=true; geheZu("abend"); const z=$("kl-monatsuebersicht"); if(z) z.scrollIntoView({block:"start"}); return}
+ geheZu("abend");
 }
 /* ---------- Arbeitseinsatz am Fischteich: Mithelfen, Mitbringliste, Dank im Stammtisch-Jahr ---------- */
 const istEinsatz=t=>["arbeitseinsatz","dorffest","hilfe"].includes(terminArtVon(t));   /* Dorffest und Mithilfe bei Mitgliedern zählen auch als Einsatz */
