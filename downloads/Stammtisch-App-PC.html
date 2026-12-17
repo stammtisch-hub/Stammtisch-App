@@ -5789,14 +5789,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="17.12.2026, 01:14 Uhr";
+const APP_STAND="17.12.2026, 08:27 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.10.4";
+const APP_VERSION="3.10.5";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -5954,7 +5954,8 @@ function viewEinstellungen(){
  const geraeteTeil=gapi?h("div",{class:"pad form",id:"geraete-teil",style:"border-bottom:1px solid var(--line)"},
   h("label",{class:"field"},h("span",{},"Geräte pro Code gleichzeitig"),h("select",{id:"geraete-max",onchange:e=>{save("einstellungen/geraete",{max:+e.target.value}); toast("Höchstens "+e.target.value+(e.target.value==="1"?" Gerät":" Geräte")+" pro Code.")}},
    [1,2,3,4,5].map(n=>h("option",{value:String(n),selected:n===gmax},n+(n===1?" Gerät":" Geräte"))))),
-  h("div",{class:"small"},"Meldet sich jemand auf einem weiteren Gerät an, wird das am längsten nicht benutzte Gerät abgemeldet. Gilt ab der nächsten Anmeldung.")):null;
+  h("div",{class:"small"},"Meldet sich jemand auf einem weiteren Gerät an, wird das am längsten nicht benutzte Gerät abgemeldet. Gilt ab der nächsten Anmeldung."),
+  h("div",{class:"small",id:"geraete-iphone"},"Gezählt werden Anmeldungen, nicht Handys: Am iPhone haben WhatsApp, Safari und das Symbol am Home-Bildschirm je einen eigenen Speicher. Ein einziges iPhone zählt darum oft 2 oder 3 Anmeldungen. Das ist kein Fehler. Nicht mehr benutzte Anmeldungen fallen bei der nächsten Anmeldung als Erste weg.")):null;
  if(!HANDY&&(!FREI||ONLINE)) out.push(mitOeffnen(()=>geraeteLaden(),klapp("zugang","Anmelde-Codes der Mitglieder",
   h("div",{class:"pad"},"Ohne eigenen Code kommt kein Mitglied in die App. Mit dem Code sieht jeder auch den eigenen offenen Betrag. Schick jedem seinen Code. Funktionäre bekommen zusätzlich einen Funktionärs-Code für Geburtstage und Jubiläen."),
   geraeteTeil,
@@ -5968,7 +5969,7 @@ function viewEinstellungen(){
       save("einstellungen/zugang",{codes:Object.assign({},zugangCodes(),{[m.id]:neuerCode(Object.values(zugangCodes()))}),fcodes:zugangFcodes(),mkeys:zugangMkeys()}); toast("Neuer Code für "+m.name+".");
      })):null),
    gapi&&codes[m.id]?h("div",{class:"geraete-zeile controls",id:"gz-"+m.id},
-    h("span",{class:"small"+(gZahl(m.id)>=gmax?" bad":""),id:"gn-"+m.id},state.geraete?(gZahl(m.id)===1?"1 Gerät angemeldet":gZahl(m.id)+" Geräte angemeldet"):"Geräte werden gezählt …"),
+    h("span",{class:"small",id:"gn-"+m.id},state.geraete?(gZahl(m.id)===1?"1 Anmeldung":gZahl(m.id)+" Anmeldungen"):"Anmeldungen werden gezählt …"),
     gZahl(m.id)?confirmButton("ga-"+m.id,"Alle Geräte abmelden","Wirklich alle abmelden?",()=>{
      gapi.geraeteAbmelden(m.id).then(n=>{state.geraete=Object.assign({},state.geraete,{[m.id]:0}); toast(m.name+" ist auf "+(+n||0)+(+n===1?" Gerät":" Geräten")+" abgemeldet. Der Code bleibt gleich."); render()},
       ()=>toast("Das ging gerade nicht. Bitte später nochmal."));
