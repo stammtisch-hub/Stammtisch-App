@@ -3652,10 +3652,10 @@ const anlassName=()=>Object.fromEntries(cfg().anlaesse.map(a=>[a.id,a.name]));
 
 /* ---------- Rechnen ---------- */
 const sonderSumme=e=>total((e&&e.sonder)||[],"cents");
-function cost(e,preise,frei){   // frei: Gastgeber der Jause, zahlt weder Anwesenheit noch Jause
+function cost(e,preise,frei){   // frei: Gastgeber der Jause, zahlt keine Jause, die Anwesenheit aber schon
  if(!e) return 0;
  const p=preise||START_PREISE;
- return (e.s==="da"?(frei?0:p.da):e.s==="weg"?p.weg:0)+(e.fische||0)*p.fisch+(e.jause&&!frei?p.jause*(e.partner?2:1):0)+sonderSumme(e);
+ return (e.s==="da"?p.da:e.s==="weg"?p.weg:0)+(e.fische||0)*p.fisch+(e.jause&&!frei?p.jause*(e.partner?2:1):0)+sonderSumme(e);
 }
 const hatDaten=e=>!!(e&&(e.s||cost(e)));
 const monthDoc=(ym=state.ym)=>Object.assign({versorger:"",ausgaben:[],einnahmen:[],zahlungen:[],bezahlt:{}},copy(docs("monate")[ym]||{}));
@@ -3743,7 +3743,7 @@ function calc(ym=state.ym){
   for(const a of faellig){
    const e=(a.eintraege||{})[m.id]; if(!e) continue;
    const p=a.preise||START_PREISE;
-   if(e.s==="da"){r.da++;if(a.gastgeber!==m.id)r.gebuehrDa+=p.da} if(e.s==="weg"){r.weg++;r.gebuehrWeg+=p.weg}
+   if(e.s==="da"){r.da++;r.gebuehrDa+=p.da} if(e.s==="weg"){r.weg++;r.gebuehrWeg+=p.weg}
    r.fische+=e.fische||0; r.fischGeld+=(e.fische||0)*p.fisch;
    if(e.jause&&a.gastgeber!==m.id){const n=e.partner?2:1; r.jause+=n;r.jauseGeld+=p.jause*n}
    r.sonder+=sonderSumme(e);
@@ -4012,7 +4012,7 @@ function viewAbend(c){
    if(!ev.target.checked){delete next.gastgeber; for(const e of Object.values(next.eintraege||{})) e.jause=false}
    save("abende/"+a.datum,next);
   }}),"Geburtstagsjause ("+eur(preise.jause)+" pro Teilnehmer)"),
-  jauseOn?h("label",{class:"field"},h("span",{},"Gastgeber (frei von "+eur(preise.da)+" und Jause)"),h("select",{id:"gastgeber",onchange:ev=>{
+  jauseOn?h("label",{class:"field"},h("span",{},"Gastgeber (zahlt keine Jause)"),h("select",{id:"gastgeber",onchange:ev=>{
     const next=copy(docs("abende")[a.datum]); if(ev.target.value) next.gastgeber=ev.target.value; else delete next.gastgeber;
     save("abende/"+a.datum,next);
    }},h("option",{value:""},"– niemand –"),liste.map(m=>h("option",{value:m.id,selected:a.gastgeber===m.id},m.name)))):null,
@@ -5790,14 +5790,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="17.12.2026, 09:08 Uhr";
+const APP_STAND="17.12.2026, 10:06 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.10.8";
+const APP_VERSION="3.10.9";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -6751,7 +6751,7 @@ function speichereTeilnahme(){
  if(!ids.length&&x.neu) return toast("Bitte mindestens eine Person antippen.");
  const gast=x.art==="jause"?x.gast||"":"", zahler=ids.filter(i=>i!==gast).length;
  const spaeter=x.art!=="jause"&&x.datum>today()?" Der Betrag zählt ab "+dlong(x.datum)+".":"";
- const meldung=zahler+(zahler===1?" Person schuldet ":" Personen schulden je ")+eur(cents)+"."+(gast?" "+memberName(gast)+" ist Gastgeber: keine Jause, keine Anwesenheitsgebühr.":"")+spaeter;
+ const meldung=zahler+(zahler===1?" Person schuldet ":" Personen schulden je ")+eur(cents)+"."+(gast?" "+memberName(gast)+" ist Gastgeber und zahlt keine Jause.":"")+spaeter;
  state.teilnahme=null;
  if(x.art==="jause"){
   const a=copy(docs("abende")[x.datum]||{datum:x.datum,preise:cfg().preise,eintraege:{}}); a.eintraege=a.eintraege||{};
@@ -6809,7 +6809,7 @@ function viewTeilnahme(){
    }},Object.keys(THEMEN).map(k=>h("option",{value:k,selected:x.art===k},THEMEN[k])))):h("b",{},THEMEN[x.art]),
   jause?null:feld("tn-titel",x,"titel",{placeholder:"Bezeichnung",maxlength:60,"aria-label":"Bezeichnung"}),
   zeile(jause?"Abend am":"Zu zahlen ab",h("input",{type:"date",id:"tn-datum",value:x.datum,onchange:e=>{x.datum=e.target.value;if(jause){jauseLaden(x);render()}}})),
-  jause?zeile("Gastgeber (ohne "+eur(cfg().preise.da)+" und Jause)",h("select",{id:"tn-gast",onchange:e=>{x.gast=e.target.value;$("tn-summe").textContent=summe()}},
+  jause?zeile("Gastgeber (zahlt keine Jause)",h("select",{id:"tn-gast",onchange:e=>{x.gast=e.target.value;$("tn-summe").textContent=summe()}},
    h("option",{value:""},"– niemand –"),liste.map(m=>h("option",{value:m.id,selected:x.gast===m.id},m.name)))):null,
   zeile("Betrag pro Person (€)",h("input",{type:"text",id:"tn-betrag",inputmode:"decimal",size:7,value:x.betrag,placeholder:"z. B. 25",oninput:e=>{x.betrag=e.target.value;$("tn-summe").textContent=summe()}})),
   ki?btn("tn-bild",x.liest?"Bild wird gelesen …":"Aus WhatsApp-Screenshot übernehmen",()=>$("umfrage-datei").click(),"",x.liest?{disabled:true}:{}):null,
