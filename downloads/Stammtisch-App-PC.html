@@ -5791,14 +5791,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="21.12.2026, 13:25 Uhr";
+const APP_STAND="21.12.2026, 13:50 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.12.0";
+const APP_VERSION="3.12.1";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -8711,7 +8711,7 @@ const AGT={
   o.connect(g); g.connect(this.haupt); o.start(t); o.stop(t+dauer+.05);
  },
  /* Ereignisse */
- wurf(){this.rausch(.55,{laut:.12,f:2600,f2:5200,q:6}); this.ton(520,.5,{laut:.04,f2:900,typ:"triangle"}); this.platsch(.35,.62)},
+ wurf(){this.rausch(.3,{laut:.06,typ:"bandpass",f:900,f2:300,q:1.5,weiss:true}); this.rausch(.62,{laut:.11,f:2600,f2:5200,q:6,verz:.38}); this.ton(520,.55,{laut:.035,f2:950,typ:"triangle",verz:.38})},
  platsch(st=.6,verz=0){this.rausch(.08+.3*st,{laut:.25*st+.08,typ:"lowpass",f:2400,f2:300,weiss:true,verz}); this.ton(260,.16,{laut:.18*st,f2:70,verz})},
  zupf(){this.ton(950,.07,{laut:.06,f2:520}); this.rausch(.06,{laut:.03,f:1800,q:2})},
  biss(){this.ton(240,.28,{laut:.3,f2:80}); this.rausch(.2,{laut:.12,typ:"lowpass",f:1500,f2:250}); this.ton(1400,.05,{laut:.05,typ:"square",verz:.02})},
@@ -9283,6 +9283,7 @@ function agNaechster(){
  AG.phase="warten"; AG.timer=agMisch(3,7,agRnd())*agKoeder().warte*AG_ZEITEN[AG.tz].warte*AG_SAISON[AG.sz].warte; AG.bereit=false; AG.zupfT=-9; AG.vorbeiIn=Math.min(AG.vorbeiIn,.8); AG.zeit=0; AG.haken=false; AG.schnur=null;
  AG.halten=false; AG.zeiger.clear();
  agAnsage("Warten …","ag-leise"); AGT.wurf();
+ AG.wurfA={t:0,gelandet:false}; AG.ring=2.4;   /* Wurf-Animation: ausholen, Pose fliegt im Bogen, landet, Köder sinkt */
  const hn=$("ag-hinweis"); if(hn) hn.textContent=AG.probe?"Probewurf: Warte, bis die Pose ganz abtaucht. Erst dann tippen.":AG.meldung||(AG.wurf<=2?"Erst tippen, wenn die Pose abtaucht. Ein kurzes Zupfen ist noch kein Biss.":"");
  AG.meldung="";
 }
@@ -9292,7 +9293,7 @@ function agDruck(unten){
  if(AG.pause||AG.sperre>0) return;
  const p=AG.phase;
  if(p==="warten"||p==="anschwimmen"){
-  if(AG.zeit<.7) return;                 /* Nachklick vom Knopf „Nächster Wurf“ gilt nicht */
+  if(AG.zeit<.7||AG.wurfA) return;       /* Nachklick vom Knopf „Nächster Wurf“ und Tippen während des Wurfs gelten nicht */
   return agFehl(AG.t-AG.zupfT<1.4?"Zu früh angeschlagen, es hat nur gezupft.":"Zu früh gezogen.","schreck");
  }
  if(p==="biss"){agDrillStart(); return}
@@ -9407,6 +9408,11 @@ function agEnde(){
 function agSchritt(dt){
  const A=AG, F=A.fisch, bm=A.basis;
  A.t+=dt; A.zeit+=dt; if(A.sperre>0) A.sperre-=dt; if(A.zupf>0) A.zupf=Math.max(0,A.zupf-dt);
+ if(A.wurfA){
+  A.wurfA.t+=dt;
+  if(!A.wurfA.gelandet&&A.wurfA.t>=AG_WURF.landen){A.wurfA.gelandet=true; agSpritzer(A.bx,9); A.wellen.push({x:A.bx,r:3,a:.8})}
+  if(A.wurfA.t>=AG_WURF.ende||A.phase!=="warten") A.wurfA=null;
+ }
  if(A.phase==="warten"){
   A.timer-=dt; A.ring-=dt;
   if(A.ring<=0){A.ring=1.6+agZ()*1.8; A.wellen.push({x:A.bx,r:2,a:.32})}
@@ -9553,6 +9559,33 @@ function agFangMitte(F,u){
  return {mx,my,rot,b,cx:mx-(lx*co-ly*si),cy:my-(lx*si+ly*co)};
 }
 /* ---------- Zeichnen ---------- */
+/* Zeitplan des Wurfs (Sekunden): ausholen, Pose loslassen, aufklatschen, Köder hat die Tiefe erreicht */
+const AG_WURF={los:.42,landen:1.05,ende:1.9};
+/* Rute: der Griff liegt links außerhalb des Bildes, die Spitze ragt über dem Wasser ins Bild.
+   Beim Wurf holt sie nach hinten aus, schnellt vor und federt nach; im Drill biegt sie sich je nach Zug. */
+function agRutenSpitze(t,w,hh,sy,zug){
+ const bx=-w*.05, by=sy+hh*.11, zx=w*.2, zy=Math.max(hh*.075,sy-hh*.085), L=Math.hypot(zx-bx,zy-by), a0=Math.atan2(zy-by,zx-bx);
+ let a=a0;
+ if(t<.3) a=a0-.38*Math.sin(t/.3*Math.PI/2);                                  /* ausholen */
+ else if(t<.5) a=agMisch(a0-.38,a0+.32,(t-.3)/.2);                            /* vorschnellen */
+ else if(t<1.5){const q=(t-.5)/1; a=a0+.32*Math.exp(-q*4)*Math.cos(q*9)}       /* nachfedern */
+ a+=(zug||0)*.32;                                                              /* Zug des Fisches biegt die Spitze nach unten */
+ const k=1-(zug||0)*.1;
+ return {x:bx+Math.cos(a)*L*k,y:by+Math.sin(a)*L*k,bx,by,zug:zug||0,schwung:t>.3&&t<.62};
+}
+function agRute(c,tip){
+ const bx=tip.bx, by=tip.by, dx=tip.x-bx, dy=tip.y-by, L=Math.hypot(dx,dy)||1, nx=-dy/L, ny=dx/L;
+ const bieg=(tip.schwung?.12:.035)*L+tip.zug*.16*L;                            /* Biegung quer zur Rute, Richtung Wasser */
+ const kx=bx+dx*.6-nx*bieg, ky=by+dy*.6-ny*bieg;
+ c.save(); c.lineCap="round";
+ c.strokeStyle="rgba(0,0,0,.25)"; c.lineWidth=5; c.beginPath(); c.moveTo(bx,by+3); c.quadraticCurveTo(kx,ky+3,tip.x,tip.y+3); c.stroke();
+ c.strokeStyle="#2b2118"; c.lineWidth=8; c.beginPath(); c.moveTo(bx,by); c.lineTo(bx+dx*.2,by+dy*.2); c.stroke();               /* Korkgriff */
+ c.strokeStyle="#8a6a44"; c.lineWidth=6; c.beginPath(); c.moveTo(bx+dx*.03,by+dy*.03); c.lineTo(bx+dx*.17,by+dy*.17); c.stroke();
+ c.strokeStyle="#3a3632"; c.lineWidth=3.4; c.beginPath(); c.moveTo(bx+dx*.18,by+dy*.18); c.quadraticCurveTo(kx,ky,tip.x,tip.y); c.stroke();
+ c.strokeStyle="rgba(230,226,214,.35)"; c.lineWidth=1; c.beginPath(); c.moveTo(bx+dx*.3-nx*1.2,by+dy*.3-ny*1.2); c.quadraticCurveTo(kx-nx*1.2,ky-ny*1.2,tip.x,tip.y); c.stroke();
+ c.fillStyle="#d8dede"; c.beginPath(); c.arc(tip.x,tip.y,1.8,0,6.3); c.fill();                                                    /* Spitzenring */
+ c.restore();
+}
 function agSchnur(c,x1,y1,x2,y2){
  c.strokeStyle="rgba(252,248,238,.88)"; c.lineWidth=1.3; c.beginPath(); c.moveTo(x1,y1);
  c.quadraticCurveTo((x1+x2)/2,(y1+y2)/2-(Math.hypot(x2-x1,y2-y1)*.03+2),x2,y2); c.stroke();
@@ -9593,7 +9626,8 @@ function agZeichnen(){
  for(const g of gs) agFischZeichnen(c,g,g.x,g.y,g.b,agDrehung(g),g.alpha,g.dunst);
  for(const s of A.vorbei) agFischZeichnen(c,s,s.x,s.y,s.b,agDrehung(s),1,0);
  /* Schnur, Pose, Haken, Fisch */
- const rx=w*.08, ry=-20, hakenAn=A.phase==="drill"||A.phase==="fang"||(A.phase==="weg"&&A.haken);
+ const ruteZug=A.phase==="drill"&&A.d?agKlemm(A.d.sp,0,1):A.phase==="fang"?.55:0;
+ const RT=agRutenSpitze(A.wurfA?A.wurfA.t:9,w,hh,sy,ruteZug), rx=RT.x, ry=RT.y, hakenAn=A.phase==="drill"||A.phase==="fang"||(A.phase==="weg"&&A.haken);
  c.lineCap="round";
  const sichtbar=F.yaw!==undefined&&!F.versteckt;
  if(A.phase==="drill"){
@@ -9615,16 +9649,37 @@ function agZeichnen(){
   if(A.phase==="biss") bobY=sy+6+Math.sin(t*14)*2;
   else if(A.phase==="anschwimmen"&&F.nippen>0) bobY+=Math.sin(F.t2*21)*2.4*Math.min(1,F.nippen*2.5)+1;
   else if(A.zupf>0){const q=A.zupf/.34; bobY+=Math.sin(q*Math.PI)*3.2+Math.sin(A.t*40)*q}
-  agSchnur(c,rx,ry,A.bx,bobY);
-  c.strokeStyle="rgba(252,248,238,.55)"; c.lineWidth=1.1; c.beginPath(); c.moveTo(A.bx,bobY+4); c.lineTo(A.bx,A.hy); c.stroke();
-  /* Haken mit Köder */
-  c.strokeStyle="#d8dede"; c.lineWidth=1.6; c.beginPath(); c.moveTo(A.bx,A.hy); c.lineTo(A.bx,A.hy+7); c.arc(A.bx-3.5,A.hy+7,3.5,0,Math.PI*.95); c.stroke();
-  agKoederZeichnen(c,A.bx-3,A.hy+6,A.koeder,t);
+  /* Wurf: Rute holt aus, die Pose fliegt im Bogen hinaus, landet, dann sinkt der Köder auf die gewählte Tiefe */
+  let poseX=A.bx, hakenY=A.hy, tip={x:rx,y:ry}, fliegt=false;
+  const W=A.wurfA;
+  if(W){
+   if(W.t<AG_WURF.los){poseX=tip.x+4; bobY=tip.y+22; fliegt=true}
+   else if(W.t<AG_WURF.landen){
+    const q=(W.t-AG_WURF.los)/(AG_WURF.landen-AG_WURF.los), e=q*(2-q);
+    const x0=tip.x+4, y0=tip.y+22, hoch=Math.max(0,Math.min(hh*.1,Math.min(y0,sy)-30));
+    poseX=agMisch(x0,A.bx,e); bobY=agMisch(y0,sy-5,q)-Math.sin(Math.PI*q)*hoch; fliegt=true;
+   }else{
+    const q=agKlemm((W.t-AG_WURF.landen)/(AG_WURF.ende-AG_WURF.landen),0,1);
+    bobY+=Math.sin(q*18)*4*(1-q);                                   /* Pose wippt nach dem Aufklatschen */
+    hakenY=agMisch(sy+8,A.hy,1-Math.pow(1-q,2));                   /* Köder sinkt */
+   }
+  }
+  agSchnur(c,tip.x,tip.y,poseX,bobY);
+  if(!fliegt){
+   c.strokeStyle="rgba(252,248,238,.55)"; c.lineWidth=1.1; c.beginPath(); c.moveTo(poseX,bobY+4); c.lineTo(poseX,hakenY); c.stroke();
+   /* Haken mit Köder */
+   c.strokeStyle="#d8dede"; c.lineWidth=1.6; c.beginPath(); c.moveTo(poseX,hakenY); c.lineTo(poseX,hakenY+7); c.arc(poseX-3.5,hakenY+7,3.5,0,Math.PI*.95); c.stroke();
+   agKoederZeichnen(c,poseX-3,hakenY+6,A.koeder,t);
+  }else{
+   /* in der Luft: Köder hängt kurz unter der Pose */
+   c.strokeStyle="rgba(252,248,238,.55)"; c.lineWidth=1; c.beginPath(); c.moveTo(poseX,bobY+4); c.lineTo(poseX-2,bobY+16); c.stroke();
+   agKoederZeichnen(c,poseX-5,bobY+16,A.koeder,t);
+  }
   /* Pose */
   const g=c.createLinearGradient(0,bobY-9,0,bobY+9); g.addColorStop(0,"#ee4a40"); g.addColorStop(.5,"#ee4a40"); g.addColorStop(.52,"#f8f4ea"); g.addColorStop(1,"#d6d1c2");
-  c.fillStyle=g; c.beginPath(); c.ellipse(A.bx,bobY,6,9,0,0,6.3); c.fill();
+  c.fillStyle=g; c.beginPath(); c.ellipse(poseX,bobY,6,9,0,0,6.3); c.fill();
   c.strokeStyle="rgba(0,0,0,.32)"; c.lineWidth=.8; c.stroke();
-  c.fillStyle="rgba(255,255,255,.7)"; c.beginPath(); c.ellipse(A.bx-2,bobY-3,1.6,3,0,0,6.3); c.fill();
+  c.fillStyle="rgba(255,255,255,.7)"; c.beginPath(); c.ellipse(poseX-2,bobY-3,1.6,3,0,0,6.3); c.fill();
   if(sichtbar&&(A.phase==="anschwimmen"||A.phase==="biss"||A.phase==="weg")){
    agFischZeichnen(c,F,F.x,F.y,F.b,agDrehung(F),1,0);
   }
@@ -9636,6 +9691,7 @@ function agZeichnen(){
    c.fillStyle="#e23b46"; c.font="700 19px system-ui,sans-serif"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("!",0,1); c.restore();
   }
  }
+ agRute(c,RT);
  /* Pflanzen ganz vorne, vor den Fischen: geben dem Bild Tiefe */
  agPflanze(c,w*.015,hh+6,hh*.3,t,21,2); agPflanze(c,w*.985,hh+6,hh*.24,t,27,2);
  /* Luftbläschen */
