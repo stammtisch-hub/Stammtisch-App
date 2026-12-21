@@ -11,4 +11,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - run: curl -fsS -m 60 -X POST -H "Content-Type: application/json" -d '{}' https://heqiajpsoviddfoczkze.supabase.co/functions/v1/stk-push || true
+      - name: Versand anstossen
+        run: |
+          curl -sS -m 60 -X POST -H "Content-Type: application/json" -d '{}' https://heqiajpsoviddfoczkze.supabase.co/functions/v1/stk-push || true
