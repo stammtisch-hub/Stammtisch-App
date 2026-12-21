@@ -1081,7 +1081,7 @@ html.gross{font-size:118%}html.gross body{font-size:19.4px}.schieb .btn{min-widt
 .held{position:relative}
 .held.teich{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .teich-hinweis{position:absolute;right:2px;right:max(2px,calc(50% - var(--foto-breite) / 2 + 8px));top:14px;background:rgba(12,26,20,.78);color:#f4ecdc;border:1px solid rgba(217,184,119,.6);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:700;pointer-events:none}
-.card.jahr.klickbar{cursor:pointer}
+.card.klickbar{cursor:pointer}
 .card.jahr{background:linear-gradient(165deg,#1c3a2c,#0e1d17);color:#f4ecdc;border:1.5px solid #b9975b}
 .jahr .pad{padding-top:14px}
 .jahr-kopf{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -6389,14 +6389,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="21.12.2026, 11:16 Uhr";
+const APP_STAND="21.12.2026, 11:47 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.11.1";
+const APP_VERSION="3.11.2";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -8920,13 +8920,15 @@ function viewStart(c){
  const nach=seite=>()=>geheZu(seite), k=chef(), f=alsFunk(), r=rolle(), monat=today().slice(0,7);
  const jetzt=seite=>()=>{state.ym=today().slice(0,7);geheZu(seite)};
  const zurStart=seite=>()=>{state.zurueck="start";geheZu(seite)};
+ /* Vorschau-Karten: ein Tipp darauf öffnet den Bereich unten in der Leiste (Knöpfe in der Karte bleiben, was sie sind) */
+ const vorschau=(el,nav)=>{if(!el) return el; el.classList.add("klickbar"); el.addEventListener("click",e=>{if(e.target.closest("button,a,select,input,textarea,details,label")) return; const z=$(nav); if(z) z.click()}); return el};
  const naechstes=()=>{
   const t=naechsterTermin(), ab=termine().find(x=>x.faellt&&x.datum>=today()&&(!t||x.datum<t.datum)), gb=startGeburtstage();
-  return card("Nächster Termin",
+  return vorschau(card("Nächster Termin",
    ab?h("div",{class:"pad",id:"abgesagt"},h("b",{class:"bad"},"Achtung: Am "+tagText(ab.datum)+" fällt der Stammtisch aus.")):null,
    t?h("div",{class:"pad"},terminZeile(t)):leer("Noch kein Termin eingetragen."),
    k&&termine().some(x=>x.datum===today()&&!x.faellt&&terminArtVon(x)==="stammtisch")?h("div",{class:"pad aktionen",style:"padding-top:0"},btn("start-abend","Wer ist da? ankreuzen",()=>erfasse(today()),"primary")):null,
-   gb.length?h("div",{id:"start-geb"},gb.slice(0,5).map(g=>geburtstagsZeile(g,"sg-")),gb.length>5?h("div",{class:"pad small"},"+ "+(gb.length-5)+" weitere unter „Termine“"):null):null);
+   gb.length?h("div",{id:"start-geb"},gb.slice(0,5).map(g=>geburtstagsZeile(g,"sg-")),gb.length>5?h("div",{class:"pad small"},"+ "+(gb.length-5)+" weitere unter „Termine“"):null):null),"nav-termine");
  };
  const versorger=versorgerName(monat), naechst=naechsterTermin(), wann=naechst?"Nächster: "+dshort(naechst.datum):null;
  const mitglieder=aktive().length;
@@ -8954,13 +8956,15 @@ function viewStart(c){
   termin:naechstes,
   knoepfe:()=>{
    const sicht=sichtbarIn("knoepfe",knoepfeListe(r)).map(([id])=>id);
-   if(r!=="kassier"||((ordnungAlle()[r]||{}).knoepfe||[]).length) return h("div",{class:"kacheln",id:"knoepfe"},sicht.map(id=>knopf[id]()));
+   /* Mitglieder und Funktionäre: die Hauptbereiche sind unten in der Leiste, die Kacheln sind „Mehr“ */
+   if(r!=="kassier") return sicht.length?h("div",{id:"mehr"},h("h3",{class:"kachel-gruppe",id:"mehr-titel"},"Mehr"),h("div",{class:"kacheln",id:"knoepfe"},sicht.map(id=>knopf[id]()))):null;
+   if(((ordnungAlle()[r]||{}).knoepfe||[]).length) return h("div",{class:"kacheln",id:"knoepfe"},sicht.map(id=>knopf[id]()));
    /* Für den Kassier nach Aufgaben geordnet: am Abend, Geld, Verein, Freizeit */
    const gruppen=KACHEL_GRUPPEN.map(([titel,ids])=>[titel,ids.filter(id=>sicht.includes(id))]), drin=[].concat(...KACHEL_GRUPPEN.map(g=>g[1]));
    const rest=sicht.filter(id=>!drin.includes(id)); if(rest.length) gruppen.push(["Weitere",rest]);
    return h("div",{id:"knoepfe",class:"kachel-gruppen"},gruppen.filter(g=>g[1].length).map(([titel,ids])=>[h("h3",{class:"kachel-gruppe"},titel),h("div",{class:"kacheln"},ids.map(id=>knopf[id]()))]));
   },
-  mitteilungen:()=>{const neu=mitteilungen().slice(0,2); return card("Neueste Mitteilungen",neu.length?h("div",{},neu.map(m=>mitteilungZeile(m))):leer("Noch keine Mitteilungen."))}};
+  mitteilungen:()=>{const neu=mitteilungen().slice(0,2); return vorschau(card("Neueste Mitteilungen",neu.length?h("div",{},neu.map(m=>mitteilungZeile(m))):leer("Noch keine Mitteilungen.")),"nav-mitteilungen")}};
  const hinweis=k?null:planerHinweis();
  /* Steht ein Geburtstag oder Jubiläum unmittelbar bevor, rückt er für Kassier und Funktionäre ganz nach oben */
  if(HANDY&&chef()){const n=agOffen().length; out.push(btn("start-abgleich",n?"Abgleichen · "+n+(n===1?" Änderung":" Änderungen")+" offen":"Abgleichen · alles übertragen",()=>{state.ag={};geheZu("abgleich")},n?"primary ag-start":"ag-start"))}
