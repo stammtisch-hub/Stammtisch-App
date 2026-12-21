@@ -6389,14 +6389,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="21.12.2026, 11:08 Uhr";
+const APP_STAND="21.12.2026, 11:16 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.11.0";
+const APP_VERSION="3.11.1";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -9722,7 +9722,7 @@ function agFangbuch(zurueck){
  const a=agBuchLesen(), name=id=>(ANGELFISCHE.find(f=>f.id===id)||{}).name||id, kName=id=>(AG_KOEDER.find(k=>k.id===id)||{}).name||"";
  const arten=ANGELFISCHE.map(f=>{const l=a.filter(x=>x.id===f.id); if(!l.length) return null; const b=l.slice().sort((x,y)=>y.kg-x.kg)[0];
   return h("li",{},h("span",{},f.name+" ("+l.length+")"),h("b",{},agKg(b.kg)+" · "+b.cm+" cm"))}).filter(Boolean);
- const letzte=a.slice(-12).reverse().map(x=>h("li",{class:x.r?"leer":"",title:x.k?"Köder: "+kName(x.k):""},h("span",{},tippDatum(x.d).replace(/\d{4}$/,"")),h("span",{},name(x.id)+(x.r?" (zurück)":"")),h("b",{},agKg(x.kg)+" · "+x.cm+" cm")));
+ const letzte=a.slice(-12).reverse().map(x=>h("li",{class:x.r?"leer":"",title:x.k?"Köder: "+kName(x.k)+(x.t?" · Tiefe: "+((AG_TIEFEN.find(q=>q.id===x.t)||{}).name||""):""):""},h("span",{},tippDatum(x.d).replace(/\d{4}$/,"")),h("span",{},name(x.id)+(x.r?" (zurück)":"")),h("b",{},agKg(x.kg)+" · "+x.cm+" cm")));
  let sicher=false;
  const loesch=btn("ag-fb-loeschen","Fangbuch löschen",()=>{
   if(!sicher){sicher=true; loesch.textContent="Wirklich alles löschen?"; return}
@@ -9862,7 +9862,7 @@ function agErgebnis(ok){
    else text="Zurückgesetzt: zählt nicht, steht aber im Fangbuch.";
    AG.summe=Math.max(0,Math.round((AG.summe+wert)*10)/10);
    AG.erg.push({ok:true,name:f2.name,kg:f2.kg,cm:f2.cm,mit,unter,schon,wert});
-   agBuchEintrag({d:today(),id:f2.id,kg:f2.kg,cm:f2.cm,k:AG.koeder,z:AG.tz,r:!mit});
+   agBuchEintrag({d:today(),id:f2.id,kg:f2.kg,cm:f2.cm,k:AG.koeder,t:AG.tiefe,z:AG.tz,r:!mit});
    AG.meldung=text; agTop(); geh();
   };
   agKarte(h("h2",{},"Petri Heil! "+f2.art+" "+f2.name+"."),
@@ -9874,11 +9874,11 @@ function agErgebnis(ok){
    h("p",{class:"ag-klein"},"Gesamt: "+agKg(AG.summe)),
    h("div",{class:"ag-knoepfe"},btn("ag-weiter","Mitnehmen · "+weiterText,()=>entscheide(true),"primary voll"),
     btn("ag-zurueck","Zurücksetzen · "+weiterText,()=>entscheide(false))),
-   letzter?null:agKoederWahl());
+   letzter?null:agKoederWahl(),letzter?null:agTiefeWahl());
  }else{
   AG.erg.push({ok:false});
   agKarte(h("h2",{},"Entwischt!"),h("p",{},AG.grund||"Der Fisch ist weg."),
-   h("p",{class:"ag-klein"},"Gesamt: "+agKg(AG.summe)),h("div",{class:"ag-knoepfe"},btn("ag-weiter",weiterText,geh,"primary voll")),letzter?null:agKoederWahl());
+   h("p",{class:"ag-klein"},"Gesamt: "+agKg(AG.summe)),h("div",{class:"ag-knoepfe"},btn("ag-weiter",weiterText,geh,"primary voll")),letzter?null:agKoederWahl(),letzter?null:agTiefeWahl());
  }
 }
 function agEnde(){
