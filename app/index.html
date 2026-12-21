@@ -6389,14 +6389,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="21.12.2026, 11:47 Uhr";
+const APP_STAND="21.12.2026, 13:03 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.11.2";
+const APP_VERSION="3.11.3";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -8956,8 +8956,8 @@ function viewStart(c){
   termin:naechstes,
   knoepfe:()=>{
    const sicht=sichtbarIn("knoepfe",knoepfeListe(r)).map(([id])=>id);
-   /* Mitglieder und Funktionäre: die Hauptbereiche sind unten in der Leiste, die Kacheln sind „Mehr“ */
-   if(r!=="kassier") return sicht.length?h("div",{id:"mehr"},h("h3",{class:"kachel-gruppe",id:"mehr-titel"},"Mehr"),h("div",{class:"kacheln",id:"knoepfe"},sicht.map(id=>knopf[id]()))):null;
+   /* Mitglieder und Funktionäre: die Hauptbereiche sind unten in der Leiste, die Kacheln sind die Extras */
+   if(r!=="kassier") return sicht.length?h("div",{class:"kacheln",id:"knoepfe"},sicht.map(id=>knopf[id]())):null;
    if(((ordnungAlle()[r]||{}).knoepfe||[]).length) return h("div",{class:"kacheln",id:"knoepfe"},sicht.map(id=>knopf[id]()));
    /* Für den Kassier nach Aufgaben geordnet: am Abend, Geld, Verein, Freizeit */
    const gruppen=KACHEL_GRUPPEN.map(([titel,ids])=>[titel,ids.filter(id=>sicht.includes(id))]), drin=[].concat(...KACHEL_GRUPPEN.map(g=>g[1]));
