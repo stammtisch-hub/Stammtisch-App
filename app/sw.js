@@ -36,3 +36,21 @@ self.addEventListener("fetch", function (e) {
   ]));
   e.waitUntil(holen.catch(function () {}));   /* auch bei langsamem Netz die neue Fassung fertig laden und merken */
 });
+/* Benachrichtigungen: Text kommt vom Versand-Dienst des Stammtischs (nur Termine, Mitteilungen, Erinnerungen) */
+self.addEventListener("push", function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { text: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(String(d.titel || "Stammtisch").slice(0, 60), {
+    body: String(d.text || "Es gibt Neues in der Stammtisch-App.").slice(0, 200),
+    tag: String(d.tag || "stammtisch").slice(0, 60),
+    icon: "icon-192.png", badge: "icon-192.png", lang: "de", renotify: true,
+    data: { url: SEITE }
+  }));
+});
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (fenster) {
+    for (var i = 0; i < fenster.length; i++) if (fenster[i].url.indexOf(SEITE) === 0 && "focus" in fenster[i]) return fenster[i].focus();
+    return self.clients.openWindow ? self.clients.openWindow(SEITE) : null;
+  }));
+});
