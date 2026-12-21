@@ -5791,14 +5791,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="21.12.2026, 13:03 Uhr";
+const APP_STAND="21.12.2026, 13:25 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.11.3";
+const APP_VERSION="3.12.0";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -8661,12 +8661,101 @@ function agFang(f){
 }
 const agZ=()=>Math.random();
 const AG_AKTIV=["warten","anschwimmen","biss","drill","fang","weg"];
+/* ---------- Ton im Angelspiel ----------
+   Alle Geräusche entstehen in der App (Web Audio), es gibt keine Tondateien. Standard: aus. Der Knopf oben merkt sich die Wahl.
+   Am iPhone bleibt es still, solange der Lautlos-Schalter an ist. */
+const AG_TON_KEY="karpfen-angeln-ton";
+const AGT={
+ ctx:null, haupt:null, wasser:null, naechstVogel:0, naechstGrille:0, klickT:0, rauschen:null,
+ an(){try{return localStorage.getItem(AG_TON_KEY)==="an"}catch(e){return false}},
+ setzen(an){try{localStorage.setItem(AG_TON_KEY,an?"an":"aus")}catch(e){} if(an) this.start(); else this.stopp()},
+ bereit(){return !!(this.ctx&&this.ctx.state==="running"&&this.an())},
+ start(){
+  if(!this.an()) return;
+  try{
+   if(!this.ctx){const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; this.ctx=new AC();
+    this.haupt=this.ctx.createGain(); this.haupt.gain.value=.7; this.haupt.connect(this.ctx.destination);
+    /* Rauschen einmal erzeugen (2 s), alle Geräusche bedienen sich daraus */
+    const n=this.ctx.sampleRate*2, b=this.ctx.createBuffer(1,n,this.ctx.sampleRate), d=b.getChannelData(0); let last=0;
+    for(let i=0;i<n;i++){const w=Math.random()*2-1; last=(last+.02*w)/1.02; d[i]=last*3.5}   /* braunes Rauschen: weich, wie Wasser */
+    this.rauschen=b;
+    const w2=this.ctx.createBuffer(1,n,this.ctx.sampleRate), d2=w2.getChannelData(0); for(let i=0;i<n;i++) d2[i]=Math.random()*2-1;
+    this.weiss=w2;
+   }
+   if(this.ctx.state==="suspended") this.ctx.resume().catch(()=>{});
+   if(!this.wasser) this.wasserStart();
+  }catch(e){}
+ },
+ stopp(){try{if(this.wasser){this.wasser.src.stop(); this.wasser=null} if(this.ctx) this.ctx.suspend().catch(()=>{})}catch(e){}},
+ schliessen(){try{if(this.wasser){this.wasser.src.stop(); this.wasser=null} if(this.ctx){this.ctx.close().catch(()=>{}); this.ctx=null}}catch(e){this.ctx=null}},
+ pause(an){try{if(!this.ctx) return; if(an) this.ctx.suspend().catch(()=>{}); else if(this.an()) this.ctx.resume().catch(()=>{})}catch(e){}},
+ /* leises, wogendes Plätschern als Hintergrund */
+ wasserStart(){
+  const c=this.ctx, src=c.createBufferSource(); src.buffer=this.rauschen; src.loop=true;
+  const lp=c.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=420;
+  const g=c.createGain(); g.gain.value=.05;
+  const lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=.13; lg.gain.value=.022; lfo.connect(lg); lg.connect(g.gain); lfo.start();
+  src.connect(lp); lp.connect(g); g.connect(this.haupt); src.start(); this.wasser={src,g};
+ },
+ rausch(dauer,{laut=.3,typ="bandpass",f=1200,f2=null,q=1,weiss=true,an=.005,verz=0}={}){
+  if(!this.bereit()) return; const c=this.ctx, t=c.currentTime+verz;
+  const src=c.createBufferSource(); src.buffer=weiss?this.weiss:this.rauschen; src.loop=true;
+  const fi=c.createBiquadFilter(); fi.type=typ; fi.frequency.setValueAtTime(f,t); if(f2) fi.frequency.exponentialRampToValueAtTime(f2,t+dauer); fi.Q.value=q;
+  const g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(laut,t+an); g.gain.exponentialRampToValueAtTime(.0005,t+dauer);
+  src.connect(fi); fi.connect(g); g.connect(this.haupt); src.start(t,Math.random()); src.stop(t+dauer+.05);
+ },
+ ton(f,dauer,{laut=.2,f2=null,typ="sine",an=.004,verz=0}={}){
+  if(!this.bereit()) return; const c=this.ctx, t=c.currentTime+verz, o=c.createOscillator(), g=c.createGain();
+  o.type=typ; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+dauer);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(laut,t+an); g.gain.exponentialRampToValueAtTime(.0005,t+dauer);
+  o.connect(g); g.connect(this.haupt); o.start(t); o.stop(t+dauer+.05);
+ },
+ /* Ereignisse */
+ wurf(){this.rausch(.55,{laut:.12,f:2600,f2:5200,q:6}); this.ton(520,.5,{laut:.04,f2:900,typ:"triangle"}); this.platsch(.35,.62)},
+ platsch(st=.6,verz=0){this.rausch(.08+.3*st,{laut:.25*st+.08,typ:"lowpass",f:2400,f2:300,weiss:true,verz}); this.ton(260,.16,{laut:.18*st,f2:70,verz})},
+ zupf(){this.ton(950,.07,{laut:.06,f2:520}); this.rausch(.06,{laut:.03,f:1800,q:2})},
+ biss(){this.ton(240,.28,{laut:.3,f2:80}); this.rausch(.2,{laut:.12,typ:"lowpass",f:1500,f2:250}); this.ton(1400,.05,{laut:.05,typ:"square",verz:.02})},
+ haken(){this.ton(180,.08,{laut:.2,typ:"square",f2:120}); this.rausch(.05,{laut:.15,f:3000,q:3})},
+ klick(laut){if(!this.bereit()) return; this.rausch(.022,{laut,f:3400,q:5,an:.001}); this.ton(2200,.018,{laut:laut*.35,typ:"square",an:.001})},
+ /* Rolle im Drill: zieht der Fisch Schnur, ratscht die Bremse schnell und laut; beim Einholen gleichmäßig leise */
+ drill(dt,zieht,holt){
+  if(!this.bereit()) return; const rate=zieht>0?18+30*zieht:holt?11:0; if(!rate) return;
+  this.klickT-=dt; if(this.klickT<=0){this.klickT=1/rate*(.85+Math.random()*.3); this.klick(zieht>0?.06+.08*zieht:.035)}
+ },
+ fang(){this.platsch(1); this.rausch(.6,{laut:.1,typ:"highpass",f:2500,verz:.05})},
+ jubel(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>this.ton(f,.35,{laut:.09,typ:"triangle",verz:i*.09}))},
+ weg(){this.ton(330,.35,{laut:.07,f2:150,typ:"triangle"}); this.rausch(.25,{laut:.05,typ:"lowpass",f:900,f2:200})},
+ riss(){this.ton(2400,.05,{laut:.12,typ:"square",f2:900}); this.rausch(.12,{laut:.1,f:4000,q:2})},
+ /* Natur: am Morgen und untertags Vögel, am Abend und in der Nacht Grillen, nachts ab und zu ein Frosch */
+ natur(dt,tz){
+  if(!this.bereit()) return; const t=this.ctx.currentTime;
+  if((tz==="morgen"||tz==="tag")&&t>this.naechstVogel){
+   this.naechstVogel=t+3+Math.random()*7; const b=2200+Math.random()*1800, n=2+Math.floor(Math.random()*4);
+   for(let i=0;i<n;i++) this.ton(b*(1+.15*Math.random()),.09+Math.random()*.06,{laut:.025,f2:b*(1.3+.4*Math.random()),verz:i*.13});
+  }
+  if((tz==="abend"||tz==="nacht")&&t>this.naechstGrille){
+   this.naechstGrille=t+1.2+Math.random()*2.5; const f=4300+Math.random()*500;
+   for(let i=0;i<3+Math.floor(Math.random()*3);i++) this.ton(f,.035,{laut:.012,typ:"square",verz:i*.06});
+   if(tz==="nacht"&&Math.random()<.12) this.ton(140,.22,{laut:.05,f2:95,typ:"sawtooth",verz:.4});
+  }
+ }
+};
+function agTonKnopf(){
+ const an=AGT.an();
+ const k=h("button",{id:"ag-ton",class:"ag-x","aria-label":an?"Ton ausschalten":"Ton einschalten","aria-pressed":String(an),onclick:e=>{
+  e.stopPropagation(); const neu=!AGT.an(); AGT.setzen(neu); const x=agTonKnopf(); k.replaceWith(x);
+ }});
+ k.innerHTML=an?'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+  :'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+ return k;
+}
 function angelnStart(){
  if(AG) return;
  const cv=h("canvas",{id:"ag-cv","aria-hidden":"true"});
  const ov=h("div",{id:"angeln",role:"dialog","aria-label":"Angeln"},cv,
   h("div",{class:"ag-top"},
    h("button",{id:"ag-zu",class:"ag-x","aria-label":"Pause oder Spiel schließen",onclick:agZurueck},"✕"),
+   agTonKnopf(),
    h("span",{id:"ag-wurf"},""),h("b",{id:"ag-kg"},"")),
   h("div",{id:"ag-ansage","aria-live":"polite"}),
   h("div",{id:"ag-hinweis"}));
@@ -8674,6 +8763,7 @@ function angelnStart(){
  AG={ov,cv,ctx:cv.getContext("2d"),phase:"intro",wurf:0,erg:[],summe:0,t:0,tempo:1,zeiger:new Set(),halten:false,
   geister:[],vorbei:[],vorbeiIn:.6,blasen:[],luft:[],wellen:[],spritzer:[],hinweise:0,last:0,raf:0,w:0,h:0,dpr:1,pause:false,sperre:0,dts:0,ring:2,wallerIn:5+agZ()*5,fisch:{},koeder:agKoederLesen(),tiefe:agTiefeLesen(),tz:agZeitJetzt(),sz:agSaisonJetzt(),zupf:0,zupfT:-9,probe:false};
  AG.onDown=e=>{
+  if(AGT.an()&&(!AGT.ctx||AGT.ctx.state!=="running")) AGT.start();
   if(e.target&&e.target.closest&&e.target.closest(".ag-karte,.ag-top")) return;
   AG.zeiger.add(e.pointerId); agDruck(true);
  };
@@ -8690,7 +8780,7 @@ function angelnStart(){
  };
  AG.onKeyUp=e=>{if(e.key===" "||e.key==="ArrowUp"||e.key==="w"||e.key==="W") agDruck(false)};
  AG.onSize=()=>agGroesse();
- AG.onSicht=()=>{if(document.hidden&&AG&&AG_AKTIV.indexOf(AG.phase)>=0) agPause(true); if(!document.hidden&&AG) agWach(true)};
+ AG.onSicht=()=>{if(document.hidden&&AG&&AG_AKTIV.indexOf(AG.phase)>=0) agPause(true); if(document.hidden) AGT.pause(true); else if(AG&&!AG.pause) AGT.pause(false); if(!document.hidden&&AG) agWach(true)};
  AG.onMenue=e=>e.preventDefault();
  ov.addEventListener("pointerdown",AG.onDown);
  ov.addEventListener("pointerup",AG.onUp); ov.addEventListener("pointercancel",AG.onUp);
@@ -8736,7 +8826,7 @@ function angelnZu(){
  document.removeEventListener("keydown",AG.onKey); document.removeEventListener("keyup",AG.onKeyUp);
  document.removeEventListener("visibilitychange",AG.onSicht);
  window.removeEventListener("resize",AG.onSize);
- AG.ov.remove(); AG=null; agRnd=Math.random; agWach(false);
+ AG.ov.remove(); AG=null; agRnd=Math.random; agWach(false); AGT.schliessen();
  const k=$("k-angeln"), t=k&&k.querySelector("small"); if(t) t.textContent=agKachelText();
 }
 /* Zurück-Taste und ✕: in einem laufenden Wurf zuerst Pause, sonst (oder in der Pause) schließen */
@@ -8748,12 +8838,12 @@ function agPause(an){
  const A=AG; if(!A) return;
  if(an){
   if(A.pause) return;
-  A.pause=true; A.halten=false; A.zeiger.clear();
+  A.pause=true; A.halten=false; A.zeiger.clear(); AGT.pause(true);
   agKarte(h("h2",{},"Pause"),h("p",{class:"ag-klein"},"Dein Wurf wartet auf dich."),
    h("div",{class:"ag-knoepfe"},btn("ag-resume","Weiterspielen",()=>agPause(false),"primary voll"),btn("ag-beenden","Spiel beenden",angelnZu)));
  }else{
   if(!A.pause) return;
-  A.pause=false; A.halten=false; A.zeiger.clear(); A.sperre=.4; A.last=performance.now(); agKarte();
+  A.pause=false; A.halten=false; A.zeiger.clear(); A.sperre=.4; A.last=performance.now(); agKarte(); AGT.pause(false);
  }
 }
 const AG_LAGE_KEY="karpfen-drill-lage";
@@ -9016,7 +9106,7 @@ function agVorbeiSchritt(dt){
    }
   }
   else if(s.stand>0){s.stand-=dt; v=0; yz=ty; s.ampF=1.3;
-   if(s.zupfN>0&&A.phase==="warten"&&agZ()<dt*2.6){s.zupfN--; A.zupf=.34; A.zupfT=A.t; s.nick=.24; A.wellen.push({x:A.bx,r:2,a:.35})} if(s.stand<=0){s.schnupper=false; if(agZ()<.5) s.dir=-s.dir; s.v=b*(.45+agZ()*.3); s.yz=agMisch(A.sy+A.h*.16,A.gy-A.h*.12,agZ())}}
+   if(s.zupfN>0&&A.phase==="warten"&&agZ()<dt*2.6){s.zupfN--; A.zupf=.34; A.zupfT=A.t; s.nick=.24; A.wellen.push({x:A.bx,r:2,a:.35}); AGT.zupf()} if(s.stand<=0){s.schnupper=false; if(agZ()<.5) s.dir=-s.dir; s.v=b*(.45+agZ()*.3); s.yz=agMisch(A.sy+A.h*.16,A.gy-A.h*.12,agZ())}}
   else{s.wechsel-=dt; if(s.wechsel<=0){s.wechsel=2+agZ()*3; s.yz=agKlemm(s.y+(agZ()-.5)*A.h*.12,A.sy+A.h*.14,A.gy-A.h*.1)} s.ampF=1}
   agBewegen(s,dt,v,yz,1.4,b*.35);
   if((s.dir>0&&s.x>A.w+b*.7)||(s.dir<0&&s.x<-b*.7)) A.vorbei.splice(i,1);
@@ -9192,7 +9282,7 @@ function agNaechster(){
  AG.fisch={f,f2:agFang(f)};
  AG.phase="warten"; AG.timer=agMisch(3,7,agRnd())*agKoeder().warte*AG_ZEITEN[AG.tz].warte*AG_SAISON[AG.sz].warte; AG.bereit=false; AG.zupfT=-9; AG.vorbeiIn=Math.min(AG.vorbeiIn,.8); AG.zeit=0; AG.haken=false; AG.schnur=null;
  AG.halten=false; AG.zeiger.clear();
- agAnsage("Warten …","ag-leise");
+ agAnsage("Warten …","ag-leise"); AGT.wurf();
  const hn=$("ag-hinweis"); if(hn) hn.textContent=AG.probe?"Probewurf: Warte, bis die Pose ganz abtaucht. Erst dann tippen.":AG.meldung||(AG.wurf<=2?"Erst tippen, wenn die Pose abtaucht. Ein kurzes Zupfen ist noch kein Biss.":"");
  AG.meldung="";
 }
@@ -9215,12 +9305,12 @@ function agDrillStart(){
   sp:.3,riss:0,lose:0,los:0,lauf:0,sprung:null,flucht:0,warn:false};
  const art=a.tipp||(a.stil==="springt"?"Forelle: springt sie, sofort loslassen.":a.stil==="tief"?"Waller: zieht schwer in die Tiefe. Geduld!":"Karpfen: bei langen Fluchten nicht zu fest halten.");
  const hint=$("ag-hinweis"); if(hint){hint.textContent=(A.hinweise<2||A.probe?(A.bar.quer?"Halten: Grün wandert nach rechts. Loslassen: nach links. ":"Halten: Grün steigt. Loslassen: es sinkt. "):"")+art; A.hinweise++}
- agZittern([30]);
+ agZittern([30]); AGT.haken();
 }
 function agZittern(m){try{if(navigator.vibrate) navigator.vibrate(m)}catch(e){}}
 /* Fisch verschwindet: „schreck“ = zu früh gezogen, er flitzt zurück; „lust“ = zu spät, er verliert das Interesse; „los“ = im Drill losgerissen */
 function agFehl(grund,art){
- const A=AG, F=A.fisch; A.phase="weg"; A.timer=1.1; A.grund=grund; A.halten=false; agAnsage(""); agHinweisWeg();
+ const A=AG, F=A.fisch; A.phase="weg"; A.timer=1.1; A.grund=grund; A.halten=false; agAnsage(""); agHinweisWeg(); if(art==="los") AGT.riss(); else AGT.weg();
  if(F.yaw===undefined){F.versteckt=true; return}
  if(art==="los"){
   F.fliehV=F.b*3.2; F.dreh=Math.PI/.4;
@@ -9257,6 +9347,7 @@ function agErgebnis(ok){
  const letzter=AG.wurf>=ANGEL_WUERFE, weiterText=letzter?"Ergebnis ansehen":"Nächster Wurf";
  AG.phase="ergebnis";
  const geh=()=>letzter?agEnde():agNaechster();
+ if(ok) AGT.jubel();
  if(ok){
   const mass=AG_MASS[f2.id]||0, unter=f2.cm<mass, schon=agSchonzeit(f2.id), verboten=unter||schon;
   /* Entscheidung zählt: maßige Fische mitnehmen zählt das Gewicht; untermaßige oder in der Schonzeit zurücksetzen gibt einen Bonus */
@@ -9341,7 +9432,7 @@ function agSchritt(dt){
    F.nippen-=dt; F.t2+=dt; F.ampF=1.6; agBewegen(F,dt,0,ty,3,b*.5); F.nick=.16*Math.sin(F.t2*12)+.08;
    if(F.nippen<=0){
     A.phase="biss"; A.timer=A.probe?3.5:2.2; A.wellen.push({x:A.bx,r:2,a:.7});
-    agAnsage("Anbiss! Jetzt tippen!","ag-biss"); agHinweisWeg(); agProbeHinweis("Jetzt! Irgendwo auf den Bildschirm tippen."); agZittern([60,40,60]);
+    agAnsage("Anbiss! Jetzt tippen!","ag-biss"); agHinweisWeg(); AGT.biss(); agProbeHinweis("Jetzt! Irgendwo auf den Bildschirm tippen."); agZittern([60,40,60]);
    }
   }else{
    /* er schwimmt in einem Zug heran und wird zum Köder hin langsamer */
@@ -9433,12 +9524,14 @@ function agDrillSicht(dt){
  }else if(!D.drin) F.y+=Math.sin(D.t*38)*.6;
 }
 function agSpritzer(x,n){
- const A=AG; A.wellen.push({x,r:2,a:.9}); if(ruhig()) return;
+ const A=AG; A.wellen.push({x,r:2,a:.9}); AGT.platsch(Math.min(1,n/26)); if(ruhig()) return;
  for(let i=0;i<n;i++) A.spritzer.push({x:x+(agZ()-.5)*20,y:A.sy+2,vx:(agZ()-.5)*170,vy:-90-agZ()*170,a:1});
 }
 function agDrill(dt){
  const A=AG, D=A.d;
  agDrillLogik(dt); agDrillSicht(dt);
+ /* Rolle: zieht der Fisch (Flucht, Sprung), ratscht die Bremse; beim Halten wird eingeholt */
+ AGT.drill(dt,Math.max(D.flucht||0,D.lauf>0?.6:0,D.sprung?.8:0),A.halten);
  if(D.sprung&&D.sprung.t<dt*1.5){agAnsage("Er springt! Loslassen!","ag-biss"); agZittern([30,30,30]); D.warn=true}
  else if(!D.sprung&&D.sp>.88&&!D.warn){D.warn=true; agAnsage("Zu straff, nachgeben!","ag-biss"); agZittern([50])}
  else if(D.warn&&!D.sprung&&D.sp<.78){D.warn=false; agAnsage("")}
@@ -9447,7 +9540,7 @@ function agDrill(dt){
  if(D.prog>=1){
   const F=A.fisch, m=agMund(F,F.b);
   agAnsage(""); A.phase="fang"; A.timer=1.15; F.u=0; F.von={x:m.x,y:m.y}; F.f0=F.face>=0?1:-1; F.rot0=agDrehung(F); F.face=F.f0; F.yaw=F.yawT=F.f0>0?0:Math.PI; F.raus=false; A.halten=false; agHinweisWeg();
-  A.wellen.push({x:m.x,r:2,a:.8}); agZittern([40,30,40,30,90]);
+  A.wellen.push({x:m.x,r:2,a:.8}); agZittern([40,30,40,30,90]); AGT.fang();
  }else if(D.prog<=0){agFehl("Der Fisch hat sich losgerissen.","los")}
 }
 /* Fang: der Fisch hängt am Maul an der Schnur, richtet sich auf und zappelt, bis er über dem Wasser ist */
@@ -9654,7 +9747,7 @@ function agSchleife(ts){
  if(dt>.008&&dt<.045){A.dts=A.dts?A.dts+(dt-A.dts)*.2:dt; dt=A.dts}
  dt*=A.tempo;
  try{if(!A.pause) agSchritt(dt); agZeichnen()}catch(e){console.error(e)}
- if(AG&&!A.pause&&!document.hidden) agSpielzeit(dt/(A.tempo||1));
+ if(AG&&!A.pause&&!document.hidden){agSpielzeit(dt/(A.tempo||1)); AGT.natur(dt,A.tz)}
  if(AG) AG.raf=requestAnimationFrame(agSchleife);
 }
 /* Nach jeweils 10 Minuten Spielzeit (ohne Pause) kommt ein zufälliger Hinweis */
