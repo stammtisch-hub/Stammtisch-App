@@ -3,7 +3,7 @@
    Daten der Datenbank gehen nicht durch diese Datei: Sie laufen wie bisher direkt zur Datenbank. */
 var NAME = "stammtisch-seite-2";
 var SEITE = new URL("./", self.registration.scope).href;
-var DATEIEN = [SEITE, "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-192.png", "icon-maskable-512.png"];
+var DATEIEN = [SEITE, "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-192.png", "icon-maskable-512.png", "badge-96.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(NAME).then(function (c) {
     return Promise.all(DATEIEN.map(function (u) { return c.add(u).catch(function () {}); }));
@@ -43,7 +43,7 @@ self.addEventListener("push", function (e) {
   e.waitUntil(self.registration.showNotification(String(d.titel || "Stammtisch").slice(0, 60), {
     body: String(d.text || "Es gibt Neues in der Stammtisch-App.").slice(0, 200),
     tag: String(d.tag || "stammtisch").slice(0, 60),
-    icon: "icon-192.png", badge: "icon-192.png", lang: "de", renotify: true,
+    icon: "icon-192.png", badge: "badge-96.png", lang: "de", renotify: true,   /* badge: einfarbiges Angler-Symbol für die Statusleiste (Android nimmt nur deckende Pixel) */
     data: { url: SEITE }
   }));
 });
