@@ -407,6 +407,31 @@ nav .lbl{display:block;white-space:nowrap}
 .einst-teil{padding:12px 0 0;margin-top:4px;color:var(--muted);font-size:.95rem}
 .card h3.einst-teil:first-child{border-top:0;padding-top:2px;margin-top:0}
 /* Überschriften der Kachel-Gruppen: kleines Schild, lesbar auf Foto und auf hellem Grund */
+.abst-frage{font-weight:700;font-size:1.08rem;margin:0 0 10px;overflow-wrap:anywhere}
+.abst-liste{display:flex;flex-direction:column;gap:8px;margin:0 0 8px}
+.abst-zeile{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;text-align:left;overflow:hidden;cursor:pointer}
+div.abst-zeile{cursor:default}
+.abst-zeile.mein{border:2px solid var(--brand);padding:9px 13px}
+.abst-zeile:disabled{opacity:.7}
+.abst-bar{position:absolute;left:0;top:0;bottom:0;background:rgba(31,74,54,.12);transition:width .3s}
+.abst-zeile.mein .abst-bar{background:rgba(31,74,54,.22)}
+.abst-text,.abst-zahl{position:relative}
+.abst-text{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.abst-wahl{position:relative;flex:none;width:20px;height:20px;border:2px solid var(--muted);border-radius:50%;background:var(--card)}
+.abst-wahl.eckig{border-radius:5px}
+.abst-zeile.mein .abst-wahl{border-color:var(--brand);background:var(--brand)}
+.abst-zeile.mein .abst-wahl::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.abst-zeile.sieger .abst-text{font-weight:800}.abst-zeile.sieger .abst-bar{background:rgba(31,74,54,.3)}
+.abst-ergebnis{font-weight:700;color:var(--brand);margin:-4px 0 10px}
+.t-kopf{display:flex;gap:8px;align-items:flex-start}.t-kopf>:first-child{flex:1;min-width:0}
+.ico-knopf{justify-content:center;min-width:44px;padding-left:10px;padding-right:10px}.ico-knopf.klein{min-width:40px;min-height:40px;padding:0 8px}
+.kopf-rechts{display:inline-flex;align-items:center;gap:6px}
+.push-liste{margin:4px 0 6px;padding-left:18px}.push-liste li{margin:2px 0}
+.abst-zahl{color:var(--muted);font-size:.9rem;white-space:nowrap}
+.abst-tipp{margin-top:4px}
+.abst-feld{display:flex;gap:8px;align-items:center;margin:0 0 8px}.abst-feld input{flex:1;min-width:0}
+.geb-heute{display:flex;gap:10px;align-items:center}.geb-heute .ico{flex:none}
+@media (prefers-reduced-motion:reduce){.abst-bar{transition:none}}
 .kachel-gruppe{display:inline-block;margin:10px 2px 8px;padding:3px 12px;border-radius:999px;background:rgba(251,248,241,.94);color:var(--brand);font-size:.9rem;box-shadow:var(--schatten)}
 .kachel-gruppen>.kachel-gruppe:first-child{margin-top:0}
 .feiertag{color:#8a4b00;font-weight:700;font-size:.9rem}
@@ -628,6 +653,7 @@ body{padding-top:56px}nav{top:56px}html{scroll-padding-top:64px}
  <button id="nav-anwesenheit"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.6 2.7-6 6-6 1.5 0 2.8.5 3.8 1.3"/><path d="M13.5 17.5L16 20l5-5.5"/></svg></span><span class="lbl">Anwesenheit</span></button>
  <button id="nav-termine"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.200h.01M12 17.200h.01"/></svg></span><span class="lbl">Termine</span></button>
  <button id="nav-mitteilungen"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 001 1h3l9 4.5v-15L8 9H5a1 1 0 00-1 1z"/><path d="M20 9.5a3.5 3.5 0 010 5"/><path d="M7.5 15L9 20h2.5L10.5 16"/></svg></span><span class="lbl">Mitteilungen</span></button>
+ <button id="nav-abstimmungen" hidden><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11.5" width="16" height="9" rx="2"/><path d="M8 11.5V4.5h8v7"/><path d="M10 8.2l1.5 1.5 2.6-2.8"/><path d="M8 16h8"/></svg></span><span class="lbl">Abstimmungen</span></button>
  <button id="nav-versorger" hidden><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h10v10a2 2 0 01-2 2H8a2 2 0 01-2-2z"/><path d="M16 11.5h1.5a2.5 2.5 0 012.5 2.5v1a2.5 2.5 0 01-2.5 2.5H16"/><path d="M6.5 9C3.5 9 3.5 5 6.8 5.5 7 2.5 11 2 12 4.5c2-1.5 5 0 4 2 2 .3 1.5 2.5 0 2.5"/><path d="M9.5 12.5v5M12.5 12.5v5"/></svg></span><span class="lbl">Versorger</span></button>
  <button id="nav-kassa" hidden><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="11" rx="2.5"/><circle cx="12" cy="14.5" r="2.8"/><path d="M4 9l2.5-4.5h11L20 9"/></svg></span><span class="lbl">Kassa</span></button>
 </div></nav>
@@ -3245,8 +3271,8 @@ const kjZusatz=m=>{const l=zusatzListe(m); return l.length?" ("+l.join(", ")+")"
 const vollName=m=>(spitzAnzeige&&spitzVon(m)||amtlich(m))+kjZusatz(m);
 const MONATE=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 
-const NAV={start:["start","unterwegs","ausflug","mitglieder","meldung","uebernehmen","strichliste","konto","geburtstage","fischerei"],anwesenheit:["abend","monat"],termine:["termine"],mitteilungen:["mitteilungen"],kassa:["offen","kassabuch","dorffest","buchungen","versorger","kassa","bericht"]};
-const SEITEN_MITGLIED=["meldung","start","ausflug","abend","termine","mitteilungen","versorger","einstellungen","mitglieder","strichliste","konto","geburtstage","fischerei","unterwegs"];
+const NAV={start:["start","unterwegs","ausflug","mitglieder","meldung","uebernehmen","strichliste","konto","geburtstage","fischerei"],abstimmungen:["abstimmungen"],anwesenheit:["abend","monat"],termine:["termine"],mitteilungen:["mitteilungen"],kassa:["offen","kassabuch","dorffest","buchungen","versorger","kassa","bericht"]};
+const SEITEN_MITGLIED=["meldung","start","ausflug","abend","termine","mitteilungen","versorger","einstellungen","mitglieder","strichliste","konto","geburtstage","fischerei","unterwegs","abstimmungen"];
 const TEILE={abend:[["abend","Abend"],["monat","Monatsliste"]],kassa:[["offen","Kassieren"],["kassabuch","Kassabuch"],["dorffest","Dorffest"],["buchungen","Buchen"],["versorger","Versorger"],["kassa","Abschluss"]]};
 const MIT_MONAT=["abend","monat","kassabuch","buchungen","versorger","kassa","bericht"];
 const $=id=>document.getElementById(id);
@@ -3278,7 +3304,7 @@ const state={ym:today().slice(0,7),ag:{},sicherung:null,tab:null,zurueck:null,da
 let db=null,downloads=null,darf=false,owner=false,funk=false,uid=null;
 const START_BEREICHE=["Obmann","Schriftführer","Zeugwart","sonstige Funktion"];
 const PRIVAT=["abende","monate","einstellungen","ehrentage","dorffest"];    // nur Kassier (ehrentage lesen auch Funktionäre)
-const OEFF=["anwesenheit","verein","termine","mitteilungen","ausflug","design","spitznamen","bereiche"].concat(ONLINE?["zusagen","angeln"]:[]);   // auch Mitglieder
+const OEFF=["anwesenheit","verein","termine","mitteilungen","ausflug","design","spitznamen","bereiche"].concat(ONLINE?["zusagen","angeln","abstimmungen"]:[]);   // auch Mitglieder
 const FUNK_LIEST=["mitglieder","ehrentage"];     // zusätzlich für Funktionäre, ohne Beträge
 const FUNK_SCHREIBT=["termine","mitteilungen","ausflug","design","spitznamen","bereiche","mitglieder","ehrentage"];
 const ALLE=[...PRIVAT,...OEFF,"mitglieder"];
@@ -3440,7 +3466,7 @@ function syncOeffentlich(){
  const versorger={};
  for(const ym of new Set([...VERSORGERPLAN.map(p=>p[0]),...Object.keys(docs("monate"))])){const id=monthDoc(ym).versorger||planVon(ym)[2]; if(id) versorger[ym]=id}
  soll["verein/versorger"]={monate:versorger};
- schreibeUnterschiede(soll,new Set([...Object.keys(soll),...Object.keys(docs("verein")).filter(id=>id!=="konten"&&id!=="funktion"&&id!=="vorgaben").map(id=>"verein/"+id)]));
+ schreibeUnterschiede(soll,new Set([...Object.keys(soll),...Object.keys(docs("verein")).filter(id=>id!=="konten"&&id!=="funktion"&&id!=="vorgaben"&&id!=="freigabe").map(id=>"verein/"+id)]));
  syncKonten();
 }
 /* Ändert ein Funktionär ein Mitglied, sehen es alle sofort, auch ohne dass der Kassier die App öffnet */
@@ -3818,14 +3844,14 @@ function h(tag,attrs,...kids){
  return el;
 }
 const card=(title,...kids)=>h("section",{class:"card"},title&&h("h2",{},title),...kids);
-const ICONS={"auto":"<path d=\"M3 16.5v-4.2l2.2-5.3h13.6l2.2 5.3v4.2z\"/><path d=\"M3 12.3h18\"/><circle cx=\"7.2\" cy=\"16.8\" r=\"1.9\"/><circle cx=\"16.8\" cy=\"16.8\" r=\"1.9\"/>","schaufel":"<path d=\"M14.5 3.5l6 6\"/><path d=\"M17.5 6.5l-7.8 7.8\"/><path d=\"M9.7 14.3l-4.6.9-1.2 4.9 4.9-1.2z\"/>","fisch":"<path d=\"M3 12c3-5 9-6 13-3 1.2.9 2.2 2 3 3-.8 1-1.8 2.1-3 3-4 3-10 2-13-3z\"/><path d=\"M19 12l3-3v6z\"/><circle cx=\"8\" cy=\"11\" r=\".7\"/>","strich":"<path d=\"M5 5v14M9.5 5v14M14 5v14M18.5 5v14\"/><path d=\"M2.8 16.5L21.2 7.5\"/>","mitglieder":"<circle cx=\"8.5\" cy=\"8\" r=\"3.2\"/><path d=\"M2.5 19.5c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8\"/><circle cx=\"16.8\" cy=\"9.2\" r=\"2.6\"/><path d=\"M16.2 14.2c3 0 5.3 1.9 5.3 4.8\"/>","bus":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"12\" rx=\"2.5\"/><path d=\"M3 11h18M9 5v6M15 5v6\"/><circle cx=\"7.5\" cy=\"18.5\" r=\"1.7\"/><circle cx=\"16.5\" cy=\"18.5\" r=\"1.7\"/>","glocke":"<path d=\"M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15z\"/><path d=\"M10 21a2.2 2.2 0 004 0\"/>","start":"<path d=\"M3 10.5L12 4l9 6.5\"/><path d=\"M5.5 9.5V17h13V9.5\"/><path d=\"M10 17v-4h4v4\"/><path d=\"M3 20.5q2.25-1.6 4.5 0t4.5 0t4.5 0t4.5 0\"/>","anwesenheit":"<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M3 20c0-3.6 2.7-6 6-6 1.5 0 2.8.5 3.8 1.3\"/><path d=\"M13.5 17.5L16 20l5-5.5\"/>","termine":"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/><path d=\"M8 14h.01M12 14h.01M16 14h.01M8 17.200h.01M12 17.200h.01\"/>","megafon":"<path d=\"M4 10v4a1 1 0 001 1h3l9 4.5v-15L8 9H5a1 1 0 00-1 1z\"/><path d=\"M20 9.5a3.5 3.5 0 010 5\"/><path d=\"M7.5 15L9 20h2.5L10.5 16\"/>","kassa":"<rect x=\"3\" y=\"9\" width=\"18\" height=\"11\" rx=\"2.5\"/><circle cx=\"12\" cy=\"14.5\" r=\"2.8\"/><path d=\"M4 9l2.5-4.5h11L20 9\"/>","offen":"<path d=\"M8.5 7.5L7 3.5h10l-1.5 4\"/><path d=\"M8.5 7.5h7c3 2.5 5 5.5 5 8 0 3.5-3 5-8.5 5s-8.5-1.5-8.5-5c0-2.5 2-5.5 5-8z\"/><path d=\"M14.8 11.8a3 3 0 100 4.8M8.8 13.4h3.8M8.8 15.2h3.8\"/>","buchungen":"<path d=\"M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>","versorger":"<path d=\"M6 9h10v10a2 2 0 01-2 2H8a2 2 0 01-2-2z\"/><path d=\"M16 11.5h1.5a2.5 2.5 0 012.5 2.5v1a2.5 2.5 0 01-2.5 2.5H16\"/><path d=\"M6.5 9C3.5 9 3.5 5 6.8 5.5 7 2.5 11 2 12 4.5c2-1.5 5 0 4 2 2 .3 1.5 2.5 0 2.5\"/><path d=\"M9.5 12.5v5M12.5 12.5v5\"/>","bericht":"<rect x=\"4.5\" y=\"4.5\" width=\"15\" height=\"16.5\" rx=\"2.5\"/><path d=\"M9 3h6v3.5H9z\"/><path d=\"M8.5 17v-3M12 17v-6M15.5 17v-4.5\"/>","zahnrad":"<path d=\"M19.11 10.36L21.51 10.66L21.51 13.34L19.11 13.64L18.19 15.87L19.67 17.78L17.78 19.67L15.87 18.19L13.64 19.11L13.34 21.51L10.66 21.51L10.36 19.11L8.13 18.19L6.22 19.67L4.33 17.78L5.81 15.87L4.89 13.64L2.49 13.34L2.49 10.66L4.89 10.36L5.81 8.13L4.33 6.22L6.22 4.33L8.13 5.81L10.36 4.89L10.66 2.49L13.34 2.49L13.64 4.89L15.87 5.81L17.78 4.33L19.67 6.22L18.19 8.13z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","haken":"<path d=\"M5 12.5L9.5 17L19 7.5\"/>","kreuz":"<path d=\"M6.5 6.5l11 11M17.5 6.5l-11 11\"/>","plus":"<path d=\"M12 5v14M5 12h14\"/>","stift":"<path d=\"M4 20l1-4.5L15.5 5a2.1 2.1 0 013 3L8 18.5z\"/><path d=\"M13.5 7l3.5 3.5\"/>","muell":"<path d=\"M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 10.5v6M14 10.5v6\"/>","senden":"<path d=\"M20.5 3.5l-17 7 6.5 3 3 6.5z\"/><path d=\"M10 13.5l10.5-10\"/>","kopie":"<rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2.5\"/><path d=\"M5.5 15H5a1.5 1.5 0 01-1.5-1.5V5A1.5 1.5 0 015 3.5h8.5A1.5 1.5 0 0115 5v.5\"/>","laden":"<path d=\"M12 4v10.5M7.5 10.5L12 15l4.500-4.5\"/><path d=\"M4.5 16.5v2A1.500 1.5 0 006 20h12a1.500 1.5 0 001.5-1.5v-2\"/>","tausch":"<path d=\"M4 8.500h15l-4-4M20 15.500H5l4 4\"/>","auge":"<path d=\"M2.500 12s3.500-6.500 9.500-6.500S21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","links":"<path d=\"M14.500 5.500L8 12l6.500 6.500\"/>","rechts":"<path d=\"M9.500 5.500L16 12l-6.500 6.500\"/>","rueck":"<path d=\"M9 7l-4.500 4.500L9 16\"/><path d=\"M4.500 11.500H15a4.500 4.500 0 010 9h-3\"/>","muenzeplus":"<circle cx=\"10\" cy=\"13.5\" r=\"7\"/><path d=\"M18.5 2.5v7M15 6h7\"/><path d=\"M12 11.2a2.7 2.7 0 100 4.4M7.3 12.6h3M7.3 14.3h3\"/>","fest":"<path d=\"M12 3v2M3 12l9-7 9 7\"/><path d=\"M5 11v10M19 11v10M3 21h18\"/><path d=\"M9 21v-5a3 3 0 016 0v5\"/><path d=\"M5 12q1.75 2 3.5 0t3.5 0t3.5 0t3.5 0\"/>","kuchen":"<path d=\"M4 20.5h16M5.500 20.500v-8h13v8\"/><path d=\"M5.500 15q1.600 1.800 3.250 0t3.250 0t3.250 0t3.250 0\"/><path d=\"M12 12.500v-3.500\"/><path d=\"M12 3.500q-1.700 2 0 3.200 1.700-1.200 0-3.200z\"/>"};
+const ICONS={"auto":"<path d=\"M3 16.5v-4.2l2.2-5.3h13.6l2.2 5.3v4.2z\"/><path d=\"M3 12.3h18\"/><circle cx=\"7.2\" cy=\"16.8\" r=\"1.9\"/><circle cx=\"16.8\" cy=\"16.8\" r=\"1.9\"/>","schaufel":"<path d=\"M14.5 3.5l6 6\"/><path d=\"M17.5 6.5l-7.8 7.8\"/><path d=\"M9.7 14.3l-4.6.9-1.2 4.9 4.9-1.2z\"/>","fisch":"<path d=\"M3 12c3-5 9-6 13-3 1.2.9 2.2 2 3 3-.8 1-1.8 2.1-3 3-4 3-10 2-13-3z\"/><path d=\"M19 12l3-3v6z\"/><circle cx=\"8\" cy=\"11\" r=\".7\"/>","strich":"<path d=\"M5 5v14M9.5 5v14M14 5v14M18.5 5v14\"/><path d=\"M2.8 16.5L21.2 7.5\"/>","mitglieder":"<circle cx=\"8.5\" cy=\"8\" r=\"3.2\"/><path d=\"M2.5 19.5c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8\"/><circle cx=\"16.8\" cy=\"9.2\" r=\"2.6\"/><path d=\"M16.2 14.2c3 0 5.3 1.9 5.3 4.8\"/>","bus":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"12\" rx=\"2.5\"/><path d=\"M3 11h18M9 5v6M15 5v6\"/><circle cx=\"7.5\" cy=\"18.5\" r=\"1.7\"/><circle cx=\"16.5\" cy=\"18.5\" r=\"1.7\"/>","glocke":"<path d=\"M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15z\"/><path d=\"M10 21a2.2 2.2 0 004 0\"/>","start":"<path d=\"M3 10.5L12 4l9 6.5\"/><path d=\"M5.5 9.5V17h13V9.5\"/><path d=\"M10 17v-4h4v4\"/><path d=\"M3 20.5q2.25-1.6 4.5 0t4.5 0t4.5 0t4.5 0\"/>","anwesenheit":"<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M3 20c0-3.6 2.7-6 6-6 1.5 0 2.8.5 3.8 1.3\"/><path d=\"M13.5 17.5L16 20l5-5.5\"/>","termine":"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/><path d=\"M8 14h.01M12 14h.01M16 14h.01M8 17.200h.01M12 17.200h.01\"/>","megafon":"<path d=\"M4 10v4a1 1 0 001 1h3l9 4.5v-15L8 9H5a1 1 0 00-1 1z\"/><path d=\"M20 9.5a3.5 3.5 0 010 5\"/><path d=\"M7.5 15L9 20h2.5L10.5 16\"/>","kassa":"<rect x=\"3\" y=\"9\" width=\"18\" height=\"11\" rx=\"2.5\"/><circle cx=\"12\" cy=\"14.5\" r=\"2.8\"/><path d=\"M4 9l2.5-4.5h11L20 9\"/>","offen":"<path d=\"M8.5 7.5L7 3.5h10l-1.5 4\"/><path d=\"M8.5 7.5h7c3 2.5 5 5.5 5 8 0 3.5-3 5-8.5 5s-8.5-1.5-8.5-5c0-2.5 2-5.5 5-8z\"/><path d=\"M14.8 11.8a3 3 0 100 4.8M8.8 13.4h3.8M8.8 15.2h3.8\"/>","buchungen":"<path d=\"M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>","versorger":"<path d=\"M6 9h10v10a2 2 0 01-2 2H8a2 2 0 01-2-2z\"/><path d=\"M16 11.5h1.5a2.5 2.5 0 012.5 2.5v1a2.5 2.5 0 01-2.5 2.5H16\"/><path d=\"M6.5 9C3.5 9 3.5 5 6.8 5.5 7 2.5 11 2 12 4.5c2-1.5 5 0 4 2 2 .3 1.5 2.5 0 2.5\"/><path d=\"M9.5 12.5v5M12.5 12.5v5\"/>","bericht":"<rect x=\"4.5\" y=\"4.5\" width=\"15\" height=\"16.5\" rx=\"2.5\"/><path d=\"M9 3h6v3.5H9z\"/><path d=\"M8.5 17v-3M12 17v-6M15.5 17v-4.5\"/>","zahnrad":"<path d=\"M19.11 10.36L21.51 10.66L21.51 13.34L19.11 13.64L18.19 15.87L19.67 17.78L17.78 19.67L15.87 18.19L13.64 19.11L13.34 21.51L10.66 21.51L10.36 19.11L8.13 18.19L6.22 19.67L4.33 17.78L5.81 15.87L4.89 13.64L2.49 13.34L2.49 10.66L4.89 10.36L5.81 8.13L4.33 6.22L6.22 4.33L8.13 5.81L10.36 4.89L10.66 2.49L13.34 2.49L13.64 4.89L15.87 5.81L17.78 4.33L19.67 6.22L18.19 8.13z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","haken":"<path d=\"M5 12.5L9.5 17L19 7.5\"/>","kreuz":"<path d=\"M6.5 6.5l11 11M17.5 6.5l-11 11\"/>","plus":"<path d=\"M12 5v14M5 12h14\"/>","stift":"<path d=\"M4 20l1-4.5L15.5 5a2.1 2.1 0 013 3L8 18.5z\"/><path d=\"M13.5 7l3.5 3.5\"/>","muell":"<path d=\"M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 10.5v6M14 10.5v6\"/>","senden":"<path d=\"M20.5 3.5l-17 7 6.5 3 3 6.5z\"/><path d=\"M10 13.5l10.5-10\"/>","kopie":"<rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2.5\"/><path d=\"M5.5 15H5a1.5 1.5 0 01-1.5-1.5V5A1.5 1.5 0 015 3.5h8.5A1.5 1.5 0 0115 5v.5\"/>","laden":"<path d=\"M12 4v10.5M7.5 10.5L12 15l4.500-4.5\"/><path d=\"M4.5 16.5v2A1.500 1.5 0 006 20h12a1.500 1.5 0 001.5-1.5v-2\"/>","tausch":"<path d=\"M4 8.500h15l-4-4M20 15.500H5l4 4\"/>","auge":"<path d=\"M2.500 12s3.500-6.500 9.500-6.500S21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","links":"<path d=\"M14.500 5.500L8 12l6.500 6.500\"/>","rechts":"<path d=\"M9.500 5.500L16 12l-6.500 6.500\"/>","rueck":"<path d=\"M9 7l-4.500 4.500L9 16\"/><path d=\"M4.500 11.500H15a4.500 4.500 0 010 9h-3\"/>","muenzeplus":"<circle cx=\"10\" cy=\"13.5\" r=\"7\"/><path d=\"M18.5 2.5v7M15 6h7\"/><path d=\"M12 11.2a2.7 2.7 0 100 4.4M7.3 12.6h3M7.3 14.3h3\"/>","fest":"<path d=\"M12 3v2M3 12l9-7 9 7\"/><path d=\"M5 11v10M19 11v10M3 21h18\"/><path d=\"M9 21v-5a3 3 0 016 0v5\"/><path d=\"M5 12q1.75 2 3.5 0t3.5 0t3.5 0t3.5 0\"/>","abstimmung":"<rect x=\"4\" y=\"11.5\" width=\"16\" height=\"9\" rx=\"2\"/><path d=\"M8 11.5V4.5h8v7\"/><path d=\"M10 8.2l1.5 1.5 2.6-2.8\"/><path d=\"M8 16h8\"/>","kuchen":"<path d=\"M4 20.5h16M5.500 20.500v-8h13v8\"/><path d=\"M5.500 15q1.600 1.800 3.250 0t3.250 0t3.250 0t3.250 0\"/><path d=\"M12 12.500v-3.500\"/><path d=\"M12 3.500q-1.700 2 0 3.200 1.700-1.200 0-3.200z\"/>"};
 /* nur feste Zeichnungen aus dieser Datei, nie Daten */
 function ico(name){const el=document.createElement("span");el.className="ico";el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[name]+'</svg>';return el}
 const KNOPF_ICON=[[/^sn-ok/,"haken"],[/^pdf|^sicherung|^off-/,"laden"],[/^wh-wahl/,"rueck"],[/^wh-ok/,"haken"],[/^wh-ab/,"kreuz"],[/^(da-|alleda|alles-|t-ok|e-ok|p-ok|k-ok|s-ok|x-add)/,"haken"],[/^(weg-|t-ab|e-ab|s-ab|k-ab|x-ab)/,"kreuz"],
  [/^(sn-|teilok-|bier)/,"muenzeplus"],[/^(me-|xe-|te-|k-edit)/,"stift"],[/^(mx-|xd-|tx-|nx-|sx-|del-)/,"muell"],[/^zr-/,"rueck"],[/^(tm-|msg-app)/,"megafon"],
  [/^msg-wa/,"senden"],[/^msg-kopie/,"kopie"],[/^zurueck/,"links"],[/^zur-start/,"start"],[/^bericht/,"bericht"],[/^(t-neu|m-add|add-|anlegen|start-termin|v-neu|mw-)/,"plus"],
  [/^start-abend/,"anwesenheit"],[/^(erinnern|er-|v-dienst)/,"glocke"],[/^(uebergabe|preise-neu)/,"tausch"],[/^vorschau/,"auge"],[/^zu-offen/,"offen"],[/^df-ok/,"haken"],[/^zu-(buchungen|kassabuch)/,"buchungen"],[/^kb-(ein|aus)/,"plus"],[/^v-termin/,"termine"],[/^v-offen/,"offen"],
- [/^(bild-wahl|tn-bild|um-neu)/,"plus"],[/^tn-ok/,"haken"],[/^tn-weg/,"muell"],[/^um-e-/,"stift"],[/^tg-/,"haken"],[/^(bild-alle|bild-ich)/,"haken"],[/^(bild-weg|bild-standard)/,"rueck"],[/^(zu-ergebnis|t-ergebnis)/,"haken"],[/^bild-ab/,"kreuz"],[/^zu-ausflug/,"termine"]];
+ [/^(bild-wahl|tn-bild|um-neu)/,"plus"],[/^tn-ok/,"haken"],[/^tn-weg/,"muell"],[/^um-e-/,"stift"],[/^tg-/,"haken"],[/^(bild-alle|bild-ich)/,"haken"],[/^(bild-weg|bild-standard)/,"rueck"],[/^(zu-ergebnis|t-ergebnis)/,"haken"],[/^bild-ab/,"kreuz"],[/^zu-ausflug/,"termine"],[/^(termin-abst|ausflug-abst-neu|zu-abst)/,"abstimmung"],[/^(abst-termin-|ausflug-abst-termin)/,"termine"]];
 function btn(id,label,action,cls,extra){
  const zeichen=(KNOPF_ICON.find(([muster])=>muster.test(id))||[])[1];
  const el=h("button",Object.assign({id,class:"btn"+(cls?" "+cls:""),onclick:action},extra));
@@ -3960,7 +3986,9 @@ function viewAbend(c){
   const e=entries[m.id]||{s:null,fische:0,jause:false};
   if(e.s==="da")da++; if(e.s==="weg")weg++;
   const frei=a.gastgeber===m.id, betrag=cost(e,preise,frei); summe+=betrag;
-  const head=h("div",{class:"line"},h("span",{class:"name"},m.name),h("span",{},canEdit()?h("span",{class:"small"},"Abend "):null,h("span",{class:"amt"},eur(betrag))));
+  const head=h("div",{class:"line"},h("span",{class:"name"},m.name),h("span",{class:"kopf-rechts"},canEdit()?h("span",{class:"small"},"Abend "):null,h("span",{class:"amt"},eur(betrag)),
+   canEdit()&&state.sonder!==m.id?h("button",{type:"button",id:"sn-"+m.id,class:"btn toggle ico-knopf klein",title:"Sonderzahlung","aria-label":"Sonderzahlung für "+m.name,
+    onclick:()=>{state.sonder=m.id;state.sForm={betrag:"",text:""};render();$("s-betrag").focus()}},ico("muenzeplus")):null));
   const sonder=(e.sonder||[]).map(x=>h("div",{class:"line small"},h("span",{},"Sonderzahlung"+(x.text?": "+x.text:"")),
    h("span",{class:"step"},eur(x.cents),canEdit()?confirmButton("sx-"+x.id,"×","Löschen?",()=>mitRueckgaengig("Sonderzahlung gelöscht.",["abende/"+a.datum],()=>change(m.id,{sonder:e.sonder.filter(y=>y.id!==x.id)}))):null)));
   if(!canEdit()){
@@ -3976,11 +4004,10 @@ function viewAbend(c){
     btn("fm-"+m.id,"−",()=>change(m.id,{fische:Math.max(0,(e.fische||0)-1)}),"",{"aria-label":"Ein Fisch weniger, "+m.name,disabled:!e.fische}),
     h("b",{},e.fische||0),
     btn("fp-"+m.id,"+",()=>change(m.id,{fische:(e.fische||0)+1}),"",{"aria-label":"Ein Fisch mehr, "+m.name}))),
-   h("div",{class:"controls"},
-    jauseOn?h("label",{class:"check"},h("input",{type:"checkbox",id:"j-"+m.id,checked:!!e.jause,onchange:ev=>change(m.id,ev.target.checked?{jause:true,partner:jauseZusage(a.datum,m.id)==="partner"}:{jause:false,partner:false})}),ico("kuchen"),frei?"Jause (frei, Gastgeber)":"Jause"):null,
-    jauseOn&&e.jause&&!frei?h("label",{class:"check"},h("input",{type:"checkbox",id:"jp-"+m.id,checked:!!e.partner,onchange:ev=>change(m.id,{partner:ev.target.checked})}),"mit Partner (2×)"):null,
-    jauseOn&&e.jause&&!frei&&!e.partner&&jauseZusage(a.datum,m.id)==="partner"?h("span",{class:"small",id:"jph-"+m.id},"Zusage: kommt mit Partner"):null,
-    state.sonder===m.id?null:btn("sn-"+m.id,"+ Sonderzahlung",()=>{state.sonder=m.id;state.sForm={betrag:"",text:""};render();$("s-betrag").focus()},"toggle")),
+   jauseOn?h("div",{class:"controls"},
+    h("label",{class:"check"},h("input",{type:"checkbox",id:"j-"+m.id,checked:!!e.jause,onchange:ev=>change(m.id,ev.target.checked?{jause:true,partner:jauseZusage(a.datum,m.id)==="partner"}:{jause:false,partner:false})}),ico("kuchen"),frei?"Jause (frei, Gastgeber)":"Jause"),
+    e.jause&&!frei?h("label",{class:"check"},h("input",{type:"checkbox",id:"jp-"+m.id,checked:!!e.partner,onchange:ev=>change(m.id,{partner:ev.target.checked})}),"mit Partner (2×)"):null,
+    e.jause&&!frei&&!e.partner&&jauseZusage(a.datum,m.id)==="partner"?h("span",{class:"small",id:"jph-"+m.id},"Zusage: kommt mit Partner"):null):null,
    state.sonder===m.id?sonderForm(a,m.id):null,sonder,kasse(m,e,betrag));
  })()));
  /* Suchen und „nur nicht angekreuzte“: blendet Zeilen aus, ohne neu zu zeichnen (die Eingabe behält den Fokus) */
@@ -4353,7 +4380,7 @@ function viewKassa(){
   h("tr",{},["Anlass","Ein","Aus","Saldo"].map(t=>h("th",{},t))),
   k.anlaesse.map(an=>{const a=k.anlass[an.id];return h("tr",{},h("td",{},an.name),h("td",{},eur(a.ein)),h("td",{},eur(a.aus)),h("td",{class:a.ein<a.aus?"bad":""},eur(a.ein-a.aus)))})))));
  out.push(klapp("stbeitraege","Stammtisch-Beiträge",h("div",{},
-  line("Anwesenheit",eur(k.beitraege.da)),line("Abwesenheit",eur(k.beitraege.weg)),line("Gefangene Fische",eur(k.beitraege.fisch)),line("Geburtstagsjause",eur(k.beitraege.jause)),line("Sonderzahlungen",eur(k.beitraege.sonder)),k.beitraege.umlage?line("Aus Umfragen (z. B. Ausflug)",eur(k.beitraege.umlage)):null)));
+  line("Anwesenheit",eur(k.beitraege.da)),line("Abwesenheit",eur(k.beitraege.weg)),line("Gefangene Fische",eur(k.beitraege.fisch)),line("Geburtstagsjause",eur(k.beitraege.jause)),line("Sonderzahlungen",eur(k.beitraege.sonder)),k.beitraege.umlage?line("Teilnahme-Beiträge (z. B. Ausflug)",eur(k.beitraege.umlage)):null)));
  out.push(klapp("aufstellung","Aufstellung",
   k.zeilen.length?h("div",{},k.zeilen.map(z=>h("div",{class:"row"},
    h("div",{class:"line"},h("span",{class:"name"},z.text),money(z.ein?"ein":"aus",z.ein||z.aus)),
@@ -4987,7 +5014,7 @@ const ergebnisKarten=(k,minus)=>[["Bezahlt",eur(k.ein-k.offen),"ein"],["Noch off
 function bericht(){
  const k=kassa(state.berichtZeitraum), namen=anlassName(), b=k.beitraege;
  const gruppe=typ=>Object.values(k.gruppen[typ]).sort((x,y)=>namen[x.anlass].localeCompare(namen[y.anlass],"de")||x.art.localeCompare(y.art,"de"));
- const einnahmen=[["Anwesenheit",b.da],["Abwesenheit",b.weg],["Gefangene Fische",b.fisch],["Geburtstagsjause",b.jause],["Sonderzahlungen am Abend",b.sonder],...(b.umlage?[["Aus Umfragen (z. B. Ausflug)",b.umlage]]:[]),...(k.ueber?[["Überzahlungen an die Vereinskasse",k.ueber]]:[]),
+ const einnahmen=[["Anwesenheit",b.da],["Abwesenheit",b.weg],["Gefangene Fische",b.fisch],["Geburtstagsjause",b.jause],["Sonderzahlungen am Abend",b.sonder],...(b.umlage?[["Teilnahme-Beiträge (z. B. Ausflug)",b.umlage]]:[]),...(k.ueber?[["Überzahlungen an die Vereinskasse",k.ueber]]:[]),
   ...gruppe("ein").map(g=>[namen[g.anlass]+": "+g.art,g.cents])];
  return {k,einnahmen,ausgaben:gruppe("aus").map(g=>[namen[g.anlass],g.art,g.cents]),r:reihung(state.berichtZeitraum),
   ergebnis:ergebnisZeilen(k),bestand:bestand(state.berichtZeitraum)};
@@ -5348,12 +5375,15 @@ const SICHER_KEY="karpfen-gesichert", SICHER_ZEIT="karpfen-gesichert-zeit";
 const geradeGesichert=()=>{let t=0; try{t=Number(localStorage.getItem(SICHER_ZEIT))||0}catch(e){} return Date.now()-t<30*60000};
 const sicherungPflicht=()=>!!downloads&&members().length>0&&!geradeGesichert();
 /* Erinnerung: länger als 7 Tage keine Datensicherung auf diesem Gerät */
-const tageSeitSicherung=()=>{let z=null; try{z=localStorage.getItem(SICHER_KEY)}catch(e){} if(!TAG.test(z||"")) return null; return Math.round((new Date(today())-new Date(z))/864e5)};
+/* Zählt die letzte Sicherung auf irgendeinem Gerät des Kassiers (das Datum steht bei den Einstellungen, die nur der Kassier liest) */
+const sicherungZentral=()=>{const d=(docs("einstellungen").sicherung||{}).zuletzt; return TAG.test(d||"")?d:""};
+const zuletztGesichert=()=>{let z=null; try{z=localStorage.getItem(SICHER_KEY)}catch(e){} return [TAG.test(z||"")?z:"",sicherungZentral()].sort().pop()||null};
+const tageSeitSicherung=()=>{const z=zuletztGesichert(); if(!z) return null; return Math.round((new Date(today())-new Date(z))/864e5)};
 function sicherungsErinnerung(){
  if(!chef()||!canEdit()||!downloads||!members().length) return null;
  const t=tageSeitSicherung(); if(t!==null&&t<=7) return null;
  return h("div",{class:"note",id:"sicher-erinnerung",style:"margin:0 0 12px"},
-  h("b",{},t===null?"Auf diesem Gerät noch nie gesichert.":"Letzte Datensicherung vor "+t+" Tagen."),
+  h("b",{},t===null?"Bisher noch nie gesichert.":"Letzte Datensicherung vor "+t+" Tagen."),
   h("div",{class:"small"},"Bitte einmal pro Woche eine Datensicherung speichern und gut aufheben. Dann geht nichts verloren."),
   btn("erinnerung-sichern","Datensicherung jetzt speichern",sicherung,"primary"));
 }
@@ -5392,6 +5422,7 @@ async function sicherungSchreiben(pw){
   const datei={app:"stammtisch-karpfen",verschluesselt:1,stand:today(),iter:SICHER_ITER,s:salz,i:b64(iv),c:b64(c)};
   await downloads.save({filename:"Stammtisch Karpfen Sicherung "+today()+".json",data:JSON.stringify(datei)});
   try{localStorage.setItem(SICHER_KEY,today()); localStorage.setItem(SICHER_ZEIT,String(Date.now()))}catch(e){}
+  if(ONLINE&&chef()&&canEdit()&&sicherungZentral()!==today()) save("einstellungen/sicherung",{zuletzt:today()});
   toast("Datensicherung gespeichert (verschlüsselt)."); render();
  }catch(e){
   const code=e&&e.code;
@@ -5485,7 +5516,7 @@ const ECHT_AB="2027-01-01";
 /* Weg kommt alles an Geld und Abenden von vor dem Echtbetrieb. Wer vor dem Stichtag löscht, hat noch nichts Echtes. */
 function testPlan(){
  const vorher=today()<ECHT_AB, alt=d=>vorher||String(d||"")<ECHT_AB, schritte=[];
- const zahl={zahlungen:0,buchungen:0,abende:0,umlagen:0,dorffest:[],staende:[]};
+ const zahl={zahlungen:0,buchungen:0,abende:0,umlagen:0,abstimmungen:0,dorffest:[],staende:[]};
  for(const [ym,md] of Object.entries(docs("monate"))){
   const n=copy(md); let weg=0;
   for(const key of ["zahlungen","einnahmen","ausgaben","umbuchungen","storniert"]){
@@ -5515,6 +5546,10 @@ function testPlan(){
   zahl.dorffest.push(j);
   schritte.push(["dorffest/"+j,Object.assign({speisen:{}},d.getraenke?{getraenke:d.getraenke.map(x=>({id:x.id,name:x.name,gekauft:0,verkauft:0}))}:{})]);
  }
+ /* Abstimmungen aus der Probezeit samt Zwischenstand (die geheimen Stimmen räumt die Datenbank selbst weg) */
+ if(ONLINE){const ab=docs("abstimmungen"), grenze=new Date(ECHT_AB+"T00:00:00").getTime(), wegIds=new Set();
+  for(const [id,x] of Object.entries(ab)) if(id.indexOf("~")<0&&(vorher||(+(x&&x.zeit)||0)<grenze)){wegIds.add(id); zahl.abstimmungen++; schritte.push(["abstimmungen/"+id,null])}
+  for(const id of Object.keys(ab)) if(id.indexOf("~")>0&&(wegIds.has(id.split("~")[0])||!ab[id.split("~")[0]])) schritte.push(["abstimmungen/"+id,null]);}
  /* Ein Stand mit Stichtag ab dem Echtbetrieb ist schon echt und bleibt */
  const c=cfg(), weg={};
  for(const [key,name] of [["kassastand","Handkassa-Stand"],["girostand","Girokonto-Stand"]]) if(c[key]&&c[key].datum<ECHT_AB){weg[key]=null; zahl.staende.push(name+" vom "+dlong(c[key].datum))}
@@ -5549,7 +5584,7 @@ function zeigeEcht(){const z=$("kl-echtbetrieb"); if(z) z.scrollIntoView({block:
 function echtKarte(){
  const z=testPlan(), n=z.zahl, wort=(x,eins,viele)=>x?x+" "+(x===1?eins:viele):null;
  const liste=[wort(n.zahlungen,"Zahlung","Zahlungen"),wort(n.buchungen,"Buchung (Einnahme, Ausgabe oder Umbuchung)","Buchungen (Einnahmen, Ausgaben, Umbuchungen)"),wort(n.abende,"Abend mit Anwesenheit","Abende mit Anwesenheit"),
-  wort(n.umlagen,"Sonderzahlung oder Umfrage","Sonderzahlungen und Umfragen"),n.dorffest.length?"Dorffest-Mengen "+n.dorffest.join(", "):null,...n.staende].filter(Boolean);
+  wort(n.umlagen,"Sonderzahlung oder Teilnahme-Beitrag","Sonderzahlungen und Teilnahme-Beiträge"),wort(n.abstimmungen,"Abstimmung","Abstimmungen"),n.dorffest.length?"Dorffest-Mengen "+n.dorffest.join(", "):null,...n.staende].filter(Boolean);
  return klapp("echtbetrieb","Echtbetrieb ab "+dlong(ECHT_AB)+": Testdaten löschen",h("div",{class:"pad form"},
   state.loescht?h("div",{role:"status"},"Wird gelöscht …")
   :z.schritte.length?[h("div",{},"Gelöscht wird, was vor dem "+dlong(ECHT_AB)+" liegt:"),
@@ -5563,7 +5598,7 @@ function echtKarte(){
     sicherungPflicht()?h("div",{class:"small",id:"echt-pflicht"},"Zuerst bei 1. die Datensicherung speichern. Danach erscheint hier der Knopf zum Löschen.")
     :confirmButton("echt-ok","Testdaten löschen","Alles Aufgezählte wirklich löschen?",loescheTestdaten,"primary")]
   :h("div",{id:"echt-leer"},"Es gibt nichts zu löschen."),
-  state.geloescht||!cfg().kassastand?[h("div",{class:"small"},"Danach: Zähl die Handkassa und schau auf den Kontoauszug. Beides im Kassabuch mit Stichtag "+dlong(ECHT_AB)+" eintragen."),
+  state.geloescht||!cfg().kassastand?[h("div",{class:"small"},"Danach: Zähl die Handkassa und schau auf den Kontoauszug. Beides im Kassabuch mit Stichtag "+dlong(ECHT_AB)+" eintragen."+(freigabeStand()==="kassier"?" Dann die Benachrichtigungen an die Mitglieder freischalten (gleich darunter).":"")),
     btn("echt-kassabuch","Zum Kassabuch",()=>geheZu("kassabuch"))]:null));
 }
 /* Schreibt nacheinander. Was nicht in der Datei steht, bleibt unberührt. */
@@ -5594,7 +5629,7 @@ function sicherungInhalt(){
  const anzahl=(n,eins,viele)=>n?n+" "+(n===1?eins:viele):null;
  return h("div",{class:"pad form"},
   h("div",{},"Speichert Mitglieder, Abende, Zahlungen, Buchungen, Termine, Mitteilungen und Einstellungen in eine Datei."),
-  h("div",{class:"small",id:"sicher-stand"},TAG.test(zuletzt)?"Zuletzt auf diesem Handy gesichert: "+dlong(zuletzt):"Auf diesem Handy noch nie gesichert."),
+  h("div",{class:"small",id:"sicher-stand"},zuletztGesichert()?"Zuletzt gesichert: "+dlong(zuletztGesichert())+(TAG.test(zuletzt||"")&&zuletzt!==zuletztGesichert()?" (auf diesem Gerät: "+dlong(zuletzt)+")":""):"Bisher noch nie gesichert."),
   downloads?btn("sicherung","Datensicherung speichern",sicherung,"primary"):h("div",{class:"small"},"Speichern geht hier nicht. Bitte den Link im Browser öffnen."),
   h("div",{class:"small"},"Die Datei wird mit einem Passwort verschlüsselt. Sie enthält Handynummern"+(HANDY?"":" und Codes")+": trotzdem nicht weitergeben, nur an einen neuen Kassier (mit dem Passwort, aber getrennt)."),
   state.sicherungZu?h("div",{class:"note",id:"wh-passwort",style:"margin:0"},
@@ -5780,11 +5815,11 @@ function datenschutzKarte(){
  const p=t=>h("p",{style:"margin:0 0 8px"},t), b=(k,t)=>h("p",{style:"margin:0 0 8px"},h("b",{},k+" "),t);
  return klapp("datenschutz","Datenschutz: was die App speichert",h("div",{class:"pad",id:"datenschutz"},
   b("Verantwortlich:","der Verein „Stammtisch zum schwulen Karpfen“. Ansprechpartner für alles rund um die App und deine Daten ist der Kassier."),
-  b("Was gespeichert wird:","Name, Spitzname, Funktion, Eintrittsdatum, Anwesenheit, Beiträge und Zahlungen, Zu- und Absagen. Freiwillig: Handynummer, E-Mail-Adresse und Geburtstag, beim Angelspiel die beste Runde des Monats (nur wenn du bei der Monatswertung mitmachst)."),
+  b("Was gespeichert wird:","Name, Spitzname, Funktion, Eintrittsdatum, Anwesenheit, Beiträge und Zahlungen, Zu- und Absagen, deine Stimme bei Abstimmungen. Freiwillig: Handynummer, E-Mail-Adresse und Geburtstag, beim Angelspiel die beste Runde des Monats (nur wenn du bei der Monatswertung mitmachst)."),
   b("Wozu:","für die Mitgliederverwaltung, die Kassa und die Organisation von Stammtisch, Ausflug und Dorffest. Grundlage ist deine Mitgliedschaft, für Buchungen auch die gesetzliche Aufzeichnungspflicht."),
-  b("Wer was sieht:","Alle Mitglieder sehen Namen, Spitznamen, Anwesenheit, Zusagen, die Monatswertung beim Angeln (nur wer mitmacht, mit Spitznamen) und von Geburtstagen Tag, Monat und Alter. Deinen offenen Betrag siehst nur du. Funktionäre sehen zusätzlich das volle Geburtsdatum und den Eintritt. Handynummer und E-Mail sieht nur der Kassier."),
+  b("Wer was sieht:","Alle Mitglieder sehen Namen, Spitznamen, Anwesenheit, Zusagen, die Monatswertung beim Angeln (nur wer mitmacht, mit Spitznamen) und von Geburtstagen Tag, Monat und Alter. Deinen offenen Betrag siehst nur du. Funktionäre sehen zusätzlich das volle Geburtsdatum und den Eintritt. Handynummer und E-Mail sieht nur der Kassier. Bei Abstimmungen sehen alle nur die Zahl der Stimmen je Antwort; wer was gewählt hat, sieht niemand, auch der Kassier nicht."),
   b("Wo:","in einer Datenbank bei Supabase mit Rechenzentrum in der EU. Zweimal pro Woche wird der Stand verschlüsselt gesichert. Die Kachel „Fischereiverband OÖ“ enthält nur Links; an den Verband oder seine App gehen keine Daten. Die Seite der App liegt bei GitHub. Dort werden keine Mitgliederdaten gespeichert; beim Öffnen verarbeitet GitHub wie jede Website technisch die Internet-Adresse deines Geräts. Es gibt keine Werbung und kein Tracking."),
-  b("Benachrichtigungen:","nur wenn du sie selbst einschaltest. Dann merkt sich die Datenbank die Adresse deines Geräts beim Push-Dienst (Google, Apple, Mozilla oder Microsoft). Über diesen Dienst laufen die Nachrichten: nur Termine, Mitteilungen und Erinnerungen, nie Namen oder Beträge. Ausschalten löscht die Adresse, nach einem Austritt kommt nichts mehr."),
+  b("Benachrichtigungen:","nur wenn du sie selbst einschaltest. Dann merkt sich die Datenbank die Adresse deines Geräts beim Push-Dienst (Google, Apple, Mozilla oder Microsoft). Über diesen Dienst laufen die Nachrichten: nur Termine, Mitteilungen, Abstimmungen, Geburtstage (ohne Namen) und Erinnerungen, nie Namen oder Beträge. Den Geburtstags-Hinweis kannst du je Gerät abschalten. Ausschalten löscht die Adresse, nach einem Austritt kommt nichts mehr."),
   b("Wie lange:","solange du Mitglied bist. Nach einem Austritt löscht der Kassier Handynummer, E-Mail und Geburtstag. Buchungen bleiben 7 Jahre, weil es die Aufbewahrungspflicht (§ 132 BAO) verlangt. Jede Änderung bleibt zur Sicherheit 90 Tage im Verlauf, dazu kommen Datensicherungen."),
   b("Deine Rechte:","Du kannst jederzeit beim Kassier Auskunft verlangen, Fehler berichtigen oder Daten löschen lassen und widersprechen, zum Beispiel dass dein Geburtstag angezeigt wird. Beschwerden gehen an die österreichische Datenschutzbehörde (dsb.gv.at)."),
   p(h("span",{class:"small"},"Auf deinem Gerät speichert die App nur Einstellungen, dein Fangbuch vom Angelspiel und den letzten Stand für die Nutzung ohne Netz. „Auf diesem Gerät abmelden“ löscht das."))));
@@ -5792,14 +5827,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="21.12.2026, 21:04 Uhr";
+const APP_STAND="22.12.2026, 07:13 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.13.2";
+const APP_VERSION="3.14.0";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -5813,6 +5848,7 @@ function anleitungenKarte(){
   funk?link("al-funk","Funktionaer-Anleitung.pdf","Anleitung für Funktionäre","Code, Meldungen, Termine und Mitteilungen."):null,
   link("al-rechte","Rechte-und-Rollen.pdf","Wer darf was?","Rechte von Mitglied, Funktionär und Kassier."),
   chef()?h("div",{class:"pad small",id:"al-kassier"},"Deine Kassier-Anleitung und den Notfallplan gibt es nur im Admin-Paket. Sie gehören nicht ins Netz."):null,
+  quellenKarte(),
   standZeile());
 }
 /* Quellen der echten Tonaufnahmen im Angelspiel (Pflicht bei Creative-Commons-Lizenzen: Urheber, Lizenz, Hinweis auf Bearbeitung) */
@@ -5885,7 +5921,25 @@ function funkEinstKarte(){
 }
 /* ---------- Benachrichtigungen (nur Online-App) ----------
    Jeder schaltet sie für sein Gerät selbst ein. Was kommt, bestimmt die Datenbank: keine Namen, keine Beträge. */
-const PUSH_INHALT="Du bekommst: neue, verschobene und abgesagte Termine und neue Mitteilungen. Vor einem Ausflug erinnert dich die App 4 Wochen vorher ans Zu- oder Absagen, falls du noch nicht geantwortet hast. 2 Tage vor einem Ausflug, Arbeitseinsatz oder einer Mithilfe kommt eine Erinnerung. Nie Beträge oder Namen. Zwischen 22 und 7 Uhr kommt nichts.";
+const PUSH_LISTE=["Termine: neu, verschoben oder abgesagt","Neue Mitteilungen und neue Abstimmungen",
+ "2 Tage vor Ausflug, Arbeitseinsatz und Mithilfe; beim Ausflug schon 4 Wochen vorher, wenn du noch nicht zu- oder abgesagt hast",
+ "Am Tag vor dem Ende einer Abstimmung, wenn du noch nicht abgestimmt hast","Geburtstage: in der Früh ein Hinweis"];
+const pushInhalt=()=>h("div",{class:"small",id:"push-inhalt"},h("div",{},"Das kommt:"),h("ul",{class:"push-liste"},PUSH_LISTE.map(t=>h("li",{},t))),
+ h("div",{},"Nie Beträge oder Namen. Zwischen 22 und 7 Uhr kommt nichts."));
+/* Testbetrieb: Benachrichtigungen gehen nur an den Kassier, bis er sie freischaltet (Stand: verein/freigabe, setzen nur der angemeldete Kassier) */
+function freigabeStand(){return ONLINE?((docs("verein").freigabe||{}).mitglieder)||"":""}
+const binKassier=()=>chef()||!!(mein&&mein.id===((docs("verein").liste||{}).kassier||"-"));
+function freigabeKarte(){
+ const api=window.STK_ONLINE_API, stand=freigabeStand(); if(!ONLINE||!chef()||!api||!api.freigabe||!stand) return null;
+ const alle=stand==="alle", setzen=wert=>{if(navigator.onLine===false) return toast("Das geht nur mit Internet.");
+  api.freigabe(wert).then(()=>{toast(wert==="alle"?"Die Mitglieder bekommen jetzt Benachrichtigungen.":"Benachrichtigungen gehen wieder nur an dich.");render()},()=>toast("Das ging gerade nicht. Bitte nochmal versuchen."))};
+ return klapp("freigabe","Benachrichtigungen an die Mitglieder",h("div",{class:"pad form",id:"freigabe-karte"},
+  h("div",{id:"freigabe-stand"},h("b",{},alle?"Freigeschaltet. ":"Testbetrieb. "),alle?"Alle Mitglieder, die Benachrichtigungen eingeschaltet haben, bekommen sie."
+   :"Benachrichtigungen gehen nur an deine Geräte. Die Mitglieder bekommen keine, auch nicht zu Terminen und Mitteilungen."),
+  alle?confirmButton("freigabe-aus","Wieder nur an mich (Testbetrieb)","Benachrichtigungen an die Mitglieder wirklich stoppen?",()=>setzen("kassier"))
+   :confirmButton("freigabe-an","Für alle Mitglieder freischalten","Ab jetzt bekommen alle Mitglieder Benachrichtigungen. Wirklich?",()=>setzen("alle"),"primary"),
+  h("div",{class:"small"},"Am besten zum Echtbetrieb freischalten, nachdem die Testdaten gelöscht sind.")));
+}
 function pushKarte(){
  const api=ONLINE&&window.STK_ONLINE_API&&window.STK_ONLINE_API.push; if(!api||state.vorschau) return null;
  const p=state.push||(state.push={stand:"laedt"});
@@ -5894,14 +5948,25 @@ function pushKarte(){
   (an?api.an():api.aus()).then(x=>{p.stand=x;render();toast(x==="an"?"Benachrichtigungen sind eingeschaltet. Gleich kommt eine Probe.":"Benachrichtigungen sind ausgeschaltet.")},
    e=>{p.stand=e&&e.code==="abgelehnt"?"gesperrt":"fehler";render();toast(e&&e.code==="abgelehnt"?"Du hast es nicht erlaubt.":"Das ging gerade nicht. Bitte später nochmal.")})};
  const st=p.stand, inhalt=[];
+ if(freigabeStand()==="kassier") inhalt.push(h("div",{class:"note",id:"push-test",style:"margin:0"},binKassier()
+  ?"Testbetrieb: Benachrichtigungen gehen nur an deine Geräte, bis du sie als Kassier in der Verwaltung für alle freischaltest."
+  :"Testbetrieb: Bis zum Start bekommen die Mitglieder noch keine Benachrichtigungen. Einschalten kannst du sie trotzdem schon."));
  if(st==="laedt"||st==="laeuft") inhalt.push(h("div",{class:"small",id:"push-stand"},"Einen Moment …"));
- else if(st==="an") inhalt.push(h("div",{id:"push-stand"},h("b",{},"Eingeschaltet")," auf diesem Gerät."),btn("push-aus","Ausschalten",()=>schalte(false)));
+ else if(st==="an"){
+  if(api.thema&&p.geb===undefined&&!p.gebFragt){p.gebFragt=true; api.thema("geburtstage").then(x=>{p.geb=x!==false;render()},()=>{p.geb=true})}
+  const gebSetzen=an=>{p.geb=an; render(); api.thema("geburtstage",an).then(x=>{p.geb=x!==false;render();toast(an?"Geburtstage werden gemeldet.":"Geburtstage werden auf diesem Gerät nicht mehr gemeldet.")},()=>{p.geb=!an;render();toast("Das ging gerade nicht. Bitte später nochmal.")})};
+  const probe=art=>api.probeArt(art).then(()=>toast("Gleich kommt die Probe."),()=>toast("Das ging gerade nicht."));
+  inhalt.push(h("div",{id:"push-stand"},h("b",{},"Eingeschaltet")," auf diesem Gerät."),
+   api.thema?h("label",{class:"check"},h("input",{type:"checkbox",id:"push-geb",checked:p.geb!==false,onchange:e=>gebSetzen(e.target.checked)}),h("span",{},"Geburtstage melden (ohne Namen)")):null,
+   btn("push-aus","Ausschalten",()=>schalte(false)),
+   window.STK_TEST&&api.probeArt&&binKassier()?h("div",{class:"chips",style:"margin:0"},btn("push-probe-geb","Probe: Geburtstag",()=>probe("geburtstag"),"chip"),btn("push-probe-abst","Probe: Abstimmung",()=>probe("abstimmung"),"chip")):null);
+ }
  else if(st==="aus") inhalt.push(h("div",{id:"push-stand"},"Auf diesem Gerät ausgeschaltet."),btn("push-an","Benachrichtigungen einschalten",()=>schalte(true),"primary"));
  else if(st==="ios") inhalt.push(h("div",{id:"push-stand"},"Am iPhone geht das nur über das Symbol am Home-Bildschirm: In Safari unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. Danach die App über das neue Symbol öffnen und hier einschalten. In WhatsApp oder im Safari-Tab gibt es keine Benachrichtigungen."));
  else if(st==="gesperrt") inhalt.push(h("div",{id:"push-stand"},"Benachrichtigungen sind für die App gesperrt. Erlauben kannst du sie in den Einstellungen des Handys bei der App bzw. bei Chrome (Website-Einstellungen). Danach hier nochmal einschalten."),btn("push-an","Nochmal versuchen",()=>schalte(true)));
  else if(st==="fehler") inhalt.push(h("div",{id:"push-stand"},"Der Stand konnte nicht geladen werden."),btn("push-neu","Nochmal laden",()=>{p.stand="laedt";render()}));
  else inhalt.push(h("div",{id:"push-stand"},"Auf diesem Gerät gehen keine Benachrichtigungen. Öffne die App über deinen Link in Chrome oder am iPhone über das Symbol am Home-Bildschirm."));
- return card("Benachrichtigungen",h("div",{class:"pad form",id:"push-karte"},...inhalt,h("div",{class:"small"},PUSH_INHALT)));
+ return card("Benachrichtigungen",h("div",{class:"pad form",id:"push-karte"},...inhalt,pushInhalt()));
 }
 /* Einmaliger Hinweis auf der Startseite, solange Benachrichtigungen auf diesem Gerät aus sind */
 function pushTipp(){
@@ -5920,7 +5985,7 @@ function pushTipp(){
   h("div",{class:"small"},"Ein- und ausschalten kannst du jederzeit beim Zahnrad.")));
 }
 function viewMeineEinstellungen(){
- return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"),funkEinstKarte(),pushKarte(),anzeigeKarte(),handyKarte(),mailKarte(),anordnenKarte(),bildKarte(),alsFunk()?offlineKarte():null,anleitungenKarte(),datenschutzKarte(),quellenKarte(),ONLINE?abmeldenKarte():null].filter(Boolean);
+ return [h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"),funkEinstKarte(),pushKarte(),anzeigeKarte(),handyKarte(),mailKarte(),anordnenKarte(),bildKarte(),alsFunk()?offlineKarte():null,anleitungenKarte(),datenschutzKarte(),HANDY||state.vorschau?quellenKarte():null,ONLINE?abmeldenKarte():null].filter(Boolean);
 }
 /* E-Mail für die Einladung zur App; leer ist erlaubt */
 const MAIL_FORM=/^[^\s@,;<>()"]+@[^\s@,;<>()"]+\.[^\s@,;<>()".]{2,}$/;
@@ -5969,7 +6034,7 @@ function viewEinstellungen(){
  const conf=cfg(), alle=members(), out=[];
  const gruppe=(id,titel,text)=>h("div",{class:"einst-gruppe",id:id,role:"heading","aria-level":"2"},h("b",{},titel),h("span",{},text));
  out.push(h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"));
- out.push(gruppe("gr-dich","Für dich","Wie die App auf diesem Handy aussieht."),pushKarte(),anzeigeKarte(),handyKarte(),mailKarte(),bildKarte(),anordnenKarte(),anleitungenKarte(),quellenKarte());
+ out.push(gruppe("gr-dich","Für dich","Wie die App auf diesem Handy aussieht."),pushKarte(),anzeigeKarte(),handyKarte(),mailKarte(),bildKarte(),anordnenKarte(),anleitungenKarte(),HANDY||state.vorschau?quellenKarte():null);
  out.push(gruppe("gr-admin","Verwaltung (Admin)","Gilt für den ganzen Verein. Nur du kannst das ändern."));
  out.push(card("Mitglieder",h("div",{class:"pad form"},
   h("div",{class:"small"},"Namen, Nummern, E-Mail, Geburtstage und Funktionen"),
@@ -6065,6 +6130,7 @@ function viewEinstellungen(){
    hinzu(key,"Neue Art",wert=>{if(!cfg()[key].includes(wert)) saveCfg({[key]:[...cfg()[key],wert]})})])));
  out.push(klapp("sicherung","Datensicherung",sicherungInhalt()));
  if(chef()&&canEdit()&&!HANDY&&(!OEFFENTLICH||ONLINE)) out.push(echtKarte());
+ if(ONLINE&&chef()) out.push(freigabeKarte());
  if(HANDY||FREI&&!ONLINE){if(ONLINE) out.push(abmeldenKarte()); return out}
  if(!ONLINE) out.push(card("Kassier",h("div",{class:"pad form"},
   h("div",{},"Derzeit: "+memberName(conf.kassier)),
@@ -6638,8 +6704,10 @@ function terminReihe(t){
   chef()&&!t.faellt&&(t.abstimmung||terminArt(t)!=="sonstiges")?btn("tg-"+t.id,"Wer ist dabei?",()=>zeigeTeilnahme(teilnahmeAusTermin(t))):null,
   kommt?btn("tm-"+t.id,"Mitteilung",()=>{state.msg={an:"alle",text:terminText(t),vorlage:false};geheZu("mitteilungen")}):null,
   darf&&!t.serie?confirmButton("tx-"+t.id,"Löschen","Wirklich löschen?",()=>mitRueckgaengig("Termin gelöscht.",["termine/"+t.id],()=>{if(state.termForm&&state.termForm.id===t.id)state.termForm=null;save("termine/"+t.id,null)})):null].filter(Boolean);
- return h("div",{class:"row",id:"zeile-"+t.id},terminZeile(t),zusageZeile(t),istEinsatz(t)?mitbringTeil(t):null,helferTeil(t),
-  kommt&&!t.faellt?h("div",{class:"chips",style:"margin:6px 0 0"},btn("ics-"+t.id,"In den Kalender",()=>icsLaden("Stammtisch Termin "+t.datum+".ics",[t]),"chip")):null,
+ return h("div",{class:"row",id:"zeile-"+t.id},
+  kommt&&!t.faellt?h("div",{class:"t-kopf"},terminZeile(t),h("button",{type:"button",id:"ics-"+t.id,class:"btn chip ico-knopf",title:"In den Kalender","aria-label":"In den Kalender: "+dlong(t.datum),
+   onclick:()=>icsLaden("Stammtisch Termin "+t.datum+".ics",[t])},ico("termine"))):terminZeile(t),
+  zusageZeile(t),istEinsatz(t)?mitbringTeil(t):null,helferTeil(t),
   plant&&knoepfe.length?[btn("ta-"+t.id,auf?"Schließen":"Ändern",()=>{state.tAuf=auf?null:t.id;state.confirm=null;render()},"toggle voll",{"aria-expanded":String(auf)}),
    auf?h("div",{class:"reihe"},knoepfe):null]:null);
 }
@@ -6660,6 +6728,7 @@ function viewTermine(){
  const alle=termine(), heute=today(), kommend=alle.filter(t=>terminEnde(t)>=heute), alt=eigeneTermine().filter(t=>terminEnde(t)<heute).sort((a,b)=>b.datum.localeCompare(a.datum)), out=[];
  const plant=chef()||alsFunk(), grenze=plusTage(heute,BALD_TAGE);
  if(plant) out.push(state.termForm?terminForm():h("div",{class:"aktionen"},btn("t-neu","Neuer Termin",()=>{state.termForm=neuerTermin();render()},"primary"),
+  chef()&&abstGeht()?btn("termin-abst","Terminabstimmung starten",()=>{state.abstForm=abstNeu({termin:true,mehrere:true,frage:"Welcher Tag passt?"});state.zurueck="termine";geheZu("abstimmungen")}):null,
   btn("t-ergebnis","Ergebnis einer Abstimmung eintragen",()=>ergebnisEintragen("jause"))));
  const eintraege=[...kommend.map(t=>[t.datum,()=>terminReihe(t)]),...geburtstagsTermine().map(g=>[g.datum,()=>geburtstagsZeile(g)])].sort((a,b)=>a[0].localeCompare(b[0]));
  const bald=eintraege.filter(x=>x[0]<=grenze), spaeter=eintraege.filter(x=>x[0]>grenze);
@@ -6671,6 +6740,190 @@ function viewTermine(){
  return out;
 }
 
+/* ---------- Abstimmungen (nur in der Online-App) ----------
+   Der Kassier legt eine Abstimmung an: Frage, 2 bis 8 Antworten, auf Wunsch mehrere Antworten und ein letzter Tag.
+   Jedes Mitglied hat eine Stimme und kann sie bis zum Ende ändern. Alle sehen nur die Zahlen je Antwort;
+   wer was gewählt hat, weiß nur die Datenbank, auch der Kassier sieht es nicht. */
+const abstGeht=()=>ONLINE&&!!window.STK_ONLINE_API&&!!window.STK_ONLINE_API.abstimmen;
+const abstimmungen=()=>Object.entries(docs("abstimmungen")).filter(([id,a])=>id.indexOf("~")<0&&a&&Array.isArray(a.antworten)&&a.antworten.length>=2)
+ .map(([id,a])=>Object.assign({id},a)).sort((x,y)=>(+y.zeit||0)-(+x.zeit||0));
+const abstStand=id=>{const s=docs("abstimmungen")[id+"~stand"]; return {zahlen:s&&Array.isArray(s.zahlen)?s.zahlen.map(n=>+n||0):[],gesamt:s&&+s.gesamt||0}};
+const abstOffen=a=>!a.zu&&!(a.bis&&a.bis<today());
+let meineStimmen={}, stimmenStand=0, stimmenZeit=0;   /* eigene Wahl je Abstimmung, von der Datenbank (nur die eigene); 0 offen, 1 lädt, 2 da, 3 Fehler */
+const abstLaeuft={};
+function abstIch(){
+ if(!abstGeht()||HANDY||state.vorschau) return null;
+ if(chef()) return cfg().kassier||null;
+ const api=window.STK_ONLINE_API; return mein&&api.mitglied&&api.mitglied()?mein.id:null;
+}
+/* Eigene Wahl holen: beim ersten Mal, auf der Seite „Abstimmungen“ höchstens alle 20 Sekunden neu, nach einem Fehler erst nach 30 Sekunden */
+function stimmenLaden(neu){
+ if(!abstIch()||stimmenStand===1) return;
+ const alt=Date.now()-stimmenZeit;
+ if(stimmenStand===2&&(!neu||alt<20000)||stimmenStand===3&&alt<30000) return;
+ stimmenStand=1;
+ window.STK_ONLINE_API.meineStimmen().then(r=>{meineStimmen=r&&typeof r==="object"?r:{}; stimmenStand=2; stimmenZeit=Date.now(); render()},()=>{stimmenStand=3; stimmenZeit=Date.now()});
+}
+const meineWahl=id=>Array.isArray(meineStimmen[id])?meineStimmen[id]:[];
+const abstWartet=()=>abstIch()&&stimmenStand===2?abstimmungen().filter(a=>abstOffen(a)&&!meineWahl(a.id).length):[];
+function abstWaehlen(a,wahl){
+ if(state.vorschau) return toast("In der Vorschau wird nichts gespeichert.");
+ if(!abstIch()) return toast("Abstimmen geht nur in der App mit deinem eigenen Zugang.");
+ if(navigator.onLine===false) return toast("Das geht nur mit Internet.");
+ if(abstLaeuft[a.id]) return;
+ abstLaeuft[a.id]=true; render();
+ window.STK_ONLINE_API.abstimmen(a.id,wahl).then(r=>{
+  meineStimmen[a.id]=r&&Array.isArray(r.wahl)?r.wahl:wahl; delete abstLaeuft[a.id]; render();
+  toast(meineStimmen[a.id].length?"Deine Stimme zählt.":"Deine Stimme ist zurückgezogen.");
+ },e=>{delete abstLaeuft[a.id]; render(); toast(/beendet/.test(String(e&&e.message||""))?"Diese Abstimmung ist schon beendet.":"Das ging gerade nicht. Bitte nochmal versuchen.")});
+}
+const abstBis=a=>a.bis?(a.bis<today()?"beendet am "+tagText(a.bis):a.bis===today()?"läuft bis heute":"läuft bis "+tagText(a.bis)):"";
+/* Ende einer Abstimmung: der letzte Tag oder der Tag, an dem du sie beendet hast */
+const abstEnde=a=>a.zu?(TAG.test(a.zuAm||"")?a.zuAm:""):a.bis&&a.bis<today()?a.bis:"";
+/* Antworten mit den meisten Stimmen (bei Gleichstand mehrere); ohne Stimmen keine */
+function abstSieger(a){
+ const z=abstStand(a.id).zahlen, max=Math.max(0,...a.antworten.map((x,i)=>z[i]||0));
+ return max?a.antworten.map((x,i)=>i).filter(i=>(z[i]||0)===max):[];
+}
+/* Terminabstimmung: der Tag mit den meisten Stimmen (bei Gleichstand der frühere) */
+const abstTag=a=>Array.isArray(a.tage)?abstSieger(a).map(i=>a.tage[i]).filter(x=>TAG.test(x||"")).sort()[0]||"":"";
+const abstNeu=extra=>Object.assign({frage:"",antworten:["",""],mehrere:false,bis:plusTage(today(),7),termin:false,thema:"sonstiges"},extra||{});
+function abstErgebnisText(a){
+ const s=abstSieger(a);
+ if(!s.length) return "Niemand hat abgestimmt.";
+ return (s.length===1?"Ergebnis: ":"Gleichstand: ")+s.map(i=>a.antworten[i]).join(" und ");
+}
+/* Eine Abstimmung: jede Antwort ist ein Knopf mit Kreis (eine Antwort) oder Kästchen (mehrere Antworten).
+   Den Zwischenstand sieht man erst nach der eigenen Stimme, damit niemand beeinflusst wird; nach dem Ende sehen ihn alle. */
+function abstInhalt(a,ort){
+ const st=abstStand(a.id), ich=abstIch(), mw=meineWahl(a.id), offen=abstOffen(a), laeuft=!!abstLaeuft[a.id], ges=st.gesamt;
+ const leute=oeffMitglieder().filter(m=>m.aktiv!==false).length;
+ const waehlt=offen&&!!ich, zahlen=!waehlt||mw.length>0, sieger=offen?[]:abstSieger(a);
+ const zeilen=a.antworten.map((text,i)=>{
+  const n=st.zahlen[i]||0, pz=ges?Math.round(n*100/ges):0, meins=mw.includes(i);
+  const teile=[zahlen?h("span",{class:"abst-bar",style:"width:"+pz+"%"}):null,
+   waehlt?h("span",{class:"abst-wahl"+(a.mehrere?" eckig":""),"aria-hidden":"true"}):null,
+   h("span",{class:"abst-text"},!waehlt&&meins?"✓ ":"",String(text)),
+   zahlen?h("span",{class:"abst-zahl"},n+" "+(n===1?"Stimme":"Stimmen")+(ges?" · "+pz+" %":"")):null];
+  const id="abst-"+ort+"-"+a.id+"-"+i, kl="abst-zeile"+(meins?" mein":"")+(sieger.includes(i)?" sieger":"");
+  if(waehlt){
+   const neu=a.mehrere?(meins?mw.filter(x=>x!==i):mw.concat(i)):[i];
+   return h("button",{type:"button",id,class:kl,"aria-pressed":String(meins),disabled:laeuft,onclick:()=>{if(!a.mehrere&&meins) return; abstWaehlen(a,neu)}},...teile);
+  }
+  return h("div",{id,class:kl},...teile);
+ });
+ const info=[ges+" von "+leute+" "+(ges===1?"hat":"haben")+" abgestimmt",a.mehrere?"mehrere Antworten möglich":null,a.zu?"beendet":abstBis(a)].filter(Boolean).join(" · ");
+ return h("div",{class:"pad abst",id:"abst-"+ort+"-"+a.id},
+  h("div",{class:"abst-frage"},String(a.frage||"")),
+  offen?null:h("div",{class:"abst-ergebnis",id:"abst-erg-"+ort+"-"+a.id},abstErgebnisText(a)),
+  h("div",{class:"abst-liste"},zeilen),
+  h("div",{class:"small"},info),
+  waehlt&&!mw.length?h("div",{class:"small abst-tipp"},(a.mehrere?"Tippe alle Antworten an, die für dich passen.":"Tippe deine Antwort an.")+" Den Zwischenstand siehst du danach."):null,
+  waehlt&&mw.length?h("div",{class:"small abst-tipp"},a.mehrere?"Antippen schaltet eine Antwort ein oder aus. ":"Ändern: andere Antwort antippen. ",
+   h("button",{type:"button",class:"btn link small",id:"abst-weg-"+ort+"-"+a.id,style:"padding:0;min-height:0",disabled:laeuft,onclick:()=>abstWaehlen(a,[])},"Stimme zurückziehen")):null,
+  offen&&!ich&&!state.vorschau?h("div",{class:"small abst-tipp"},"Abstimmen geht in der Online-App mit deinem eigenen Zugang."):null);
+}
+/* Startseite: die neueste offene Abstimmung, bei der du noch nicht abgestimmt hast; dazu eine Woche lang das Ergebnis der zuletzt beendeten */
+function abstStartKarte(){
+ if(!abstGeht()) return null;
+ stimmenLaden();
+ const alle=abstimmungen(), offen=alle.filter(abstOffen), karten=[];
+ if(offen.length){
+  /* bleibt bei der Abstimmung, bei der du gerade bist (mehrere Antworten antippen); beim nächsten Öffnen kommt die nächste ohne deine Stimme */
+  let a=offen.find(x=>x.id===state.abstStartId);
+  if(!a){a=offen.find(x=>!meineWahl(x.id).length)||offen[0]; if(stimmenStand===2) state.abstStartId=a.id}
+  const el=card(offen.length>1?"Abstimmungen":"Abstimmung",abstInhalt(a,"s"),
+   offen.length>1?h("div",{class:"pad small",style:"padding-top:0"},"+ "+(offen.length-1)+" weitere unter „Abstimmungen“"):null);
+  el.id="start-abst"; karten.push(el);
+ }
+ const grenze=plusTage(today(),-7), fertig=alle.filter(a=>!abstOffen(a)&&abstEnde(a)>=grenze).sort((x,y)=>abstEnde(y).localeCompare(abstEnde(x)))[0];
+ if(fertig){
+  const el=card("Ergebnis der Abstimmung",h("div",{class:"pad abst",id:"start-erg-"+fertig.id},h("div",{class:"abst-frage"},String(fertig.frage||"")),
+   h("div",{class:"abst-ergebnis"},abstErgebnisText(fertig)),h("div",{class:"small"},"Alle Zahlen unter „Abstimmungen“ ›")));
+  el.id="start-erg"; karten.push(el);
+ }
+ for(const el of karten){el.classList.add("klickbar"); el.addEventListener("click",e=>{if(e.target.closest("button,a,input,label")) return; state.zurueck="start"; geheZu("abstimmungen")})}
+ return karten.length?karten:null;
+}
+function viewAbstimmungen(){
+ const out=[h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start")))];
+ if(!abstGeht()) return out.concat(card("Abstimmungen",leer("Abstimmungen gibt es nur in der Online-App.")));
+ stimmenLaden(true);
+ const k=chef(), alle=abstimmungen(), offen=alle.filter(abstOffen), vorbei=alle.filter(a=>!abstOffen(a));
+ if(k) out.push(state.abstForm?abstFormular():h("div",{class:"chips"},btn("add-abst","Neue Abstimmung",()=>{state.abstForm=abstNeu();render()},"primary")));
+ if(!alle.length) out.push(card("Abstimmungen",leer(k?"Noch keine Abstimmung. Mit „Neue Abstimmung“ legst du eine an.":"Gerade läuft keine Abstimmung.")));
+ for(const a of offen) out.push(h("section",{class:"card",id:"ak-"+a.id},h("h2",{},"Abstimmung"),abstInhalt(a,"v"),k?abstVerwalten(a):null));
+ if(vorbei.length) out.push(h("h3",{class:"kachel-gruppe",id:"abst-beendet"},"Beendet"));
+ for(const a of vorbei.slice(0,30)) out.push(h("section",{class:"card",id:"ak-"+a.id},h("h2",{},"Ergebnis"),abstInhalt(a,"v"),k?abstVerwalten(a):null));
+ return out;
+}
+function abstVerwalten(a){
+ const d=()=>Object.assign({},docs("abstimmungen")[a.id]);
+ const tag=!abstOffen(a)?abstTag(a):"";
+ return h("div",{class:"pad aktionen",style:"padding-top:0"},
+  tag?btn("abst-termin-"+a.id,"Als Termin übernehmen: "+tagText(tag),()=>ergebnisEintragen(THEMEN[a.thema]?a.thema:"sonstiges",tag),"primary"):null,
+  abstOffen(a)?confirmButton("abst-zu-"+a.id,"Jetzt beenden","Abstimmung jetzt beenden? Danach kann niemand mehr abstimmen.",()=>{if(save("abstimmungen/"+a.id,Object.assign(d(),{zu:true,zuAm:today()}))) toast("Abstimmung beendet.")})
+   :a.zu&&!(a.bis&&a.bis<today())?btn("abst-auf-"+a.id,"Wieder öffnen",()=>{const x=d(); delete x.zu; delete x.zuAm; save("abstimmungen/"+a.id,x)}):null,
+  confirmButton("del-abst-"+a.id,"Löschen","Abstimmung samt Ergebnis löschen?",()=>{save("abstimmungen/"+a.id+"~stand",null); if(save("abstimmungen/"+a.id,null)) toast("Abstimmung gelöscht.")}));
+}
+/* Neue Abstimmung; als Terminabstimmung sind die Antworten Tage aus dem Kalender */
+function abstFormular(){
+ const f=state.abstForm, tm=!!f.termin, test=freigabeStand()==="kassier";
+ const STD=["Wann machen wir den Ausflug?","Welcher Tag passt?"], stdFrage=()=>f.thema==="ausflug"?STD[0]:STD[1];
+ const antw=f.antworten.map((t,i)=>h("div",{class:"abst-feld"},
+  tm?h("input",{type:"date",id:"abst-a"+i,value:t,min:today(),"aria-label":"Tag "+(i+1),onchange:e=>{f.antworten[i]=e.target.value}})
+   :h("input",{type:"text",id:"abst-a"+i,value:t,maxlength:"60",placeholder:"Antwort "+(i+1),"aria-label":"Antwort "+(i+1),oninput:e=>{f.antworten[i]=e.target.value}}),
+  f.antworten.length>2?btn("abst-ax"+i,"✕",()=>{f.antworten.splice(i,1);render()},"chip",{"aria-label":(tm?"Tag ":"Antwort ")+(i+1)+" entfernen"}):null));
+ return card(tm?"Neue Terminabstimmung":"Neue Abstimmung",h("div",{class:"pad form",id:"abst-form"},
+  h("label",{class:"check"},h("input",{type:"checkbox",id:"abst-termin",checked:tm,onchange:e=>{f.termin=e.target.checked; f.antworten=["",""];
+   if(f.termin){f.mehrere=true; if(!f.frage.trim()) f.frage=stdFrage()} else if(STD.includes(f.frage)) f.frage=""; render()}}),h("span",{},"Es geht um einen Tag (Terminabstimmung)")),
+  tm?h("label",{class:"field"},h("span",{},"Wofür?"),h("select",{id:"abst-thema",onchange:e=>{f.thema=e.target.value; if(!f.frage.trim()||STD.includes(f.frage)) f.frage=stdFrage(); render()}},
+   Object.keys(THEMEN).map(k=>h("option",{value:k,selected:f.thema===k},THEMEN[k])))):null,
+  h("label",{class:"field"},h("span",{},"Frage"),h("input",{type:"text",id:"abst-frage",value:f.frage,maxlength:"140",placeholder:tm?"z. B. Wann machen wir den Ausflug?":"z. B. Wohin geht der Ausflug?",oninput:e=>{f.frage=e.target.value}})),
+  h("div",{class:"field"},h("span",{},tm?"Tage zur Auswahl":"Antworten"),...antw),
+  f.antworten.length<8?btn("abst-mehr",tm?"Tag dazu":"Antwort dazu",()=>{f.antworten.push("");render();const x=$("abst-a"+(f.antworten.length-1)); if(x) x.focus()},"chip"):null,
+  h("label",{class:"check"},h("input",{type:"checkbox",id:"abst-mehrere",checked:!!f.mehrere,onchange:e=>{f.mehrere=e.target.checked}}),h("span",{},tm?"Mehrere Tage ankreuzen erlaubt (empfohlen)":"Mehrere Antworten erlaubt, z. B. „Welche Tage passen?“")),
+  h("label",{class:"field"},h("span",{},"Letzter Tag zum Abstimmen (leer: bis du sie beendest)"),h("input",{type:"date",id:"abst-bis",value:f.bis,min:today(),onchange:e=>{f.bis=e.target.value}})),
+  h("div",{class:"small"},(test?"Im Testbetrieb bekommst nur du eine Benachrichtigung, ":"Alle bekommen eine Benachrichtigung, ")+"ohne die Frage. Wer was wählt, sieht niemand, auch du nicht. Den Zwischenstand sieht jeder erst nach der eigenen Stimme."),
+  tm?h("div",{class:"small"},"Nach dem Ende übernimmst du den Tag mit den meisten Stimmen mit einem Tipp als Termin."):null,
+  h("div",{class:"chips"},btn("abst-los","Abstimmung starten",abstAnlegen,"primary"),btn("abst-abbrechen","Abbrechen",()=>{state.abstForm=null;render()}))));
+}
+function abstAnlegen(){
+ const f=state.abstForm, frage=f.frage.trim();
+ let antworten=f.antworten.map(t=>String(t||"").trim()).filter(Boolean), tage=null;
+ if(frage.length<3) return toast("Bitte die Frage eingeben.");
+ if(f.termin){
+  if(antworten.some(t=>!TAG.test(t))) return toast("Bitte die Tage mit dem Kalender wählen.");
+  if(antworten.length<2) return toast("Bitte mindestens zwei Tage wählen.");
+  if(new Set(antworten).size!==antworten.length) return toast("Ein Tag ist doppelt.");
+  if(antworten.some(t=>t<today())) return toast("Ein Tag liegt in der Vergangenheit.");
+  tage=antworten.slice().sort(); antworten=tage.map(tagText);
+ }else{
+  if(antworten.length<2) return toast("Bitte mindestens zwei Antworten eingeben.");
+  if(new Set(antworten.map(t=>t.toLowerCase())).size!==antworten.length) return toast("Zwei Antworten sind gleich.");
+ }
+ if(f.bis&&f.bis<today()) return toast("Der letzte Tag liegt schon in der Vergangenheit.");
+ const id="a"+Date.now().toString(36);
+ const daten=Object.assign({frage:frage.slice(0,140),antworten:antworten.map(t=>t.slice(0,60)),zeit:Date.now()},f.mehrere?{mehrere:true}:{},f.bis?{bis:f.bis}:{},
+  tage?{tage,thema:THEMEN[f.thema]?f.thema:"sonstiges"}:{});
+ if(!save("abstimmungen/"+id,daten)) return;
+ state.abstForm=null; render(); toast("Die Abstimmung läuft.");
+}
+/* Zahl am App-Symbol (iPhone und PC; am Android zeigt das Handy selbst einen Punkt, solange eine Benachrichtigung offen ist):
+   was auf dich wartet: ungelesene Mitteilungen, Abstimmungen ohne deine Stimme, ein Ausflug in den nächsten 4 Wochen ohne deine Zu- oder Absage */
+let badgeAlt=-1;
+function wartetZahl(){
+ if(!ready()||state.vorschau) return 0;
+ let n=ungelesen()+abstWartet().length;
+ const ich=zusageIch();
+ if(ich) n+=termine().filter(t=>!t.faellt&&terminArtVon(t)==="ausflug"&&t.datum>=today()&&t.datum<=plusTage(today(),28)&&!zusagen(t)[ich]).length;
+ return n;
+}
+function badgeSetzen(){
+ if(!ONLINE||!("setAppBadge" in navigator)) return;
+ const n=wartetZahl(); if(n===badgeAlt) return; badgeAlt=n;
+ try{(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}catch(e){}
+}
 /* ---------- Mitteilungen ---------- */
 /* Neue Mitteilungen: ein roter Punkt bei „Mitteilungen“, bis man sie geöffnet hat (gilt nur auf diesem Gerät) */
 const GESEHEN_KEY="karpfen-mitteilungen-gesehen";
@@ -6877,7 +7130,7 @@ function viewTeilnahme(){
 }
 function umlageKarte(){
  const konten=Object.values(konto()), liste=umlagen().slice().sort((a,b)=>b.ab.localeCompare(a.ab));
- return klapp("umfragen","Umfragen mit Beitrag (z. B. Ausflug)",h("div",{},liste.map(u=>{
+ return klapp("umfragen","Wer ist dabei? (mit Beitrag, z. B. Ausflug)",h("div",{},liste.map(u=>{
   const bezahlt=konten.filter(k=>k.posten.some(p=>p.umlage===u.id&&!p.rest)).length;
   return h("div",{class:"row"},
    h("div",{class:"line"},h("span",{class:"name"},u.titel),h("span",{class:"amt"},"je "+eur(u.cents))),
@@ -6908,9 +7161,22 @@ const wahlListe=()=>(chef()?members():oeffMitglieder()).filter(m=>m.aktiv!==fals
 const planerNamen=p=>p.planer.map(id=>id?nameVon(id):"").filter(Boolean);
 const istAusflug=t=>terminArtVon(t)==="ausflug";
 const ausflugTermin=()=>termine().find(t=>terminEnde(t)>=today()&&istAusflug(t));
-function ergebnisEintragen(thema){
- state.termForm=Object.assign(neuerTermin(),{abstimmung:true,thema,titel:thema==="sonstiges"?"":THEMEN[thema],datum:"",zeit:"",ort:""});
+function ergebnisEintragen(thema,datum){
+ state.termForm=Object.assign(neuerTermin(),{abstimmung:true,thema,titel:thema==="sonstiges"?"":THEMEN[thema],datum:datum||"",zeit:"",ort:""});
  geheZu("termine");
+}
+/* Ausflug ohne Termin: über den Tag stimmen alle in der App ab (Terminabstimmung des Kassiers) */
+function ausflugAbst(){
+ if(!abstGeht()) return h("div",{id:"ausflug-abst"},"Noch offen. Sobald der Tag feststeht, trägt ihn der Kassier hier ein.");
+ const k=chef(), art=a=>a.thema==="ausflug"&&Array.isArray(a.tage), alle=abstimmungen();
+ const zur=()=>{state.zurueck="ausflug";geheZu("abstimmungen")};
+ const starten=k?btn("ausflug-abst-neu","Abstimmung über den Tag starten",()=>{state.abstForm=abstNeu({termin:true,thema:"ausflug",mehrere:true,frage:"Wann machen wir den Ausflug?"});zur()},"primary"):null;
+ const laeuft=alle.find(a=>art(a)&&abstOffen(a));
+ if(laeuft) return [h("div",{id:"ausflug-abst"},"Noch offen. Die Abstimmung über den Tag läuft."),btn("zu-abst","Zur Abstimmung",zur,"primary")];
+ const fertig=alle.find(a=>art(a)&&!abstOffen(a)&&abstEnde(a)>=plusTage(today(),-60)), tag=fertig?abstTag(fertig):"";
+ if(fertig) return [h("div",{id:"ausflug-abst"},"Noch offen. "+(tag?"Bei der Abstimmung hat "+tagText(tag)+" die meisten Stimmen.":"Bei der Abstimmung hat niemand abgestimmt.")),
+  k&&tag?btn("ausflug-abst-termin","Als Termin übernehmen",()=>ergebnisEintragen("ausflug",tag),"primary"):null,k&&!tag?starten:null];
+ return [h("div",{id:"ausflug-abst"},"Noch offen. Über den Tag stimmen alle in der App ab."+(k?"":" Die Abstimmung startet der Kassier.")),starten];
 }
 function viewAusflug(){
  const p=ausflugPlan(), schreibt=chef()||alsFunk(), liste=wahlListe(), t=ausflugTermin(), namen=planerNamen(p), out=[];
@@ -6926,10 +7192,10 @@ function viewAusflug(){
   p.aus?btn("ap-an","Erinnerung wieder einschalten",()=>merkePlan({aus:false,erinnert:""}))
     :[erinnerungKnoepfe(p),confirmButton("ap-aus","Erinnerung abstellen","Wirklich abstellen?",()=>merkePlan({aus:true}))])));
  out.push(card("Ausflugstermin",h("div",{class:"pad form"},
-  t?terminZeile(t):h("div",{},"Noch offen. Die Organisatoren schlagen die Termine in WhatsApp vor, dort stimmen alle ab."),
+  t?terminZeile(t):ausflugAbst(),
   t&&chef()?btn("tg-"+t.id,"Wer ist dabei? Betrag festlegen",()=>zeigeTeilnahme(teilnahmeAusTermin(t)),"primary"):null,
   t&&darfAendern(t)?btn("ap-fahrt","Tage, Abfahrt und Ankunft ändern",()=>bearbeiteTermin(t)):null,
-  schreibt?btn("zu-ergebnis",t?"Neues Ergebnis eintragen":"Ergebnis der Abstimmung eintragen",()=>ergebnisEintragen("ausflug"),t?"":"primary")
+  schreibt?btn("zu-ergebnis",t?"Neues Ergebnis eintragen":"Ergebnis der Abstimmung eintragen",()=>ergebnisEintragen("ausflug"),t||abstGeht()?"":"primary")
    :h("div",{class:"small"},"Das Ergebnis trägt der Kassier ein."))));
  out.push(programmKarte(p,schreibt));
  return out;
@@ -8241,22 +8507,22 @@ const ORDNUNG_KEY="karpfen-ordnung";
 const rolle=()=>chef()?"kassier":alsFunk()?"funk":"mitglied";
 const ordnungAlle=()=>{try{return JSON.parse(localStorage.getItem(ORDNUNG_KEY))||{}}catch(e){return {}}};
 const KNOEPFE={
- kassier:[["k-anwesenheit","Anwesenheit"],["k-offen","Kassieren"],["k-buchungen","Kassabuch"],["k-kassa","Abschluss"],["k-termine","Termine"],["k-mitteilungen","Mitteilungen"],["k-versorger","Versorger"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-dorffest","Dorffest"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["bericht","Bericht des Kassiers"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
- funk:[["k-anwesenheit","Anwesenheit"],["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
- mitglied:[["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-anwesenheit","Anwesenheit"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]]};
+ kassier:[["k-anwesenheit","Anwesenheit"],["k-offen","Kassieren"],["k-buchungen","Kassabuch"],["k-kassa","Abschluss"],["k-termine","Termine"],["k-mitteilungen","Mitteilungen"],["k-abstimmungen","Abstimmungen"],["k-versorger","Versorger"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-dorffest","Dorffest"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["bericht","Bericht des Kassiers"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
+ funk:[["k-anwesenheit","Anwesenheit"],["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-abstimmungen","Abstimmungen"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
+ mitglied:[["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-abstimmungen","Abstimmungen"],["k-anwesenheit","Anwesenheit"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]]};
 const KACHEL_GRUPPEN=[["Am Abend",["k-anwesenheit","k-offen","k-strich"]],["Geld",["k-buchungen","k-kassa","bericht","k-dorffest"]],
- ["Verein",["k-termine","k-mitteilungen","k-mitglieder","k-geburtstage","k-versorger","k-ausflug","k-unterwegs"]],["Freizeit",["k-angeln","k-lfv"]]];
+ ["Verein",["k-termine","k-mitteilungen","k-abstimmungen","k-mitglieder","k-geburtstage","k-versorger","k-ausflug","k-unterwegs"]],["Freizeit",["k-angeln","k-lfv"]]];
 /* Die Kachel „Geburtstage“ haben nur Funktionäre (mit Funktionärs-Code) und der Kassier */
-const knoepfeListe=r=>KNOEPFE[r].filter(x=>x[0]!=="k-geburtstage"||r!=="mitglied"||!HANDY&&!state.vorschau&&istAmt());
+const knoepfeListe=r=>KNOEPFE[r].filter(x=>(x[0]!=="k-geburtstage"||r!=="mitglied"||!HANDY&&!state.vorschau&&istAmt())&&(x[0]!=="k-abstimmungen"||abstGeht()));
 const BEREICHE_START={
- kassier:[["termin","Nächster Termin"],["knoepfe","Große Knöpfe"]],
- funk:[["termin","Nächster Termin"],["knoepfe","Große Knöpfe"],["mitteilungen","Neueste Mitteilungen"]],
- mitglied:[["termin","Nächster Termin"],["mitteilungen","Neueste Mitteilungen"],["knoepfe","Große Knöpfe"]]};
-const startBloecke=r=>BEREICHE_START[r];
+ kassier:[["termin","Nächster Termin"],["abstimmung","Abstimmungen"],["knoepfe","Große Knöpfe"]],
+ funk:[["termin","Nächster Termin"],["abstimmung","Abstimmungen"],["knoepfe","Große Knöpfe"],["mitteilungen","Neueste Mitteilungen"]],
+ mitglied:[["termin","Nächster Termin"],["abstimmung","Abstimmungen"],["mitteilungen","Neueste Mitteilungen"],["knoepfe","Große Knöpfe"]]};
+const startBloecke=r=>BEREICHE_START[r].filter(x=>x[0]!=="abstimmung"||abstGeht());
 /* Untere Leiste: Start bleibt immer, der Rest lässt sich sortieren und ausblenden */
 const navListe=r=>r==="kassier"?[["anwesenheit","Anwesenheit"],["termine","Termine"],["mitteilungen","Mitteilungen"],["kassa","Kassa"]]
- :[["termine","Termine"],["mitteilungen","Mitteilungen"],["anwesenheit","Anwesenheit"],["versorger","Versorger"]];
-const STANDARD_AUS={kassier:{knoepfe:["k-buchungen","k-kassa","bericht","k-dorffest"]},mitglied:{knoepfe:["k-termine","k-mitteilungen","k-anwesenheit","k-versorger"]},funk:{knoepfe:["k-termine","k-mitteilungen","k-anwesenheit","k-versorger"]}};
+ :[["termine","Termine"],["mitteilungen","Mitteilungen"],...(abstGeht()?[["abstimmungen","Abstimmungen"]]:[]),["anwesenheit","Anwesenheit"],["versorger","Versorger"]];
+const STANDARD_AUS={kassier:{knoepfe:["k-buchungen","k-kassa","bericht","k-dorffest"]},mitglied:{knoepfe:["k-termine","k-mitteilungen","k-anwesenheit","k-versorger","k-abstimmungen"],nav:["anwesenheit"]},funk:{knoepfe:["k-termine","k-mitteilungen","k-anwesenheit","k-versorger","k-abstimmungen"],nav:["abstimmungen"]}};
 const ausgeblendet=art=>{const a=((ordnungAlle()[rolle()]||{}).aus||{})[art]; if(Array.isArray(a)) return a;
  const std=((STANDARD_AUS[rolle()]||{})[art])||[]; if(art!=="knoepfe"||!std.length) return std;
  const navAus=ausgeblendet("nav"); return std.filter(id=>!navAus.includes(id.slice(2)));   /* fehlt der Punkt unten in der Leiste, bleibt die Kachel da */
@@ -8308,7 +8574,8 @@ function hilfeKarte(ort){
    "Etwas gekauft oder eingenommen: „Kassabuch“, dann „Ausgabe“ oder „Einnahme eintragen“.",
    "Wer noch nicht gezahlt hat, steht unter „Kassieren“.",
    "Der Stammtisch steht schon unter „Termine“. Anderer Ort oder Absage: beim Termin auf „Ändern“.",
-   "Falsch getippt? Unter „Kassieren“ ganz unten auf „Rückgängig“."]
+   "Falsch getippt? Unter „Kassieren“ ganz unten auf „Rückgängig“.",
+   ...(abstGeht()?["Abstimmung starten: Kachel „Abstimmungen“, dann „Neue Abstimmung“. Wer was wählt, sieht niemand, auch du nicht."]:[])]
   :alsFunk()?[
    "Am Stammtisch: „Anwesenheit“ öffnen und bei allen Anwesenden „Da“ antippen.",
    "Wer nicht auf „Da“ steht, gilt ab dem nächsten Tag als gefehlt.",
@@ -8320,6 +8587,7 @@ function hilfeKarte(ort){
    "„Was muss ich zahlen?“ zeigt dir deinen offenen Betrag.",
    "„Termine“ zeigt, wann und wo wir uns treffen.",
    "„Anwesenheit“ zeigt, wer da war.",
+   ...(abstGeht()?["„Abstimmungen“: Antwort antippen. Wer was wählt, sieht niemand."]:[]),
    "Bezahlt wird beim Kassier am Stammtisch.",
    "Du kannst nichts kaputt machen: ändern kann nur der Kassier. Er ist der Administrator der App."];
  const aufStart=ort!=="einstellungen";
@@ -8357,6 +8625,8 @@ function viewStart(c){
   "k-termine":()=>kachel("k-termine","termine","f-blau","Termine",wann,nach("termine")),
   "k-mitteilungen":()=>{const n=ungelesen(), el=kachel("k-mitteilungen","megafon","f-violett","Mitteilungen",n?(n===1?"1 neue":n+" neue"):k?"An alle oder einen":f?"Senden und lesen":"Neuigkeiten",nach("mitteilungen"));
    if(n){el.classList.add("hat-neu"); el.appendChild(neuPunkt()); el.setAttribute("aria-label","Mitteilungen, "+n+" neu")} return el},
+  "k-abstimmungen":()=>{const w=abstWartet().length, o=abstimmungen().filter(abstOffen).length, el=kachel("k-abstimmungen","abstimmung","f-gelb","Abstimmungen",w?(w===1?"1 wartet auf dich":w+" warten auf dich"):o?(o===1?"1 läuft":o+" laufen"):k?"Neue anlegen":"Keine offen",zurStart("abstimmungen"));
+   if(w){el.classList.add("hat-neu"); el.appendChild(neuPunkt()); el.setAttribute("aria-label","Abstimmungen, "+w+" warten auf dich")} return el},
   "k-kassa":()=>kachel("k-kassa","kassa","f-blau","Abschluss",monthLabel(state.ym)+": "+eur(c.saldo),jetzt("kassa")),
   "k-geburtstage":()=>{const voll=k||f||funkSichtbar(), l=voll?jubilaeen().filter(x=>x.datum&&x.tage>=0&&x.tage<=60):[], x=l[0]; return kachel("k-geburtstage","kuchen","f-violett","Geburtstage",x?x.m.name+" "+wannText(x):voll?"Runde und Jubiläen":"Mit Funktionärs-Code",zurStart("geburtstage"))},
   "k-versorger":()=>kachel("k-versorger","versorger","f-gelb","Versorger",versorger||"Noch offen",k?jetzt("versorger"):nach("versorger")),
@@ -8372,6 +8642,7 @@ function viewStart(c){
  
  const teil={
   termin:naechstes,
+  abstimmung:abstStartKarte,
   knoepfe:()=>{
    const sicht=sichtbarIn("knoepfe",knoepfeListe(r)).map(([id])=>id);
    /* Mitglieder und Funktionäre: die Hauptbereiche sind unten in der Leiste, die Kacheln sind die Extras */
@@ -8382,7 +8653,7 @@ function viewStart(c){
    const rest=sicht.filter(id=>!drin.includes(id)); if(rest.length) gruppen.push(["Weitere",rest]);
    return h("div",{id:"knoepfe",class:"kachel-gruppen"},gruppen.filter(g=>g[1].length).map(([titel,ids])=>[h("h3",{class:"kachel-gruppe"},titel),h("div",{class:"kacheln"},ids.map(id=>knopf[id]()))]));
   },
-  mitteilungen:()=>{const neu=mitteilungen().slice(0,2); return vorschau(card("Neueste Mitteilungen",neu.length?h("div",{},neu.map(m=>mitteilungZeile(m))):leer("Noch keine Mitteilungen.")),"nav-mitteilungen")}};
+  mitteilungen:()=>{const neu=mitteilungen().slice(0,2); return neu.length?vorschau(card("Neueste Mitteilungen",h("div",{},neu.map(m=>mitteilungZeile(m)))),"nav-mitteilungen"):null}};
  const hinweis=k?null:planerHinweis();
  /* Steht ein Geburtstag oder Jubiläum unmittelbar bevor, rückt er für Kassier und Funktionäre ganz nach oben */
  if(HANDY&&chef()){const n=agOffen().length; out.push(btn("start-abgleich",n?"Abgleichen · "+n+(n===1?" Änderung":" Änderungen")+" offen":"Abgleichen · alles übertragen",()=>{state.ag={};geheZu("abgleich")},n?"primary ag-start":"ag-start"))}
@@ -8406,6 +8677,8 @@ function viewStart(c){
   btn("erste-mitglieder","Mitglieder eintragen",()=>{state.zurueck="start";geheZu("mitglieder")},"primary"),
   btn("erste-sicherung","Sicherung einspielen",()=>{state.klapp.sicherung=true;state.zurueck="start";geheZu("einstellungen")}))));
  out.push(pushTipp());
+ {const heute=geburtstagsTermine().filter(g=>g.datum===today());
+  if(heute.length) out.push(h("div",{class:"note geb-heute",id:"geb-heute"},ico("kuchen"),h("span",{},h("b",{},"Heute hat "+heute.map(g=>g.name).join(" und ")+" Geburtstag."),heute.some(g=>g.id===(zusageIch()||""))?" Alles Gute vom Stammtisch!":"")))}
  out.push(jahrKarte());
  for(const [id] of sichtbarIn("bloecke",startBloecke(r))) {out.push(teil[id]()); if(id==="termin"&&hinweis) out.push(hinweis)}
  /* „So geht’s“ steht nicht mehr auf der Startseite, nur noch in den Einstellungen ganz oben */
@@ -9156,10 +9429,14 @@ function agFischZeichnen(c,s,x,y,b,rot,alpha,dunst){
  /* jeder Fisch zuerst in einen Zwischenspeicher: dort bekommt er Rundung und Glanz, ferne Fische zusätzlich den bläulichen Dunst */
  const A=AG, sw=Math.ceil(b*1.1+12), sh=Math.ceil(hh*1.25+b*AG_SICHT*.5+12);
  if(!A.sk||A.sk.width<sw||A.sk.height<sh) A.sk=leinwand(Math.max(sw,Math.ceil(A.basis*1.1)+12),Math.max(sh,Math.ceil(A.basis*.7)+12));
- const g=A.sk.getContext("2d"); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,sw,sh);
+ /* ganz leeren: Reste eines größeren Fisches am Rand würden beim gedrehten Zeichnen als feiner Rahmen durchscheinen */
+ const g=A.sk.getContext("2d"); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,A.sk.width,A.sk.height);
  g.translate(sw/2,sh/2); const kant=agScheiben(g,im,s,b,hh,n,amp);
  g.setTransform(1,0,0,1,0,0); agRundung(g,sw,sh,kant);
  if(dunst>.02){g.globalCompositeOperation="source-atop"; g.fillStyle="rgba(28,120,140,"+dunst+")"; g.fillRect(0,0,sw,sh); g.globalCompositeOperation="source-over"}
+ /* Wasser schluckt mit der Tiefe zuerst das Rot und Gelb: tiefer schwimmende Fische wirken blaugrüner und matter */
+ const tief=A.gy>A.sy?agKlemm((y-A.sy)/(A.gy-A.sy),0,1):0;
+ if(y>A.sy&&tief>.05){g.globalCompositeOperation="source-atop"; g.fillStyle="rgba(14,62,74,"+(.05+.24*tief).toFixed(3)+")"; g.fillRect(0,0,sw,sh); g.globalCompositeOperation="source-over"}
  c.save(); c.globalAlpha=alpha; c.translate(x,y); c.rotate(rot); c.drawImage(A.sk,0,0,sw,sh,-sw/2,-sh/2,sw,sh); c.restore();
 }
 /* Fische im Hintergrund: ziehen gemächlich ihre Bahn, ändern Tiefe und Richtung mit Kurven. Der Waller kommt selten und zieht einmal durch. */
@@ -10098,7 +10375,8 @@ function agKaustik(c,w,hh,t){
 }
 /* Eine Wasserpflanze: Stängel aus Gliedern, an jedem zwei Blätter. lage 0 = hinten, 1 = mittig, 2 = ganz vorne (dunkel, groß) */
 function agPflanze(c,x,y,hgt,t,saat,lage){
- const n=lage===2?9:7, schritt=hgt/n, farbe=lage===2?["rgba(18,52,40,.92)","rgba(24,70,50,.92)"]:lage?["rgba(64,176,122,.86)","rgba(84,196,138,.8)"]:["rgba(38,132,106,.7)","rgba(52,150,118,.65)"];
+ /* gedämpfte Grüntöne wie unter Wasser: vorn etwas heller, hinten im Dunst blaugrün */
+ const n=lage===2?9:7, schritt=hgt/n, farbe=lage===2?["rgba(18,50,40,.9)","rgba(24,64,48,.9)"]:lage?["rgba(58,120,74,.86)","rgba(78,138,84,.8)"]:["rgba(36,98,80,.66)","rgba(48,112,88,.6)"];
  let px=x, py=y, ang=-Math.PI/2;
  c.save(); c.lineCap="round"; c.strokeStyle=farbe[0]; c.fillStyle=farbe[1];
  for(let i=0;i<n;i++){
@@ -10162,24 +10440,30 @@ function agSchleife(ts){
 /* Nach jeweils 10 Minuten Spielzeit (ohne Pause) kommt ein zufälliger Hinweis */
 const AG_SPASS=["Beweg dich! Deine Beine kribbeln schon!","Spülung betätigen!","Klobürste nicht vergessen!","Zwischenspülung!","Du hast den braunen Bären erfolgreich im Sumpf ausgewildert!","Darmageddon!"];
 const AG_SPASS_ALLE=600;
-/* Eigene Hinweise des Kassiers: gelten für alle, kommen zu den festen dazu (eine Zeile pro Text) */
+/* Hinweise des Kassiers: gelten für alle. Mit „alle“ ersetzen sie die ursprünglichen (jede Zeile änder- und löschbar);
+   ältere Speicherstände ohne „alle“ kommen zu den ursprünglichen dazu. */
 const agEigeneTexte=()=>{const t=(docs("design").angeltexte||{}).texte; return Array.isArray(t)?t.filter(x=>typeof x==="string"&&x.trim()).slice(0,40):[]};
+const agHinweisListe=()=>(docs("design").angeltexte||{}).alle?agEigeneTexte():AG_SPASS.concat(agEigeneTexte()).slice(0,40);
 function agTexteTeil(){
  if(!chef()||!canEdit()) return null;
- const f=state.agTexte!=null?state.agTexte:agEigeneTexte().join("\n");
- return h("details",{class:"ag-regeln-klapp",id:"ag-texte"},h("summary",{},"Eigene Hinweise nach 10 Minuten Spielzeit"),
-  h("p",{class:"ag-klein"},"Eine Zeile pro Hinweis, höchstens 80 Zeichen. Sie kommen zufällig zu den festen dazu, bei allen Mitgliedern."),
-  h("textarea",{id:"ag-texte-feld",rows:5,maxlength:3000,style:"width:100%",value:f,oninput:e=>state.agTexte=e.target.value,"aria-label":"Eigene Hinweise"}),
+ const f=state.agTexte!=null?state.agTexte:agHinweisListe().join("\n");
+ return h("details",{class:"ag-regeln-klapp",id:"ag-texte"},h("summary",{},"Hinweise nach 10 Minuten Spielzeit"),
+  h("p",{class:"ag-klein"},"Eine Zeile pro Hinweis, höchstens 80 Zeichen. Du kannst jede Zeile ändern, löschen oder neue dazuschreiben. Sie kommen zufällig, bei allen Mitgliedern."),
+  h("textarea",{id:"ag-texte-feld",rows:8,maxlength:3400,style:"width:100%",value:f,oninput:e=>state.agTexte=e.target.value,"aria-label":"Hinweise nach 10 Minuten Spielzeit"}),
   btn("ag-texte-ok","Hinweise speichern",()=>{
    const l=String(state.agTexte!=null?state.agTexte:f).split("\n").map(x=>sauber(x,80)).filter(Boolean).slice(0,40);
-   if(save("design/angeltexte",{texte:l})){state.agTexte=null; toast(l.length?l.length+(l.length===1?" Hinweis gespeichert.":" Hinweise gespeichert."):"Eigene Hinweise entfernt.")}
-  },"voll"));
+   if(save("design/angeltexte",{texte:l,alle:true})){state.agTexte=null; toast(l.length?l.length+(l.length===1?" Hinweis gespeichert.":" Hinweise gespeichert."):"Alle Hinweise entfernt. Im Spiel kommt keiner mehr.")}
+  },"voll"),
+  btn("ag-texte-std","Ursprüngliche Hinweise ins Feld holen",()=>{
+   const t=$("ag-texte-feld"); state.agTexte=AG_SPASS.join("\n"); if(t) t.value=state.agTexte;
+   toast("Die ursprünglichen Hinweise stehen im Feld. Übernehmen mit „Hinweise speichern“.")},"link"));
 }
 function agSpielzeit(dt){
  const A=AG; A.spielzeit=(A.spielzeit||0)+dt;
  if(A.spielzeit<(A.spassBei||AG_SPASS_ALLE)) return;
  A.spassBei=(A.spassBei||AG_SPASS_ALLE)+AG_SPASS_ALLE;
- const liste=AG_SPASS.concat(agEigeneTexte());
+ const liste=agHinweisListe();
+ if(!liste.length) return;
  let i=Math.floor(Math.random()*liste.length); if(i===A.spassLetzt) i=(i+1)%liste.length; A.spassLetzt=i;
  const alt=$("ag-spass"); if(alt) alt.remove();
  const el=h("div",{id:"ag-spass",class:"ag-spass",role:"status"},liste[i]);
@@ -10550,7 +10834,7 @@ function viewUebernehmen(){
  return out;
 }
 
-const ANSICHT={fischerei:viewFischerei,unterwegs:viewUnterwegs,geburtstage:viewGeburtstage,konto:viewKonto,strichliste:viewStrichliste,meldung:viewMeldung,uebernehmen:viewUebernehmen,start:viewStart,ausflug:viewAusflug,abend:viewAbend,monat:viewMonat,termine:viewTermine,mitteilungen:viewMitteilungen,offen:viewOffen,kassabuch:viewKassabuch,dorffest:viewDorffest,buchungen:viewBuchungen,versorger:viewVersorger,kassa:viewKassa,bericht:viewBericht,uebergabe:viewUebergabe,abgleich:viewAbgleich,einstellungen:viewEinstellungen,mitglieder:viewMitglieder};
+const ANSICHT={abstimmungen:viewAbstimmungen,fischerei:viewFischerei,unterwegs:viewUnterwegs,geburtstage:viewGeburtstage,konto:viewKonto,strichliste:viewStrichliste,meldung:viewMeldung,uebernehmen:viewUebernehmen,start:viewStart,ausflug:viewAusflug,abend:viewAbend,monat:viewMonat,termine:viewTermine,mitteilungen:viewMitteilungen,offen:viewOffen,kassabuch:viewKassabuch,dorffest:viewDorffest,buchungen:viewBuchungen,versorger:viewVersorger,kassa:viewKassa,bericht:viewBericht,uebergabe:viewUebergabe,abgleich:viewAbgleich,einstellungen:viewEinstellungen,mitglieder:viewMitglieder};
 /* Countdown links oben: Tage bis zum Dorffest und bis zum Ausflug */
 function zeigeCountdown(sichtbar){
  const naechst=art=>termine().find(t=>terminEnde(t)>=today()&&terminArtVon(t)===art);
@@ -10657,7 +10941,10 @@ function render(){
  document.querySelector("nav").hidden=leerApp;
  if(!k&&tab==="monat") tab="abend";
  if(!k&&(!SEITEN_MITGLIED.includes(tab)||tab==="mitglieder"&&!alsFunk()||tab==="geburtstage"&&!alsFunk()&&(HANDY||state.vorschau||!istAmt())||tab==="meldung"&&(HANDY||state.vorschau||!meldenDarf()))) tab="start";
- const gruppe=!k&&tab==="versorger"?"versorger":Object.keys(NAV).find(n=>NAV[n].includes(tab));
+ const abstUnten=!k&&abstGeht()&&!ausgeblendet("nav").includes("abstimmungen");
+ const gruppe0=!k&&tab==="versorger"?"versorger":tab==="abstimmungen"&&!abstUnten?"start":Object.keys(NAV).find(n=>NAV[n].includes(tab));
+ /* Ist der Bereich unten ausgeblendet (z. B. Anwesenheit bei Mitgliedern), leuchtet „Start“, von wo die Kachel hinführt */
+ const gruppe=gruppe0&&gruppe0!=="start"&&ausgeblendet("nav").includes(gruppe0)?"start":gruppe0;
  for(const n of Object.keys(NAV)){const b=$("nav-"+n); if(n===gruppe) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current")}
  $("nav-kassa").hidden=!k;
  /* Untere Leiste in derselben Reihenfolge wie die Startseite */
@@ -10666,7 +10953,12 @@ function render(){
  /* eigene Reihenfolge und ausgeblendete Punkte der unteren Leiste */
  {const r=rolle(), alle=navListe(r), zeig=sichtbarIn("nav",alle).map(x=>x[0]), wrap=$("nav-start").parentNode;
   for(const [id] of geordnet("nav",alle)) wrap.appendChild($("nav-"+id));
-  for(const [id] of alle) $("nav-"+id).hidden=zeig.indexOf(id)<0;}
+  for(const [id] of alle) $("nav-"+id).hidden=zeig.indexOf(id)<0;
+  if(!alle.some(x=>x[0]==="abstimmungen")) $("nav-abstimmungen").hidden=true;}
+ /* Punkt bei „Abstimmungen“, solange eine auf deine Stimme wartet */
+ {const b=$("nav-abstimmungen"), p=b.querySelector(".neu-punkt"), n=!k&&abstGeht()?abstWartet().length:0;
+  if(n&&!p) b.appendChild(neuPunkt()); if(!n&&p) p.remove();
+  if(n) b.setAttribute("aria-label","Abstimmungen, "+n+" offen"); else b.removeAttribute("aria-label");}
  /* Punkt für neue Mitteilungen; wer die Seite offen hat, hat sie gelesen */
  {if(tab==="mitteilungen"&&ready()&&loaded.mitteilungen) merkeGesehen(neuesteMitteilung());
   const n=ungelesen(), b=$("nav-mitteilungen"), p=b.querySelector(".neu-punkt");
@@ -10689,6 +10981,8 @@ function render(){
  /* Zur Startseite: Logo oben, „Start“ unten und die Zurück-Taste des Handys (eigener Knopf nicht mehr nötig) */
  zurInnen=tab!=="start"&&!gesperrt&&!leerApp&&ready();
  if(!gesperrt) funkAusLink();
+ if(window.STK_TEST&&!gesperrt) inhalt.unshift(h("div",{class:"note",id:"test-hinweis",style:"border-left-color:var(--bad)"},h("b",{},"Testfassung."),
+  " Nur zum Ausprobieren. Die Mitglieder-App ist unverändert; Benachrichtigungen zu Abstimmungen und Geburtstagen gehen in der Testphase nur an den Kassier."));
  $("view").replaceChildren(...[].concat(inhalt).flat(Infinity).filter(x=>x!=null&&x!==false));
  if(!gesperrt&&ready()&&tab==="start"&&!k) erstStartPruefen();
  if(ready()) datenBehaltenBitten();
@@ -10699,6 +10993,7 @@ function render(){
  /* Foto direkt unter der Überschrift ausrichten */
  fotoAusrichten();
  document.querySelector("main").style.paddingBottom=(document.querySelector("nav").offsetHeight+30)+"px";
+ badgeSetzen();
  if(focus&&$(focus)&&document.activeElement!==$(focus)){
   $(focus).focus({preventScroll:true});
   if(marke) try{$(focus).setSelectionRange(...marke)}catch(e){}
@@ -11257,7 +11552,7 @@ async function makePdf(){
   y=pdfKennzahlen(doc,y,[["Summe der Beiträge",eur(c.sum),"liste"],["Bezahlt",spalte("paid"),"ein"],["Noch offen gesamt",eur(c.offen+c.vorher),"offen"]]);
   y=pdfTitel(doc,y,"Abrechnung","liste");
   doc.autoTable(style(Object.assign(rechts(...zahlen),{startY:y,
-   head:[["Mitglied","Anwesend","Abwesend","Fische","Jause","Sonder",...um("Umfragen"),"Summe","Bezahlt","Von früher","Offen gesamt"]],
+   head:[["Mitglied","Anwesend","Abwesend","Fische","Jause","Sonder",...um("Teilnahme"),"Summe","Bezahlt","Von früher","Offen gesamt"]],
    body:c.rows.map(r=>[r.m.name,r.da+"× = "+eur(r.gebuehrDa),r.weg+"× = "+eur(r.gebuehrWeg),r.fische+" = "+eur(r.fischGeld),eur(r.jauseGeld),eur(r.sonder),...um(eur(r.umlage)),eur(r.sum),eur(r.paid),eur(r.vorher),eur(r.offen+r.vorher)]),
    foot:[["Gesamt",spalte("gebuehrDa"),spalte("gebuehrWeg"),spalte("fischGeld"),spalte("jauseGeld"),spalte("sonder"),...um(eur(c.umlage)),eur(c.sum),spalte("paid"),eur(c.vorher),eur(c.offen+c.vorher)]],
    showFoot:"lastPage"})));
@@ -11310,8 +11605,8 @@ async function start(saved){
  const oeffne=seite=>{state.termForm=null;geheZu(seite)};
  $("home").addEventListener("click",()=>oeffne("start"));
  if(!HANDY){window.addEventListener("popstate",zurTaste);setInterval(zurSync,400)}
- for(const [n,seite] of [["start","start"],["anwesenheit","abend"],["termine","termine"],["mitteilungen","mitteilungen"],["versorger","versorger"],["kassa","offen"]])
-  $("nav-"+n).addEventListener("click",()=>oeffne(seite));
+ for(const [n,seite] of [["start","start"],["anwesenheit","abend"],["termine","termine"],["mitteilungen","mitteilungen"],["abstimmungen","abstimmungen"],["versorger","versorger"],["kassa","offen"]])
+  $("nav-"+n).addEventListener("click",()=>{if(seite==="abstimmungen") state.zurueck="start"; oeffne(seite)});
  $("wetter").addEventListener("click",wetterZeigen);
  $("gear").addEventListener("click",()=>{if(!["einstellungen","uebergabe"].includes(state.tab)) state.zurueck=state.tab||"start";geheZu("einstellungen")});
  $("umfrage-datei").addEventListener("change",e=>{const datei=e.target.files[0];e.target.value="";bildUmfrage(datei)});
