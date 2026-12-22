@@ -3328,11 +3328,22 @@ const chef=()=>darf&&!state.vorschau;
 const alsFunk=()=>state.vorschau?state.vorschau==="funktionaer":funk;
 const meineIds=()=>{try{return JSON.parse(localStorage.getItem("karpfen-meine"))||[]}catch(e){return []}};
 const merkeEigen=id=>{try{localStorage.setItem("karpfen-meine",JSON.stringify([id,...meineIds()].slice(0,200)))}catch(e){}};
-const darfAendern=x=>chef()||funk&&!state.vorschau&&(!!uid&&x.autor===uid||meineIds().includes(x.id));
+/* Mitglieder tragen Termine, Mitteilungen und Abstimmungen selbst ein (sofort für alle sichtbar, mit Namen).
+   Ändern und löschen dürfen nur der Ersteller und der Kassier; die Datenbank prüft das noch einmal. */
+const MITGLIED_SCHREIBT=["termine","mitteilungen","abstimmungen"];
+const mitgliedSchreibt=()=>ONLINE&&!chef()&&!state.vorschau&&!!mein&&!!mein.id&&!!window.STK_ONLINE_API&&!!window.STK_ONLINE_API.mitgliedSchreiben&&window.STK_ONLINE_API.mitgliedSchreiben()&&ready();
+const istEigen=x=>!!x&&!!mein&&!!x.von&&x.von===mein.id;
+const vonName=id=>{const m=oeffMitglieder().find(x=>x.id===id); return m?m.name:"einem Mitglied"};
+const darfAendern=x=>chef()||funk&&!state.vorschau&&(!!uid&&x.autor===uid||meineIds().includes(x.id))||mitgliedSchreibt()&&istEigen(x);
 function save(path,data){
  const col=path.split("/")[0];
  if(state.vorschau==="funktionaer"){toast("In der Vorschau wird nichts gespeichert.");return false}
- if(!canEdit()&&!(funk&&ready()&&FUNK_SCHREIBT.includes(col))) return false;
+ if(!canEdit()&&!(funk&&ready()&&FUNK_SCHREIBT.includes(col))){
+  if(!(mitgliedSchreibt()&&MITGLIED_SCHREIBT.includes(col))) return false;
+  const id=path.split("/")[1], alt=docs(col)[id];
+  if(id.indexOf("~")>=0||alt&&!istEigen(alt)){toast("Ändern kann das nur, wer es eingetragen hat, oder der Kassier.");return false}
+  if(data) data=Object.assign({},data,{von:mein.id});
+ }
  merkeEingabe(path,data); pending[path]=data; render(); flush(path);
  if(PRIVAT.includes(col)||col==="mitglieder"||col==="spitznamen") syncOeffentlich();
  if(col==="mitglieder"||col==="ehrentage"||col==="spitznamen") funkVeroeffentlicht();
@@ -5827,14 +5838,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="22.12.2026, 07:13 Uhr";
+const APP_STAND="22.12.2026, 09:23 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.14.0";
+const APP_VERSION="3.15.0";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -6517,7 +6528,8 @@ function terminZeile(t){
    t.ort?h("div",{class:"ort"},t.ort):null,
    terminPunkte(t).map(z=>h("div",{class:"small punkt"},z)),
    t.notiz?h("div",{class:"small text"},t.notiz):null,
-   t.abstimmung?h("div",{class:"small"},"✓ In WhatsApp abgestimmt"):null));
+   t.abstimmung?h("div",{class:"small"},"✓ Abgestimmt"):null,
+   t.von?h("div",{class:"small von"},"Eingetragen von "+vonName(t.von)):null));
 }
 function erfasse(d){
  state.ym=d.slice(0,7); state.datum=d;
@@ -6544,7 +6556,7 @@ function terminForm(){
  return card(f.abstimmung?"Ergebnis der Abstimmung":f.id?"Termin bearbeiten":"Neuer Termin",h("div",{class:"pad form"},
   f.abstimmung?zeile("Worum ging es?",h("select",{id:"t-thema",onchange:e=>{const alt=THEMEN[f.thema];f.thema=e.target.value;if(!f.titel||f.titel===alt) f.titel=f.thema==="sonstiges"?"":THEMEN[f.thema];render()}},
    Object.keys(THEMEN).map(k=>h("option",{value:k,selected:f.thema===k},THEMEN[k])))):null,
-  f.abstimmung||reihe?null:zeile("Art des Termins",h("select",{id:"t-art",onchange:artWahl},Object.keys(TERMIN_ART).map(k=>h("option",{value:k,selected:art===k},TERMIN_ART[k])))),
+  f.abstimmung||reihe?null:zeile("Art des Termins",h("select",{id:"t-art",onchange:artWahl},Object.keys(TERMIN_ART).filter(k=>!(mitgliedSchreibt()&&k==="stammtisch")).map(k=>h("option",{value:k,selected:art===k},TERMIN_ART[k])))),
   (()=>{const tf=feld("t-titel",f,"titel",{placeholder:art==="sonstiges"?"Was findet statt? (z. B. Schnapsen)":art==="hilfe"?"Wobei? (z. B. Holz machen beim Sepp)":"Bezeichnung",maxlength:60,"aria-label":"Bezeichnung"});
    const wrap=h("label",{class:"check",id:"t-partner-zeile",style:!f.abstimmung&&JAUSE_WORT.test(f.titel||"")?"":"display:none"},
     h("input",{type:"checkbox",id:"t-partner",checked:!!f.partner,onchange:e=>f.partner=e.target.checked}),
@@ -6559,6 +6571,7 @@ function terminForm(){
   reihe?ortWahl():feld("t-ort",f,"ort",{placeholder:"Ort (z. B. Fischerhütte)",maxlength:60,"aria-label":"Ort"}),
   extra,
   h("textarea",{id:"t-notiz",placeholder:"Notiz (freiwillig)",maxlength:300,"aria-label":"Notiz",style:"min-height:80px",value:f.notiz,oninput:e=>f.notiz=e.target.value}),
+  mitgliedSchreibt()?h("div",{class:"small"},"Alle sehen den Termin mit deinem Namen. Ändern und löschen kannst nur du und der Kassier."):null,
   btn("t-ok","Termin speichern",()=>{
    if(!f.datum) return toast("Bitte ein Datum wählen.");
    if(art!=="stammtisch"&&f.bis&&f.bis<f.datum) return toast("Das Enddatum liegt vor dem Beginn.");
@@ -6567,6 +6580,7 @@ function terminForm(){
    if(f.abstimmung){termin.abstimmung=true;termin.thema=f.thema}
    if(f.partner&&!f.abstimmung&&JAUSE_WORT.test(termin.titel)) termin.partner=true;
    if(autor) termin.autor=autor;
+   if(f.von) termin.von=f.von;   /* von einem Mitglied eingetragen: bleibt seiner, auch wenn der Kassier ändert */
    termin.art=reihe?"stammtisch":art;
    if((art==="arbeitseinsatz"||art==="dorffest"||art==="hilfe")&&!f.abstimmung){
     const l=(Array.isArray(f.mitbringen)?f.mitbringen:String(f.mitbringen||"").split("\n")).map(x=>sauber(x,40)).filter(Boolean).slice(0,10);
@@ -6694,7 +6708,7 @@ function zusageZeile(t){
   auf?h("div",{class:"small"},ja.length?h("div",{},h("b",{},"Kommen: "),ja.map(m=>name(m)+(jause&&a[m.id]==="partner"?" mit Partner":"")).join(", ")):null,nein.length?h("div",{},h("b",{},"Nicht: "),nein.map(name).join(", ")):null):null);
 }
 function terminReihe(t){
- const plant=chef()||alsFunk(), auf=state.tAuf===t.id, kommt=terminEnde(t)>=today();
+ const plant=chef()||alsFunk()||mitgliedSchreibt()&&istEigen(t), auf=state.tAuf===t.id, kommt=terminEnde(t)>=today();
  const darf=darfAendern(t)||t.serie&&alsFunk();
  const knoepfe=[
   darf&&!t.faellt?btn("te-"+t.id,"Bearbeiten",()=>bearbeiteTermin(t)):null,
@@ -6726,9 +6740,9 @@ function serieKarte(){
 }
 function viewTermine(){
  const alle=termine(), heute=today(), kommend=alle.filter(t=>terminEnde(t)>=heute), alt=eigeneTermine().filter(t=>terminEnde(t)<heute).sort((a,b)=>b.datum.localeCompare(a.datum)), out=[];
- const plant=chef()||alsFunk(), grenze=plusTage(heute,BALD_TAGE);
+ const plant=chef()||alsFunk()||mitgliedSchreibt(), grenze=plusTage(heute,BALD_TAGE);
  if(plant) out.push(state.termForm?terminForm():h("div",{class:"aktionen"},btn("t-neu","Neuer Termin",()=>{state.termForm=neuerTermin();render()},"primary"),
-  chef()&&abstGeht()?btn("termin-abst","Terminabstimmung starten",()=>{state.abstForm=abstNeu({termin:true,mehrere:true,frage:"Welcher Tag passt?"});state.zurueck="termine";geheZu("abstimmungen")}):null,
+  (chef()||mitgliedSchreibt())&&abstGeht()?btn("termin-abst","Terminabstimmung starten",()=>{state.abstForm=abstNeu({termin:true,mehrere:true,frage:"Welcher Tag passt?"});state.zurueck="termine";geheZu("abstimmungen")}):null,
   btn("t-ergebnis","Ergebnis einer Abstimmung eintragen",()=>ergebnisEintragen("jause"))));
  const eintraege=[...kommend.map(t=>[t.datum,()=>terminReihe(t)]),...geburtstagsTermine().map(g=>[g.datum,()=>geburtstagsZeile(g)])].sort((a,b)=>a[0].localeCompare(b[0]));
  const bald=eintraege.filter(x=>x[0]<=grenze), spaeter=eintraege.filter(x=>x[0]>grenze);
@@ -6736,7 +6750,7 @@ function viewTermine(){
   kommend.some(t=>!t.faellt)?h("div",{class:"pad aktionen",style:"padding-top:8px"},btn("ics-alle","Alle Termine in den Kalender",()=>icsLaden("Stammtisch Termine.ics",kommend.filter(t=>!t.faellt&&t.datum<=plusTage(today(),190))))):null));
  if(spaeter.length) out.push(klapp("spaeter","Später anzeigen ("+spaeter.length+")",h("div",{},spaeter.map(x=>x[1]()))));
  if(alt.length) out.push(klapp("alt","Vergangene Termine ("+alt.length+")",h("div",{},alt.slice(0,30).map(terminReihe))));
- if(plant) out.push(serieKarte());
+ if(chef()||alsFunk()) out.push(serieKarte());
  return out;
 }
 
@@ -6815,6 +6829,7 @@ function abstInhalt(a,ort){
  const info=[ges+" von "+leute+" "+(ges===1?"hat":"haben")+" abgestimmt",a.mehrere?"mehrere Antworten möglich":null,a.zu?"beendet":abstBis(a)].filter(Boolean).join(" · ");
  return h("div",{class:"pad abst",id:"abst-"+ort+"-"+a.id},
   h("div",{class:"abst-frage"},String(a.frage||"")),
+  a.von?h("div",{class:"small von"},"Von "+vonName(a.von)):null,
   offen?null:h("div",{class:"abst-ergebnis",id:"abst-erg-"+ort+"-"+a.id},abstErgebnisText(a)),
   h("div",{class:"abst-liste"},zeilen),
   h("div",{class:"small"},info),
@@ -6849,12 +6864,12 @@ function viewAbstimmungen(){
  const out=[h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start")))];
  if(!abstGeht()) return out.concat(card("Abstimmungen",leer("Abstimmungen gibt es nur in der Online-App.")));
  stimmenLaden(true);
- const k=chef(), alle=abstimmungen(), offen=alle.filter(abstOffen), vorbei=alle.filter(a=>!abstOffen(a));
- if(k) out.push(state.abstForm?abstFormular():h("div",{class:"chips"},btn("add-abst","Neue Abstimmung",()=>{state.abstForm=abstNeu();render()},"primary")));
- if(!alle.length) out.push(card("Abstimmungen",leer(k?"Noch keine Abstimmung. Mit „Neue Abstimmung“ legst du eine an.":"Gerade läuft keine Abstimmung.")));
- for(const a of offen) out.push(h("section",{class:"card",id:"ak-"+a.id},h("h2",{},"Abstimmung"),abstInhalt(a,"v"),k?abstVerwalten(a):null));
+ const k=chef(), neu=k||mitgliedSchreibt(), alle=abstimmungen(), offen=alle.filter(abstOffen), vorbei=alle.filter(a=>!abstOffen(a));
+ if(neu) out.push(state.abstForm?abstFormular():h("div",{class:"chips"},btn("add-abst","Neue Abstimmung",()=>{state.abstForm=abstNeu();render()},"primary")));
+ if(!alle.length) out.push(card("Abstimmungen",leer(neu?"Noch keine Abstimmung. Mit „Neue Abstimmung“ legst du eine an.":"Gerade läuft keine Abstimmung.")));
+ for(const a of offen) out.push(h("section",{class:"card",id:"ak-"+a.id},h("h2",{},"Abstimmung"),abstInhalt(a,"v"),k||istEigen(a)?abstVerwalten(a):null));
  if(vorbei.length) out.push(h("h3",{class:"kachel-gruppe",id:"abst-beendet"},"Beendet"));
- for(const a of vorbei.slice(0,30)) out.push(h("section",{class:"card",id:"ak-"+a.id},h("h2",{},"Ergebnis"),abstInhalt(a,"v"),k?abstVerwalten(a):null));
+ for(const a of vorbei.slice(0,30)) out.push(h("section",{class:"card",id:"ak-"+a.id},h("h2",{},"Ergebnis"),abstInhalt(a,"v"),k||istEigen(a)?abstVerwalten(a):null));
  return out;
 }
 function abstVerwalten(a){
@@ -6864,7 +6879,7 @@ function abstVerwalten(a){
   tag?btn("abst-termin-"+a.id,"Als Termin übernehmen: "+tagText(tag),()=>ergebnisEintragen(THEMEN[a.thema]?a.thema:"sonstiges",tag),"primary"):null,
   abstOffen(a)?confirmButton("abst-zu-"+a.id,"Jetzt beenden","Abstimmung jetzt beenden? Danach kann niemand mehr abstimmen.",()=>{if(save("abstimmungen/"+a.id,Object.assign(d(),{zu:true,zuAm:today()}))) toast("Abstimmung beendet.")})
    :a.zu&&!(a.bis&&a.bis<today())?btn("abst-auf-"+a.id,"Wieder öffnen",()=>{const x=d(); delete x.zu; delete x.zuAm; save("abstimmungen/"+a.id,x)}):null,
-  confirmButton("del-abst-"+a.id,"Löschen","Abstimmung samt Ergebnis löschen?",()=>{save("abstimmungen/"+a.id+"~stand",null); if(save("abstimmungen/"+a.id,null)) toast("Abstimmung gelöscht.")}));
+  confirmButton("del-abst-"+a.id,"Löschen","Abstimmung samt Ergebnis löschen?",()=>{if(chef()) save("abstimmungen/"+a.id+"~stand",null); if(save("abstimmungen/"+a.id,null)) toast("Abstimmung gelöscht.")}));
 }
 /* Neue Abstimmung; als Terminabstimmung sind die Antworten Tage aus dem Kalender */
 function abstFormular(){
@@ -6884,7 +6899,8 @@ function abstFormular(){
   f.antworten.length<8?btn("abst-mehr",tm?"Tag dazu":"Antwort dazu",()=>{f.antworten.push("");render();const x=$("abst-a"+(f.antworten.length-1)); if(x) x.focus()},"chip"):null,
   h("label",{class:"check"},h("input",{type:"checkbox",id:"abst-mehrere",checked:!!f.mehrere,onchange:e=>{f.mehrere=e.target.checked}}),h("span",{},tm?"Mehrere Tage ankreuzen erlaubt (empfohlen)":"Mehrere Antworten erlaubt, z. B. „Welche Tage passen?“")),
   h("label",{class:"field"},h("span",{},"Letzter Tag zum Abstimmen (leer: bis du sie beendest)"),h("input",{type:"date",id:"abst-bis",value:f.bis,min:today(),onchange:e=>{f.bis=e.target.value}})),
-  h("div",{class:"small"},(test?"Im Testbetrieb bekommst nur du eine Benachrichtigung, ":"Alle bekommen eine Benachrichtigung, ")+"ohne die Frage. Wer was wählt, sieht niemand, auch du nicht. Den Zwischenstand sieht jeder erst nach der eigenen Stimme."),
+  h("div",{class:"small"},(test?(chef()?"Im Testbetrieb bekommst nur du eine Benachrichtigung, ":"Im Testbetrieb bekommt nur der Kassier eine Benachrichtigung, "):"Alle bekommen eine Benachrichtigung, ")+"ohne die Frage. Wer was wählt, sieht niemand, auch du nicht. Den Zwischenstand sieht jeder erst nach der eigenen Stimme."
+   +(mitgliedSchreibt()?" Alle sehen die Abstimmung mit deinem Namen; beenden und löschen kannst nur du und der Kassier.":"")),
   tm?h("div",{class:"small"},"Nach dem Ende übernimmst du den Tag mit den meisten Stimmen mit einem Tipp als Termin."):null,
   h("div",{class:"chips"},btn("abst-los","Abstimmung starten",abstAnlegen,"primary"),btn("abst-abbrechen","Abbrechen",()=>{state.abstForm=null;render()}))));
 }
@@ -6966,7 +6982,7 @@ function offenText(id){
  const k=konto()[id], kassier=members().find(m=>m.id===cfg().kassier);
  return "Servus "+k.m.vor+", bei dir sind noch "+eur(k.offen)+" offen:\n"+k.posten.filter(x=>x.rest).map(x=>dlong(x.datum)+" "+x.text+": "+eur(x.rest)).join("\n")+"\nDanke"+(kassier?", "+kassier.vor:"")+"!";
 }
-const mitteilungZeile=(m,...extra)=>h("div",{class:"row"},h("div",{class:"small"},dlong(m.datum)),h("div",{class:"text"},m.text),extra);
+const mitteilungZeile=(m,...extra)=>h("div",{class:"row"},h("div",{class:"small"},dlong(m.datum)+(m.von?" · von "+vonName(m.von):"")),h("div",{class:"text"},m.text),extra);
 function veroeffentliche(){
  const f=state.msg, inhalt=f.text.trim(); if(!inhalt) return toast("Bitte zuerst einen Text schreiben.");
  const id=neueId(), m={datum:today(),zeit:Date.now(),text:inhalt}; if(uid) m.autor=uid;
@@ -6987,12 +7003,12 @@ function funkMitteilung(){
   btn("msg-app","In der App für alle veröffentlichen",veroeffentliche,"primary"),
   wa,
   btn("msg-kopie","Text kopieren",()=>kopiere(f.text)),
-  h("div",{class:"small"},"In der App sehen alle Mitglieder den Text. In WhatsApp wählst du die Gruppe selbst.")));
+  h("div",{class:"small"},"In der App sehen alle Mitglieder den Text"+(mitgliedSchreibt()?" mit deinem Namen. Löschen kannst nur du und der Kassier.":".")+" In WhatsApp wählst du die Gruppe selbst.")));
 }
 function viewMitteilungen(){
  const alle=mitteilungen(), out=[];
  if(!chef()){
-  if(alsFunk()) out.push(funkMitteilung());
+  if(alsFunk()||mitgliedSchreibt()) out.push(funkMitteilung());
   out.push(card("Mitteilungen",alle.length?h("div",{},alle.map(m=>mitteilungZeile(m,darfAendern(m)?loeschKnopf(m):null))):leer("Noch keine Mitteilungen.")));
   return out;
  }
@@ -7168,7 +7184,7 @@ function ergebnisEintragen(thema,datum){
 /* Ausflug ohne Termin: über den Tag stimmen alle in der App ab (Terminabstimmung des Kassiers) */
 function ausflugAbst(){
  if(!abstGeht()) return h("div",{id:"ausflug-abst"},"Noch offen. Sobald der Tag feststeht, trägt ihn der Kassier hier ein.");
- const k=chef(), art=a=>a.thema==="ausflug"&&Array.isArray(a.tage), alle=abstimmungen();
+ const k=chef()||mitgliedSchreibt(), art=a=>a.thema==="ausflug"&&Array.isArray(a.tage), alle=abstimmungen();
  const zur=()=>{state.zurueck="ausflug";geheZu("abstimmungen")};
  const starten=k?btn("ausflug-abst-neu","Abstimmung über den Tag starten",()=>{state.abstForm=abstNeu({termin:true,thema:"ausflug",mehrere:true,frage:"Wann machen wir den Ausflug?"});zur()},"primary"):null;
  const laeuft=alle.find(a=>art(a)&&abstOffen(a));
@@ -7176,7 +7192,7 @@ function ausflugAbst(){
  const fertig=alle.find(a=>art(a)&&!abstOffen(a)&&abstEnde(a)>=plusTage(today(),-60)), tag=fertig?abstTag(fertig):"";
  if(fertig) return [h("div",{id:"ausflug-abst"},"Noch offen. "+(tag?"Bei der Abstimmung hat "+tagText(tag)+" die meisten Stimmen.":"Bei der Abstimmung hat niemand abgestimmt.")),
   k&&tag?btn("ausflug-abst-termin","Als Termin übernehmen",()=>ergebnisEintragen("ausflug",tag),"primary"):null,k&&!tag?starten:null];
- return [h("div",{id:"ausflug-abst"},"Noch offen. Über den Tag stimmen alle in der App ab."+(k?"":" Die Abstimmung startet der Kassier.")),starten];
+ return [h("div",{id:"ausflug-abst"},"Noch offen. Über den Tag stimmen alle in der App ab."),starten];
 }
 function viewAusflug(){
  const p=ausflugPlan(), schreibt=chef()||alsFunk(), liste=wahlListe(), t=ausflugTermin(), namen=planerNamen(p), out=[];
@@ -8587,7 +8603,7 @@ function hilfeKarte(ort){
    "„Was muss ich zahlen?“ zeigt dir deinen offenen Betrag.",
    "„Termine“ zeigt, wann und wo wir uns treffen.",
    "„Anwesenheit“ zeigt, wer da war.",
-   ...(abstGeht()?["„Abstimmungen“: Antwort antippen. Wer was wählt, sieht niemand."]:[]),
+   ...(abstGeht()?["„Abstimmungen“: Antwort antippen. Wer was wählt, sieht niemand.","Termine, Mitteilungen und Abstimmungen kannst du selbst eintragen. Alle sehen sie mit deinem Namen."]:[]),
    "Bezahlt wird beim Kassier am Stammtisch.",
    "Du kannst nichts kaputt machen: ändern kann nur der Kassier. Er ist der Administrator der App."];
  const aufStart=ort!=="einstellungen";
