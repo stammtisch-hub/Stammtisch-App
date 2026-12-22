@@ -376,6 +376,8 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   var t=S&&S.rolle==="mitglied"?S.token:null;
   if(t) try{holeJson("/rest/v1/rpc/stk_abmelden",{body:{p_token:t}}).catch(function(){})}catch(e){}
   S=null; speichereS(); try{localStorage.removeItem(MEIN); localStorage.removeItem("karpfen-fcode")}catch(e){}
+  /* eigene Daten und der Entwurf einer Meldung (kann Daten anderer enthalten) bleiben nicht auf dem Gerät */
+  try{localStorage.removeItem("karpfen-meine-daten"); localStorage.removeItem("karpfen-meldung")}catch(e){}
   neuLaden();
  }
  /* Jedes Mitglied darf den eigenen Spitznamen selbst ändern (nur diesen) */
@@ -409,6 +411,17 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   return rpc("stk_meine_stimmen",{p_token:k?null:S.token},!k);
  }
  function geraete(){if(!istKassier()) return Promise.reject({code:"permission-denied"}); return rpc("stk_geraete",{})}
+ /* Mitglieder: eigene Handynummer, E-Mail und Geburtstag (null = unverändert, leer = löschen) */
+ function meineDaten(mail,tel,geb){
+  if(istKassier()||!(S&&S.token)) return Promise.reject({code:"permission-denied"});
+  var n=function(v){return v===undefined||v===null?null:String(v)};
+  return rpc("stk_meine_daten",{p_token:S.token,p_mail:n(mail),p_tel:n(tel),p_geb:n(geb)},true);
+ }
+ /* Obmann und Schriftführer: Meldung an den Kassier, in der App statt per WhatsApp */
+ function meldungSenden(text){
+  if(istKassier()||!(S&&S.token)) return Promise.reject({code:"permission-denied"});
+  return rpc("stk_meldung_senden",{p_token:S.token,p_text:String(text||"")},true);
+ }
  /* Testbetrieb: Benachrichtigungen an die Mitglieder freischalten („alle“) oder sperren („kassier“). Nur der angemeldete Kassier. */
  function freigabe(wert){
   if(!istKassier()) return Promise.reject({code:"permission-denied"});
@@ -501,7 +514,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   }catch(e){}
  }
  document.addEventListener("visibilitychange",hinweiseWeg);
- window.STK_ONLINE_API={push:push,geraete:geraete,geraeteAbmelden:geraeteAbmelden,abmelden:abmelden,spitzname:spitzname,zusage:zusage,beitrag:beitrag,beleg:beleg,angeln:angeln,abstimmen:abstimmen,meineStimmen:meineStimmen,freigabe:freigabe,mitgliedSchreiben:function(){return !istKassier()&&!!(S&&S.token)},mitglied:function(){return !!S&&S.rolle==="mitglied"&&!!S.token},
+ window.STK_ONLINE_API={push:push,geraete:geraete,geraeteAbmelden:geraeteAbmelden,abmelden:abmelden,spitzname:spitzname,zusage:zusage,beitrag:beitrag,beleg:beleg,angeln:angeln,abstimmen:abstimmen,meineStimmen:meineStimmen,freigabe:freigabe,meineDaten:meineDaten,meldungSenden:meldungSenden,mitgliedSchreiben:function(){return !istKassier()&&!!(S&&S.token)},mitglied:function(){return !!S&&S.rolle==="mitglied"&&!!S.token},
   mfaStatus:mfaStatus,mfaEinrichten:mfaEinrichten,mfaBestaetigen:mfaPruefen,mfaEntfernen:mfaEntfernen,sperreMinuten:SPERRE_MS/60000};
 
  /* ---------- Prüfung beim Start ---------- */
@@ -648,6 +661,16 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  var MITGLIED_SCHREIBT=["termine","mitteilungen","abstimmungen"];
  function schreibe(c,id,op,d){
   schreibNr++;
+  /* Funktionäre: Anwesenheit mit ihrem Funktionärs-Code; Organisatoren: Programm, Fotos und Hotel des Ausflugs */
+  if(!istKassier()&&(c==="anwesenheit"||c==="ausflug")){
+   var anw=c==="anwesenheit", fc=anw&&window.STK_FCODE?window.STK_FCODE():null;
+   if(anw&&op==="delete") return Promise.reject({code:"permission-denied"});
+   return rpc(anw?"stk_anwesenheit":"stk_ausflug",anw?{p_token:S&&S.token,p_fcode:fc,p_datum:id,p_status:(d&&d.status)||{}}
+     :{p_token:S&&S.token,p_id:id,p_data:op==="delete"?null:(d===undefined?null:d)},true).then(function(v){
+    if(vers[c]){if(op==="delete") delete vers[c][id]; else if(typeof v==="number"&&v>0) vers[c][id]=v}
+    return v;
+   });
+  }
   if(!istKassier()&&MITGLIED_SCHREIBT.indexOf(c)>=0){
    return rpc("stk_mitglied_schreiben",{p_token:S&&S.token,p_coll:c,p_id:id,p_op:op==="delete"?"delete":"set",p_data:d===undefined?null:d},true).then(function(v){
     anstossen(true);
@@ -3953,7 +3976,7 @@ const PRIVAT=["abende","monate","einstellungen","ehrentage","dorffest"];    // n
 const OEFF=["anwesenheit","verein","termine","mitteilungen","ausflug","design","spitznamen","bereiche"].concat(ONLINE?["zusagen","angeln","abstimmungen"]:[]);   // auch Mitglieder
 const FUNK_LIEST=["mitglieder","ehrentage"];     // zusätzlich für Funktionäre, ohne Beträge
 const FUNK_SCHREIBT=["termine","mitteilungen","ausflug","design","spitznamen","bereiche","mitglieder","ehrentage"];
-const ALLE=[...PRIVAT,...OEFF,"mitglieder"];
+const ALLE=[...PRIVAT,...OEFF,"mitglieder"].concat(ONLINE?["meldungen"]:[]);   // meldungen: von Obmann und Schriftführer, nur für den Kassier
 const meineCols=()=>darf?ALLE:funk?[...OEFF,...FUNK_LIEST]:OEFF;
 const leerJeCol=()=>Object.fromEntries(ALLE.map(c=>[c,{}]));
 const server=leerJeCol(), pending={}, busy={}, loaded={}, frisch={};
@@ -3980,15 +4003,20 @@ const MITGLIED_SCHREIBT=["termine","mitteilungen","abstimmungen"];
 const mitgliedSchreibt=()=>ONLINE&&!chef()&&!state.vorschau&&!!mein&&!!mein.id&&!!window.STK_ONLINE_API&&!!window.STK_ONLINE_API.mitgliedSchreiben&&window.STK_ONLINE_API.mitgliedSchreiben()&&ready();
 const istEigen=x=>!!x&&!!mein&&!!x.von&&x.von===mein.id;
 const vonName=id=>{const m=oeffMitglieder().find(x=>x.id===id); return m?m.name:"einem Mitglied"};
-const darfAendern=x=>chef()||funk&&!state.vorschau&&(!!uid&&x.autor===uid||meineIds().includes(x.id))||mitgliedSchreibt()&&istEigen(x);
+/* Ausflug-Organisatoren (stehen in ausflug/plan) ändern Ausflugstermine und Ausflug-Abstimmungen und tragen Programm, Fotos und Hotel ein */
+const AUSFLUG_ORG=["programm","blatt1","blatt2","blatt3","wege"];
+const istOrganisator=()=>mitgliedSchreibt()&&ausflugPlan().planer.includes(mein.id);
+const ausflugSache=x=>!!x&&terminArtVon(x)==="ausflug";
+const darfAendern=x=>chef()||funk&&!state.vorschau&&(!!uid&&x.autor===uid||meineIds().includes(x.id))||mitgliedSchreibt()&&(istEigen(x)||ausflugSache(x)&&istOrganisator());
 function save(path,data){
- const col=path.split("/")[0];
+ const col=path.split("/")[0], id=path.split("/")[1];
  if(state.vorschau==="funktionaer"){toast("In der Vorschau wird nichts gespeichert.");return false}
- if(!canEdit()&&!(funk&&ready()&&FUNK_SCHREIBT.includes(col))){
+ if(!canEdit()&&!(funk&&ready()&&FUNK_SCHREIBT.includes(col))&&!(col==="ausflug"&&AUSFLUG_ORG.includes(id)&&istOrganisator())){
   if(!(mitgliedSchreibt()&&MITGLIED_SCHREIBT.includes(col))) return false;
-  const id=path.split("/")[1], alt=docs(col)[id];
-  if(id.indexOf("~")>=0||alt&&!istEigen(alt)){toast("Ändern kann das nur, wer es eingetragen hat, oder der Kassier.");return false}
-  if(data) data=Object.assign({},data,{von:mein.id});
+  const alt=docs(col)[id];
+  if(id.indexOf("~")>=0||alt&&!istEigen(alt)&&!(ausflugSache(alt)&&istOrganisator())){toast("Ändern kann das nur, wer es eingetragen hat, oder der Kassier.");return false}
+  /* wer es eingetragen hat, bleibt vermerkt (beim Kassier steht niemand) */
+  if(data){data=Object.assign({},data); if(!alt) data.von=mein.id; else if(alt.von) data.von=alt.von; else delete data.von}
  }
  merkeEingabe(path,data); pending[path]=data; render(); flush(path);
  if(PRIVAT.includes(col)||col==="mitglieder"||col==="spitznamen") syncOeffentlich();
@@ -4000,7 +4028,10 @@ const teilPatch={};
 const mischStatus=(a,b)=>Object.assign({},a,b,{status:Object.assign({},a&&a.status,b&&b.status)});
 function kreuze(datum,aenderung,extra){
  if(state.vorschau==="funktionaer"){toast("In der Vorschau wird nichts gespeichert.");return false}
- if(!canEdit()&&!(funk&&ready())) return false;
+ /* Funktionäre mit Funktionärs-Code tragen die letzten 14 Tage selbst ein; die Datenbank prüft das noch einmal */
+ const selbst=!canEdit()&&!(funk&&ready());
+ if(selbst&&!(funkSchreibt()&&datum<=today()&&ankreuzbar(datum))) return false;
+ if(selbst) extra=Object.assign({},extra,{gemeldet:{id:mein.id,am:today()}});
  const path="anwesenheit/"+datum, alt=docs("anwesenheit")[datum];
  const patch=Object.assign({datum,status:aenderung},extra||{}), neu=mischStatus(alt,patch);
  if(alt) teilPatch[path]=mischStatus(teilPatch[path],patch); else delete teilPatch[path];
@@ -4019,11 +4050,16 @@ const netzFehler=e=>navigator.onLine===false||!!e&&e.code==="unavailable";
 const nachschicken=()=>{if(db) Object.keys(pending).forEach(flush)};
 /* Was beim letzten Mal nicht mehr hinausging; neuere Änderungen von anderswo werden nicht überschrieben */
 function holeGemerkte(){
- if(nachgeholt||!(darf||funk)||!meineCols().every(c=>frisch[c])) return;
+ if(nachgeholt||!(darf||funk||funkSchreibt()||mitgliedSchreibt())||!meineCols().every(c=>frisch[c])) return;
  nachgeholt=true;
  const w=gemerkt(), los=[]; let alt=0;
  for(const [path,x] of Object.entries(w)){
   if(path in pending) continue;
+  if(!darf&&!funk&&!selbstDarf(path)){
+   /* Funktionärs-Code wird gerade noch geprüft: Anwesenheit beim nächsten Mal nachschicken, nicht verwerfen */
+   if(path.indexOf("anwesenheit/")===0&&fmein&&istAmt()&&!!funkBox()&&ankreuzbar(path.slice(12))){nachgeholt=false; continue}
+   delete w[path]; continue
+  }
   const jetzt=serverStand(path);
   if(jetzt===stabil(x.wert)) delete w[path];
   else if(x.teil&&jetzt!=="null"){const [c,id]=path.split("/"); teilPatch[path]=x.teil; pending[path]=mischStatus(server[c][id],x.teil); los.push(path)}
@@ -4043,7 +4079,7 @@ function funkloch(){
   el.textContent="Kein Netz: Du siehst den Stand von "+standText(alt)+"."+(darf?(n?" "+n+(n===1?" Eingabe ist":" Eingaben sind")+" auf diesem Handy gemerkt und "+(n===1?"wird":"werden")+" nachgeschickt.":" Neue Eingaben werden auf diesem Handy gemerkt und später nachgeschickt."):"");
   return;
  }
- el.textContent=n&&(darf||funk)?"Kein Netz: "+n+(n===1?" Eingabe ist":" Eingaben sind")+" auf diesem Handy gemerkt und "+(n===1?"wird":"werden")+" nachgeschickt."
+ el.textContent=n&&(darf||funk||!!mein)?"Kein Netz: "+n+(n===1?" Eingabe ist":" Eingaben sind")+" auf diesem Handy gemerkt und "+(n===1?"wird":"werden")+" nachgeschickt."
   :"Kein Netz: Du siehst den zuletzt geladenen Stand.";
 }
 /* Mitglieder lesen nur eine Kopie ohne Beträge; sie wird hier mit den Daten des Kassiers abgeglichen */
@@ -4155,6 +4191,7 @@ async function flush(path){
   if(netzFehler(e)){haengt=true; busy[path]=false; render(); return}
   delete pending[path]; delete teilPatch[path]; streicheEingabe(path);
   if(veraltet(e)) toast(KONFLIKT,9000);
+  else if(e&&e.code==="resource_exhausted") toast("Sehr viele Eingaben in kurzer Zeit. Bitte in einer Stunde nochmal.",9000);
   else toast("Speichern hat nicht geklappt. Bitte Verbindung prüfen und die letzte Eingabe wiederholen.");
  }
  busy[path]=false;
@@ -4604,6 +4641,8 @@ function viewAbend(c){
   },"primary")));
  const a=list.find(x=>x.datum===state.datum);
  if(!a){ out.push(h("p",{class:"note"},canEdit()?"In diesem Monat gibt es noch keinen Abend. Lege unten einen an.":"In diesem Monat ist noch kein Abend eingetragen.")); if(canEdit()) out.push(andererTag()); return out; }
+ const gem=(docs("anwesenheit")[a.datum]||{}).gemeldet;
+ if(chef()&&gem&&gem.id&&gem.id!==cfg().kassier) out.push(h("div",{class:"small",id:"abend-gemeldet",style:"margin:0 0 8px"},"Anwesenheit auch eingetragen von "+nameVon(gem.id)+(TAG.test(gem.am||"")?", zuletzt am "+dlong(gem.am):"")+"."));
  const preise=a.preise||START_PREISE, entries=a.eintraege||{};
  const change=(id,patch)=>{
   const next=copy(docs("abende")[a.datum]); next.eintraege=next.eintraege||{};
@@ -6173,7 +6212,7 @@ const ECHT_AB="2027-01-01";
 /* Weg kommt alles an Geld und Abenden von vor dem Echtbetrieb. Wer vor dem Stichtag löscht, hat noch nichts Echtes. */
 function testPlan(){
  const vorher=today()<ECHT_AB, alt=d=>vorher||String(d||"")<ECHT_AB, schritte=[];
- const zahl={zahlungen:0,buchungen:0,abende:0,umlagen:0,abstimmungen:0,dorffest:[],staende:[]};
+ const zahl={zahlungen:0,buchungen:0,abende:0,umlagen:0,abstimmungen:0,meldungen:0,dorffest:[],staende:[]};
  for(const [ym,md] of Object.entries(docs("monate"))){
   const n=copy(md); let weg=0;
   for(const key of ["zahlungen","einnahmen","ausgaben","umbuchungen","storniert"]){
@@ -6206,7 +6245,8 @@ function testPlan(){
  /* Abstimmungen aus der Probezeit samt Zwischenstand (die geheimen Stimmen räumt die Datenbank selbst weg) */
  if(ONLINE){const ab=docs("abstimmungen"), grenze=new Date(ECHT_AB+"T00:00:00").getTime(), wegIds=new Set();
   for(const [id,x] of Object.entries(ab)) if(id.indexOf("~")<0&&(vorher||(+(x&&x.zeit)||0)<grenze)){wegIds.add(id); zahl.abstimmungen++; schritte.push(["abstimmungen/"+id,null])}
-  for(const id of Object.keys(ab)) if(id.indexOf("~")>0&&(wegIds.has(id.split("~")[0])||!ab[id.split("~")[0]])) schritte.push(["abstimmungen/"+id,null]);}
+  for(const id of Object.keys(ab)) if(id.indexOf("~")>0&&(wegIds.has(id.split("~")[0])||!ab[id.split("~")[0]])) schritte.push(["abstimmungen/"+id,null]);
+  for(const [id,x] of Object.entries(docs("meldungen"))) if(vorher||(+(x&&x.zeit)||0)<grenze){zahl.meldungen++; schritte.push(["meldungen/"+id,null])}}
  /* Ein Stand mit Stichtag ab dem Echtbetrieb ist schon echt und bleibt */
  const c=cfg(), weg={};
  for(const [key,name] of [["kassastand","Handkassa-Stand"],["girostand","Girokonto-Stand"]]) if(c[key]&&c[key].datum<ECHT_AB){weg[key]=null; zahl.staende.push(name+" vom "+dlong(c[key].datum))}
@@ -6241,7 +6281,7 @@ function zeigeEcht(){const z=$("kl-echtbetrieb"); if(z) z.scrollIntoView({block:
 function echtKarte(){
  const z=testPlan(), n=z.zahl, wort=(x,eins,viele)=>x?x+" "+(x===1?eins:viele):null;
  const liste=[wort(n.zahlungen,"Zahlung","Zahlungen"),wort(n.buchungen,"Buchung (Einnahme, Ausgabe oder Umbuchung)","Buchungen (Einnahmen, Ausgaben, Umbuchungen)"),wort(n.abende,"Abend mit Anwesenheit","Abende mit Anwesenheit"),
-  wort(n.umlagen,"Sonderzahlung oder Teilnahme-Beitrag","Sonderzahlungen und Teilnahme-Beiträge"),wort(n.abstimmungen,"Abstimmung","Abstimmungen"),n.dorffest.length?"Dorffest-Mengen "+n.dorffest.join(", "):null,...n.staende].filter(Boolean);
+  wort(n.umlagen,"Sonderzahlung oder Teilnahme-Beitrag","Sonderzahlungen und Teilnahme-Beiträge"),wort(n.abstimmungen,"Abstimmung","Abstimmungen"),wort(n.meldungen,"Meldung an den Kassier","Meldungen an den Kassier"),n.dorffest.length?"Dorffest-Mengen "+n.dorffest.join(", "):null,...n.staende].filter(Boolean);
  return klapp("echtbetrieb","Echtbetrieb ab "+dlong(ECHT_AB)+": Testdaten löschen",h("div",{class:"pad form"},
   state.loescht?h("div",{role:"status"},"Wird gelöscht …")
   :z.schritte.length?[h("div",{},"Gelöscht wird, was vor dem "+dlong(ECHT_AB)+" liegt:"),
@@ -6484,14 +6524,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="22.12.2026, 09:23 Uhr";
+const APP_STAND="22.12.2026, 10:50 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.15.0";
+const APP_VERSION="3.16.0";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -6502,7 +6542,7 @@ function anleitungenKarte(){
   h("div",{class:"pad small"},"Zum Lesen oder Speichern. Es öffnet sich ein PDF."),
   link("al-kurz","So-funktioniert-die-App.pdf","So funktioniert die App","Kurz und bündig, 2 Seiten."),
   link("al-mitglied","Mitglied-Anleitung.pdf","Anleitung für Mitglieder","Alles Schritt für Schritt."),
-  funk?link("al-funk","Funktionaer-Anleitung.pdf","Anleitung für Funktionäre","Code, Meldungen, Termine und Mitteilungen."):null,
+  funk?link("al-funk","Funktionaer-Anleitung.pdf","Anleitung für Funktionäre","Code, Anwesenheit, Termine und Mitteilungen."):null,
   link("al-rechte","Rechte-und-Rollen.pdf","Wer darf was?","Rechte von Mitglied, Funktionär und Kassier."),
   chef()?h("div",{class:"pad small",id:"al-kassier"},"Deine Kassier-Anleitung und den Notfallplan gibt es nur im Admin-Paket. Sie gehören nicht ins Netz."):null,
   quellenKarte(),
@@ -6572,7 +6612,7 @@ function spitzTeil(){
 function funkEinstKarte(){
  if(HANDY||state.vorschau||chef()||!istAmt()) return null;
  return klapp("funkcode","Funktionärs-Code",h("div",{class:"pad form",id:"fk-einst"},
-  funkDaten()?[h("div",{},"Freigeschaltet. Du siehst alle Geburtstage und Jubiläen und kannst Meldungen an den Kassier schicken."),
+  funkDaten()?[h("div",{},"Freigeschaltet. Du siehst alle Geburtstage und Jubiläen und kannst die Anwesenheit eintragen."),
     btn("fke-ab","Auf diesem Gerät sperren",()=>{merkeF(null);funkErgebnis={k:"",daten:null,laeuft:false};state.fk=null;render()})]
   :[h("div",{},"Den Code schickt dir der Kassier. Du gibst ihn nur einmal ein."),funkEingabe("fke")]));
 }
@@ -6713,8 +6753,8 @@ function viewEinstellungen(){
  /* Online: Funktionäre bekommen einen Link mit beiden Codes, dann ist alles mit einem Tipp freigeschaltet */
  const linkVon=m=>{const c=String(codes[m.id]||"").replace(/\D/g,""), f=m.funktion&&fcodes[m.id]; return String(window.STK_ONLINE_URL||"")+"#c="+c+(f?"&f="+f:"")};
  const fcodeText=(m,code)=>ONLINE&&codes[m.id]
-  ?"Servus "+m.vor+", hier ist dein persönlicher Link zur Stammtisch-App, mit deinem Funktionärs-Code:\n"+linkVon(m)+"\n\nEinfach antippen, fertig. Damit siehst du alle Geburtstage, den Eintritt und die Jubiläen und kannst Meldungen an den Kassier schicken.\n\nKlappt der Link nicht? Gib auf der Startseite bei „Du hast eine Funktion im Verein“ diesen Code ein: "+fcodeAnzeige(code)+"\n\nBitte nicht weitergeben."
-  :"Servus "+m.vor+", dein Funktionärs-Code für die Stammtisch-App: "+fcodeAnzeige(code)+"\n\nDamit siehst du alle Geburtstage, den Eintritt und die Jubiläen und kannst Meldungen an den Kassier schicken. Eingeben auf der Startseite bei „Du hast eine Funktion im Verein“. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.";
+  ?"Servus "+m.vor+", hier ist dein persönlicher Link zur Stammtisch-App, mit deinem Funktionärs-Code:\n"+linkVon(m)+"\n\nEinfach antippen, fertig. Damit siehst du alle Geburtstage, den Eintritt und die Jubiläen und kannst die Anwesenheit eintragen.\n\nKlappt der Link nicht? Gib auf der Startseite bei „Du hast eine Funktion im Verein“ diesen Code ein: "+fcodeAnzeige(code)+"\n\nBitte nicht weitergeben."
+  :"Servus "+m.vor+", dein Funktionärs-Code für die Stammtisch-App: "+fcodeAnzeige(code)+"\n\nDamit siehst du alle Geburtstage, den Eintritt und die Jubiläen und kannst die Anwesenheit eintragen. Eingeben auf der Startseite bei „Du hast eine Funktion im Verein“. Das brauchst du nur einmal.\n\nBitte nicht weitergeben.";
  const codeText=(m,code)=>ONLINE
   ?"Servus "+m.vor+", hier ist dein persönlicher Link zur Stammtisch-App:\n"+linkVon(m)+"\n\nEinfach antippen, fertig. Dein Handy merkt sich dich. Ein Konto brauchst du nicht."+(m.funktion&&fcodes[m.id]?" Der Link schaltet auch deinen Funktionärsbereich frei.":"")+"\n\nKlappt der Link nicht? Öffne "+String(window.STK_ONLINE_URL||"")+" und gib deinen Code ein: "+codeAnzeige(code)+"\n\nBitte nicht weitergeben."
   :"Servus "+m.vor+", dein Code für die Stammtisch-App: "+codeAnzeige(code)+"\n\nApp öffnen:\n"+APP_URL+
@@ -6795,9 +6835,10 @@ function viewEinstellungen(){
  out.push(gruppe("gr-sicher","Sicherheit und Datenschutz","Wer was darf, deine Anmeldung und was die App speichert."));
  out.push(zweiteStufeKarte());
  out.push(klapp("rechte","Rechte der Funktionäre",h("div",{class:"pad form",id:"funk-rechte"},
-  h("div",{},"Nur du als Administrator der App kannst etwas eintragen oder ändern. Funktionäre sehen zusätzlich das volle Geburtsdatum und das Jubiläum der Mitglieder."),
-  h("div",{},"Wollen sie etwas melden (Anwesenheit, Termin, Mitteilung), schicken sie dir eine WhatsApp über „Meldung an den Kassier“. Du fügst sie auf der Startseite bei „Meldung aus WhatsApp einfügen“ ein. Obmann und Schriftführer können dir zusätzlich Mitglieder, Austritte, Funktionen und Planer melden."),
-  btn("meld-probe","Meldung ausprobieren",()=>geheZu("meldung")),
+  h("div",{},"Kassa, Beträge, Mitglieder und Einstellungen änderst nur du als Administrator der App. Funktionäre tragen mit ihrem Funktionärs-Code die Anwesenheit selbst ein (bis 14 Tage zurück) und sehen zusätzlich das volle Geburtsdatum und das Jubiläum der Mitglieder."),
+  h("div",{},"Obmann und Schriftführer schicken dir neue Mitglieder, Austritte, Funktionen und Ausflug-Organisatoren als Meldung in der App. Du übernimmst sie auf der Startseite mit einem Tipp."),
+  h("div",{},"Termine, Mitteilungen und Abstimmungen tragen alle Mitglieder selbst ein, die Ausflug-Organisatoren auch Programm, Fotos und Hotel. Handynummer, E-Mail und Geburtstag ändert jedes Mitglied selbst."),
+  btn("meld-einfuegen","Ältere Meldung aus WhatsApp einfügen",()=>{state.ueb={einfuegen:true};geheZu("uebernehmen")}),
   ONLINE?null:h("div",{class:"small"},"Lade niemanden als „Editor“ ein. Ein Editor könnte die App umbauen und alle Daten sehen. Immer nur „Viewer“."))));
  if(ONLINE) out.push(abmeldenKarte());
  out.push(datenschutzKarte());
@@ -7040,14 +7081,19 @@ function viewFunkAbend(){
  if(state.ym===heute.slice(0,7)&&!docs("anwesenheit")[heute]) out.push(h("div",{class:"aktionen"},
   stammtischHeute()?btn("f-neu","Abend für heute anlegen",()=>{state.datum=heute; kreuze(heute,{})},"primary")
    :confirmButton("f-neu","Abend für heute anlegen","Heute ist kein Stammtisch eingetragen. Trotzdem anlegen?",()=>{state.datum=heute; kreuze(heute,{})})));
+ /* vergessen? Ein Stammtisch der letzten 14 Tage lässt sich nachtragen */
+ if(funkSchreibt()) for(const d of fehlendeStammtische()) out.push(h("div",{class:"aktionen"},
+  confirmButton("f-nach-"+d,"Stammtisch vom "+tagText(d)+" nachtragen","Nochmal tippen: Abend anlegen, dann alle ankreuzen",()=>{state.ym=d.slice(0,7); state.datum=d; kreuze(d,{})})));
  const a=listen.find(x=>x.datum===state.datum);
  if(!a) out.push(h("p",{class:"note"},"In diesem Monat gibt es noch keinen Abend."));
  else {
   const status=oeffStatus(a,oeffMitglieder()), liste=oeffMitglieder().filter(m=>m.aktiv!==false||status[m.id]), offen=ankreuzbar(a.datum);
   const zahl=w=>liste.filter(m=>status[m.id]===w).length, rest=liste.filter(m=>!status[m.id]);
   const alle=(id,label,frage,wert)=>confirmButton(id,label,frage,()=>kreuze(a.datum,Object.fromEntries(rest.map(m=>[m.id,wert]))));
+  const gem=a.gemeldet&&a.gemeldet.id&&a.gemeldet.id!==(mein&&mein.id)?a.gemeldet:null;
   out.push(card("Wer ist da? "+dlong(a.datum),
    h("div",{class:"pad"},h("b",{id:"f-zahl"},zahl("da")+" da, "+zahl("weg")+" fehlen"+(rest.length?", "+rest.length+" noch nicht angekreuzt":"")),
+    gem?h("div",{class:"small",id:"f-auch"},"Hier hat auch "+vonName(gem.id)+" eingetragen."+(TAG.test(gem.am||"")?" Zuletzt am "+dlong(gem.am)+".":"")):null,
     h("div",{class:"small"},offen?"Tippe bei allen Anwesenden auf „Da“. Wird sofort gespeichert. Der Rest gilt ab dem nächsten Tag als gefehlt.":"Dieser Abend ist älter als zwei Wochen. Ändern kann ihn nur der Kassier.")),
    offen&&rest.length?h("div",{class:"pad controls",style:"margin:0"},alle("alleda","Alle Übrigen: „Da“","Nochmal tippen: alle „Da“","da"),alle("alleweg","Alle Übrigen: „Fehlt“","Nochmal tippen: alle „Fehlt“","weg")):null,
    h("div",{},liste.map(m=>{
@@ -7227,7 +7273,7 @@ function terminForm(){
    if(f.partner&&!f.abstimmung&&JAUSE_WORT.test(termin.titel)) termin.partner=true;
    if(autor) termin.autor=autor;
    if(f.von) termin.von=f.von;   /* von einem Mitglied eingetragen: bleibt seiner, auch wenn der Kassier ändert */
-   termin.art=reihe?"stammtisch":art;
+   termin.art=reihe?"stammtisch":art==="stammtisch"&&!chef()&&mitgliedSchreibt()?"sonstiges":art;
    if((art==="arbeitseinsatz"||art==="dorffest"||art==="hilfe")&&!f.abstimmung){
     const l=(Array.isArray(f.mitbringen)?f.mitbringen:String(f.mitbringen||"").split("\n")).map(x=>sauber(x,40)).filter(Boolean).slice(0,10);
     if(l.length) termin.mitbringen=l;
@@ -7354,7 +7400,7 @@ function zusageZeile(t){
   auf?h("div",{class:"small"},ja.length?h("div",{},h("b",{},"Kommen: "),ja.map(m=>name(m)+(jause&&a[m.id]==="partner"?" mit Partner":"")).join(", ")):null,nein.length?h("div",{},h("b",{},"Nicht: "),nein.map(name).join(", ")):null):null);
 }
 function terminReihe(t){
- const plant=chef()||alsFunk()||mitgliedSchreibt()&&istEigen(t), auf=state.tAuf===t.id, kommt=terminEnde(t)>=today();
+ const plant=chef()||alsFunk()||mitgliedSchreibt()&&darfAendern(t), auf=state.tAuf===t.id, kommt=terminEnde(t)>=today();
  const darf=darfAendern(t)||t.serie&&alsFunk();
  const knoepfe=[
   darf&&!t.faellt?btn("te-"+t.id,"Bearbeiten",()=>bearbeiteTermin(t)):null,
@@ -7513,9 +7559,9 @@ function viewAbstimmungen(){
  const k=chef(), neu=k||mitgliedSchreibt(), alle=abstimmungen(), offen=alle.filter(abstOffen), vorbei=alle.filter(a=>!abstOffen(a));
  if(neu) out.push(state.abstForm?abstFormular():h("div",{class:"chips"},btn("add-abst","Neue Abstimmung",()=>{state.abstForm=abstNeu();render()},"primary")));
  if(!alle.length) out.push(card("Abstimmungen",leer(neu?"Noch keine Abstimmung. Mit „Neue Abstimmung“ legst du eine an.":"Gerade läuft keine Abstimmung.")));
- for(const a of offen) out.push(h("section",{class:"card",id:"ak-"+a.id},h("h2",{},"Abstimmung"),abstInhalt(a,"v"),k||istEigen(a)?abstVerwalten(a):null));
+ for(const a of offen) out.push(h("section",{class:"card",id:"ak-"+a.id},h("h2",{},"Abstimmung"),abstInhalt(a,"v"),k||darfAendern(a)?abstVerwalten(a):null));
  if(vorbei.length) out.push(h("h3",{class:"kachel-gruppe",id:"abst-beendet"},"Beendet"));
- for(const a of vorbei.slice(0,30)) out.push(h("section",{class:"card",id:"ak-"+a.id},h("h2",{},"Ergebnis"),abstInhalt(a,"v"),k||istEigen(a)?abstVerwalten(a):null));
+ for(const a of vorbei.slice(0,30)) out.push(h("section",{class:"card",id:"ak-"+a.id},h("h2",{},"Ergebnis"),abstInhalt(a,"v"),k||darfAendern(a)?abstVerwalten(a):null));
  return out;
 }
 function abstVerwalten(a){
@@ -7802,7 +7848,7 @@ function umlageKarte(){
 }
 
 /* ---------- Ausflug und Abstimmungen ----------
-   Abgestimmt wird in WhatsApp (andere Apps können dort nicht mitlesen); hier wird das Ergebnis als Termin eingetragen. */
+   Über den Tag stimmen alle in der App ab; das Ergebnis tragen die Organisatoren oder der Kassier als Termin ein. */
 const THEMEN={ausflug:"Ausflug",jause:"Geburtstagsjause",sonstiges:"Sonstiges"};
 const ausflugPlan=()=>{const p=docs("ausflug").plan||{};return {planer:Array.isArray(p.planer)?p.planer.slice(0,2):[],aus:p.aus===true,erinnert:typeof p.erinnert==="string"?p.erinnert:""}};
 /* Zweimal im Monat, ab dem 1. und ab dem 15.; abstellen können nur Kassier und Funktionäre */
@@ -7810,7 +7856,7 @@ const erinnerungAb=()=>today().slice(0,8)+(today().slice(8)<"15"?"01":"15");
 const naechsteErinnerung=()=>today().slice(8)<"15"?today().slice(0,8)+"15":naechsterMonat(today().slice(0,7))+"-01";
 const erinnerungLaeuft=p=>!p.aus&&p.planer.some(Boolean);
 const merkePlan=patch=>save("ausflug/plan",Object.assign({},ausflugPlan(),patch));
-const planerText=m=>"Servus"+(m?" "+m.vor:"")+", Erinnerung an die Pflicht als Ausflugs-Organisator: Bitte den Ausflug rasch planen, die Terminvorschläge in WhatsApp stellen und abstimmen lassen.";
+const planerText=m=>"Servus"+(m?" "+m.vor:"")+", Erinnerung an die Pflicht als Ausflugs-Organisator: Bitte den Ausflug rasch planen. In der Stammtisch-App beim Ausflug über den Tag abstimmen lassen und Programm und Hotel eintragen.";
 function erinnerungKnoepfe(p){
  const faellig=p.erinnert<erinnerungAb(), gemerkt=()=>setTimeout(()=>merkePlan({erinnert:today()}),300);
  const liste=chef()?members().filter(m=>p.planer.includes(m.id)&&waNummer(m.tel)):[];
@@ -7857,8 +7903,8 @@ function viewAusflug(){
   t?terminZeile(t):ausflugAbst(),
   t&&chef()?btn("tg-"+t.id,"Wer ist dabei? Betrag festlegen",()=>zeigeTeilnahme(teilnahmeAusTermin(t)),"primary"):null,
   t&&darfAendern(t)?btn("ap-fahrt","Tage, Abfahrt und Ankunft ändern",()=>bearbeiteTermin(t)):null,
-  schreibt?btn("zu-ergebnis",t?"Neues Ergebnis eintragen":"Ergebnis der Abstimmung eintragen",()=>ergebnisEintragen("ausflug"),t||abstGeht()?"":"primary")
-   :h("div",{class:"small"},"Das Ergebnis trägt der Kassier ein."))));
+  schreibt||istOrganisator()?btn("zu-ergebnis",t?"Neues Ergebnis eintragen":"Ergebnis der Abstimmung eintragen",()=>ergebnisEintragen("ausflug"),t||abstGeht()?"":"primary")
+   :h("div",{class:"small"},"Das Ergebnis tragen die Organisatoren oder der Kassier ein."))));
  out.push(programmKarte(p,schreibt));
  return out;
 }
@@ -7866,51 +7912,43 @@ const BLAETTER=["blatt1","blatt2","blatt3"];
 const blattBild=id=>{const u=(docs("ausflug")[id]||{}).bild;return typeof u==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u)?u:""};
 const programmText=()=>{const t=(docs("ausflug").programm||{}).text;return typeof t==="string"?t:""};
 function programmKarte(p,schreibt){
- const text=programmText(), blaetter=BLAETTER.filter(blattBild), organisiert=!!mein&&p.planer.includes(mein.id);
+ const text=programmText(), blaetter=BLAETTER.filter(blattBild), organisiert=!schreibt&&istOrganisator(), aendern=schreibt||organisiert;
  const bilder=blaetter.map((id,i)=>h("div",{class:"blatt"},h("img",{src:blattBild(id),alt:"Ausflugsprogramm, Blatt "+(i+1),id:"bild-"+id}),
-  schreibt?confirmButton("bl-"+id,"Blatt entfernen","Wirklich entfernen?",()=>mitRueckgaengig("Blatt entfernt.",["ausflug/"+id],()=>save("ausflug/"+id,null))):null));
- if(schreibt){
+  aendern?confirmButton("bl-"+id,"Blatt entfernen","Wirklich entfernen?",()=>mitRueckgaengig("Blatt entfernt.",["ausflug/"+id],()=>save("ausflug/"+id,null))):null));
+ if(aendern){
   const wert=state.programm!=null?state.programm:text;
   return klapp("programm","Programm",h("div",{class:"pad form"},
+   organisiert?h("div",{class:"small",id:"pg-org"},h("b",{},"Du organisierst den Ausflug.")," Programm, Fotos und Hotel trägst du hier selbst ein. Alle sehen es sofort."):null,
    h("textarea",{id:"pg-text",maxlength:3000,placeholder:"Programm eintippen, z. B.\n07:00 Abfahrt Fischerhütte\n12:00 Mittagessen","aria-label":"Ausflugsprogramm",style:"min-height:150px",value:wert,oninput:e=>state.programm=e.target.value}),
    btn("pg-ok","Programm speichern",()=>{const t=(state.programm!=null?state.programm:text).trim(); if(save("ausflug/programm",{text:t,stand:today()})){state.programm=null;toast("Programm gespeichert.")}},"primary"),
    blaetter.length<BLAETTER.length?btn("pg-bild","Foto vom Programm hochladen",()=>$("programm-datei").click()):h("div",{class:"small"},"Höchstens 3 Fotos."),
    h("div",{class:"small"},"Text aus einem Dokument (Word, PDF, Mail) einfach kopieren und oben einfügen, Zeilen und Abstände bleiben erhalten. Ein PDF geht auch als Screenshot oder Foto."),
-   bilder));
+   bilder,
+   organisiert?hotelTeil():null));
  }
  return klapp("programm","Programm",h("div",{class:"pad form"},
   text?h("div",{class:"text",id:"pg-lesen"},text):blaetter.length?null:h("div",{},"Noch kein Programm eingetragen."),
-  bilder,
-  organisiert?programmMelden(text):null,
-  organisiert?[h("div",{class:"small",id:"pg-org"},"Fotos oder ein Dokument (z. B. Word oder PDF) kannst du dem Kassier auch direkt schicken. Er fügt den Text 1 zu 1 hier ein."),
-   h("a",{id:"pg-wa",class:"btn voll",href:waLink("","Servus, hier das Programm für unseren Ausflug. Bitte in der Stammtisch-App hochladen."),target:"_blank",rel:"noopener"},ico("senden"),h("span",{},"Per WhatsApp schicken"))]:null));
+  bilder));
+}
+/* Organisatoren tragen das Hotel selbst ein (für „Unterwegs“: Navigation und Taxi). Orte und Taxi stellt der Kassier ein. */
+function hotelTeil(){
+ const hAlt=wege().hotel, hf=state.hoForm||(state.hoForm={name:hAlt?hAlt.name:"",ziel:hAlt?hAlt.ziel:""});
+ const speichern=()=>{
+  const n=sauber(hf.name,60), z=sauber(hf.ziel,120);
+  if(!(n&&z)&&(n||z||!hAlt)) return toast("Beim Hotel bitte Name und Adresse eintragen.");
+  const w=Object.assign({},docs("ausflug").wege||{}); if(n) w.hotel={name:n,ziel:z}; else delete w.hotel;
+  if(save("ausflug/wege",w)){state.hoForm=null; toast(n?"Hotel gespeichert.":"Hotel entfernt.")}
+ };
+ return h("div",{id:"ho-teil",class:"form"},h("b",{},"Hotel (für „Unterwegs“: Navigation und Taxi)"),
+  h("input",{id:"ho-name",type:"text",maxlength:60,placeholder:"Name des Hotels","aria-label":"Name des Hotels",value:hf.name,oninput:ev=>hf.name=ev.target.value}),
+  h("input",{id:"ho-ziel",type:"text",maxlength:120,placeholder:"Adresse oder Koordinaten (48.1070,13.4353)","aria-label":"Adresse des Hotels",value:hf.ziel,oninput:ev=>hf.ziel=ev.target.value}),
+  btn("ho-ok",hAlt?"Hotel ändern":"Hotel speichern",speichern),
+  hAlt?h("div",{class:"small",id:"ho-stand"},"Eingetragen: "+hAlt.name+", "+hAlt.ziel+". Zum Entfernen beide Felder leeren und „Hotel ändern“ tippen."):null);
 }
 /* Programmtext: Zeilen und Abstände bleiben wie im Dokument, Tabulatoren werden zu Leerzeichen, Steuerzeichen fallen weg */
 const programmSauber=v=>String(typeof v==="string"?v:"").replace(/\r\n?/g,"\n").replace(/\t/g,"    ").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,"").replace(/\s+$/,"").slice(0,3000);
-/* Organisatoren melden das Programm: Es geht als unterschriebene Meldung an den Kassier, der es mit einem Tipp übernimmt */
-function programmMelden(alt){
- const e=state.pgMeld!=null?state.pgMeld:alt, hAlt=wege().hotel, hf=state.hoMeld||(state.hoMeld={name:hAlt?hAlt.name:"",ziel:hAlt?hAlt.ziel:""});
- const feld=h("textarea",{id:"pgm-text",maxlength:3000,placeholder:"Programm eintippen oder aus einem Dokument kopieren und hier einfügen","aria-label":"Programm für den Kassier",style:"min-height:150px",value:e,oninput:ev=>state.pgMeld=ev.target.value});
- const bauen=()=>{
-  const t=programmSauber(state.pgMeld!=null?state.pgMeld:alt), name=(oeffMitglieder().find(m=>m.id===mein.id)||{}).name||"";
-  const hn=sauber(hf.name,60), hz=sauber(hf.ziel,120), hAlt=wege().hotel, hNeu=hn&&hz&&!(hAlt&&hAlt.name===hn&&hAlt.ziel===hz);
-  if((hn||hz)&&!(hn&&hz)) return {fehler:"Beim Hotel bitte Name und Adresse eintragen."};
-  const pgNeu=t&&t!==alt;
-  if(!pgNeu&&!hNeu) return {fehler:t?"Programm und Hotel sind unverändert.":"Bitte zuerst das Programm oder das Hotel eingeben."};
-  const p={von:mein.id,am:today()}; if(pgNeu) p.pg=t; if(hNeu) p.ho={name:hn,ziel:hz};
-  return {text:["Meldung an den Kassier (Stammtisch)","Von: "+name+", "+dlong(today()),"",...(pgNeu?["Programm für den Ausflug:",t,""]:[]),...(hNeu?["Hotel: "+hn+", "+hz,""]:[]),
-   "Für den Kassier: diese ganze Nachricht kopieren, in der Stammtisch-App auf „Meldung aus WhatsApp einfügen“ tippen und einfügen.",packe(p)].join("\n")};
- };
- const wa=h("a",{id:"pgm-wa",class:"btn primary",href:"https://wa.me/",target:"_blank",rel:"noopener"},"Programm und Hotel per WhatsApp an den Kassier");
- wa.addEventListener("click",ev=>{const r=bauen(); if(r.fehler){ev.preventDefault(); return toast(r.fehler)} wa.href=waLink("",r.text)});
- return h("div",{id:"pg-melden"},h("div",{class:"small"},h("b",{},"Du organisierst den Ausflug."),
-  " Schreib das Programm hier hinein oder kopiere es aus deinem Dokument. Der Kassier übernimmt es mit einem Tipp."),feld,
-  h("div",{class:"small"},h("b",{},"Hotel (für „Unterwegs“: Navigation und Taxi)")),
-  h("input",{id:"pgm-hotel",type:"text",maxlength:60,placeholder:"Name des Hotels","aria-label":"Name des Hotels",value:hf.name,oninput:ev=>hf.name=ev.target.value}),
-  h("input",{id:"pgm-hotel-ziel",type:"text",maxlength:120,placeholder:"Adresse des Hotels","aria-label":"Adresse des Hotels",value:hf.ziel,oninput:ev=>hf.ziel=ev.target.value}),wa);
-}
 function programmFoto(datei){
- if(!datei||!(chef()||alsFunk())) return;
+ if(!datei||!(chef()||alsFunk()||istOrganisator())) return;
  liesFoto(datei,1600,.8,bild=>{
   const frei=BLAETTER.find(id=>!blattBild(id));
   if(!frei) return toast("Höchstens 3 Fotos. Bitte zuerst eines entfernen.");
@@ -7921,7 +7959,7 @@ function programmFoto(datei){
 function planerHinweis(){
  const p=ausflugPlan();
  if(!mein||!erinnerungLaeuft(p)||!p.planer.includes(mein.id)) return null;
- return h("div",{class:"erinnerung oben",id:"ap-du",role:"status"},ico("glocke"),h("div",{},h("b",{},"Du organisierst den Ausflug"),h("div",{},"Bitte rasch planen und in WhatsApp abstimmen lassen.")));
+ return h("div",{class:"erinnerung oben",id:"ap-du",role:"status"},ico("glocke"),h("div",{},h("b",{},"Du organisierst den Ausflug"),h("div",{},"Bitte rasch planen: über den Tag abstimmen lassen, Programm und Hotel eintragen.")));
 }
 
 /* ---------- Hintergrundbild ---------- */
@@ -8812,6 +8850,23 @@ function funkLaden(){
 const funkDaten=()=>{if(chef()||HANDY||state.vorschau||!window.crypto||!crypto.subtle||!istAmt()) return null; funkLaden(); return funkErgebnis.daten};
 /* Meldungen an den Kassier: nur Funktionäre, und erst wenn sie ihren Funktionärs-Code eingegeben haben */
 const meldenDarf=()=>istAmt()&&!!funkDaten();
+/* Funktionäre tragen die Anwesenheit selbst ein: die Datenbank prüft dabei ihren Funktionärs-Code */
+window.STK_FCODE=()=>fmein&&mein&&fmein.id===mein.id?fmein.code:null;
+const funkSchreibt=()=>mitgliedSchreibt()&&meldenDarf()&&!!window.STK_FCODE();
+/* was ein Funktionär oder Mitglied nach einem Funkloch noch nachschicken darf */
+const selbstDarf=path=>{const [c,id]=path.split("/"); return c==="anwesenheit"?funkSchreibt()&&id<=today()&&ankreuzbar(id):c==="ausflug"?AUSFLUG_ORG.includes(id)&&istOrganisator():MITGLIED_SCHREIBT.includes(c)&&mitgliedSchreibt()};
+/* Stammtische der letzten 14 Tage, für die noch niemand die Anwesenheit angelegt hat (wie fehlendeAbende beim Kassier) */
+const fehlendeStammtische=()=>{
+ const x=serie(), heute=today(), da=docs("anwesenheit"), gespeichert=eigeneTermine().filter(t=>terminArtVon(t)==="stammtisch"), tage=new Set();
+ for(let i=14;i>=1;i--){
+  const d=plusTage(heute,-i); if(d<x.ab||datumObj(d).getDay()!==+x.tag) continue;
+  const t=gespeichert.find(y=>(y.platz||y.datum)===d);
+  if(t&&t.faellt) continue;
+  tage.add(t&&TAG.test(t.datum||"")?t.datum:d);   /* verschoben: am neuen Tag */
+ }
+ for(const t of gespeichert) if(!t.platz&&!t.faellt&&TAG.test(t.datum||"")) tage.add(t.datum);
+ return [...tage].filter(d=>d<heute&&ankreuzbar(d)&&!da[d]).sort();
+};
 const funkSichtbar=()=>!chef()&&!alsFunk()&&!!funkDaten();
 const istLeitung=()=>{const d=funkDaten(); return !!d&&d.rolle==="leitung"};
 const ehrenLeute=()=>darf?aktive():oeffMitglieder().filter(m=>m.aktiv!==false);
@@ -9079,7 +9134,7 @@ function wegeEinstellen(w){
   h("b",{},"Hotel beim Ausflug"),zeile("we-hotel","hotel","Name des Hotels",{maxlength:60}),zeile("we-hotel-ziel","hotelZiel","Adresse oder Koordinaten (48.1070,13.4353)",{maxlength:120}),
   h("b",{},"Taxi"),zeile("we-taxi","taxi","Name (z. B. Taxi Huber)",{maxlength:40}),zeile("we-taxi-tel","taxiTel","Telefonnummer",{type:"tel",maxlength:30}),
   h("b",{},"Weitere Wegpunkte"),h("textarea",{id:"we-orte",rows:3,maxlength:800,placeholder:"Eine Zeile pro Ort: Name | Adresse\nz. B. Gasthaus Post | Hauptplatz 1, 4600 Wels","aria-label":"Weitere Wegpunkte",value:f.orte,oninput:e=>f.orte=e.target.value}),
-  h("div",{class:"small"},"Hotel und Adresse können dir auch die Ausflug-Organisatoren per Meldung schicken."),
+  h("div",{class:"small"},"Das Hotel können auch die Ausflug-Organisatoren eintragen (beim Ausflug unter „Programm“)."),
   btn("we-ok","Speichern",()=>{
    const orte=String(f.orte||"").split("\n").map(z=>z.split("|")).filter(x=>x.length>=2&&x[0].trim()&&x[1].trim()).slice(0,8).map(x=>({name:sauber(x[0],40),ziel:sauber(x.slice(1).join("|"),120)}));
    const neu={orte}; if(f.hotel.trim()&&f.hotelZiel.trim()) neu.hotel={name:sauber(f.hotel,60),ziel:sauber(f.hotelZiel,120)};
@@ -9248,10 +9303,11 @@ function hilfeKarte(ort){
   :[
    "„Was muss ich zahlen?“ zeigt dir deinen offenen Betrag.",
    "„Termine“ zeigt, wann und wo wir uns treffen.",
-   "„Anwesenheit“ zeigt, wer da war.",
+   funkSchreibt()?"Als Funktionär: „Anwesenheit“ öffnen und bei allen Anwesenden „Da“ antippen. Wird sofort gespeichert.":"„Anwesenheit“ zeigt, wer da war.",
    ...(abstGeht()?["„Abstimmungen“: Antwort antippen. Wer was wählt, sieht niemand.","Termine, Mitteilungen und Abstimmungen kannst du selbst eintragen. Alle sehen sie mit deinem Namen."]:[]),
+   ...(mitgliedSchreibt()?["Handynummer, E-Mail und Geburtstag änderst du selbst: Zahnrad oben rechts, „Meine Daten ändern“."]:[]),
    "Bezahlt wird beim Kassier am Stammtisch.",
-   "Du kannst nichts kaputt machen: ändern kann nur der Kassier. Er ist der Administrator der App."];
+   "Du kannst nichts kaputt machen: Geld und Einstellungen ändert nur der Kassier. Er ist der Administrator der App."];
  const aufStart=ort!=="einstellungen";
  const wo=aufStart?h("p",{class:"small pad",id:"hilfe-wo",hidden:true},"Ab dem nächsten Mal findest du „So geht’s“ in den Einstellungen (Zahnrad oben rechts), ganz oben."):null;
  /* gezählt wird nur, wenn jemand die Hilfe auf der Startseite selbst aufklappt */
@@ -9325,11 +9381,13 @@ function viewStart(c){
   const offen=ab&&da?aktive().filter(m=>!(roh[m.id]&&roh[m.id].s)&&warDabei(m,today())):[];
   if(offen.length) out.push(h("button",{type:"button",class:"note note-klick",id:"start-offen",style:"margin:0 0 12px",onclick:()=>{state.datum=today(); state.nurOffen=true; state.ym=today().slice(0,7); geheZu("abend")}},
    h("b",{},"Heute noch nicht angekreuzt: "+offen.length+(offen.length===1?" Person":" Personen")),h("div",{class:"small"},"Wer bis 4 Uhr früh fehlt, zählt als „Gefehlt“."),h("b",{class:"weiter"},"Ankreuzen ›")))}
- if(k) out.push(btn("start-uebernehmen","Meldung aus WhatsApp einfügen",()=>{state.ueb={};geheZu("uebernehmen")},"ag-start"));
+ /* Meldungen von Obmann und Schriftführer (neues Mitglied, Austritt, Funktion, Organisatoren) kommen in der App an */
+ if(k){const n=meldungsListe(); if(n.length) out.push(btn("start-meldungen",n.length===1?"Neue Meldung von "+nameVon(n[0].von):n.length+" neue Meldungen",()=>{state.ueb={};geheZu("uebernehmen")},"primary ag-start"))}
  else if(!HANDY&&!state.vorschau&&istAmt()){
-  if(meldenDarf()) out.push(btn("start-melden","Meldung an den Kassier",()=>geheZu("meldung"),"primary ag-start"));
-  else out.push(h("div",{class:"note",id:"start-melden-hinweis",style:"margin:0 0 12px"},h("b",{},"Du hast eine Funktion im Verein."),
-   h("div",{},"Gib einmal deinen Funktionärs-Code ein. Dann siehst du alle Geburtstage und Jubiläen und kannst Meldungen an den Kassier schicken. Den Code schickt dir der Kassier."),
+  if(funkSchreibt()) out.push(btn("start-anwesenheit","Anwesenheit eintragen",()=>geheZu("abend"),"primary ag-start"));
+  if(meldenDarf()&&istLeitung()) out.push(btn("start-melden","Meldung an den Kassier",()=>geheZu("meldung"),"ag-start"));
+  if(!meldenDarf()) out.push(h("div",{class:"note",id:"start-melden-hinweis",style:"margin:0 0 12px"},h("b",{},"Du hast eine Funktion im Verein."),
+   h("div",{},"Gib einmal deinen Funktionärs-Code ein. Dann siehst du alle Geburtstage und Jubiläen und kannst die Anwesenheit eintragen. Den Code schickt dir der Kassier."),
    funkEingabe("fk")));
  }
  if(k&&!HANDY&&today()>="2026-12-28"&&today()<="2027-01-31"&&testPlan().schritte.length) out.push(btn("start-echt","Echtbetrieb ab 1.1.2027: Testdaten löschen",()=>{state.klapp.echtbetrieb=true;state.zurueck="start";geheZu("einstellungen");zeigeEcht()},"ag-start"));
@@ -11132,8 +11190,8 @@ function agSpielzeit(dt){
  A.ov.append(el); clearTimeout(A.spassUhr); A.spassUhr=setTimeout(()=>{el.classList.add("weg"); setTimeout(()=>el.remove(),700)},6000);
 }
 
-/* ---------- Eigene Daten melden: E-Mail, Handynummer, Geburtstag ----------
-   Mitglieder dürfen nichts speichern. Die Änderung geht als Meldung per WhatsApp an den Kassier, der sie mit einem Tipp übernimmt. */
+/* ---------- Eigene Daten: E-Mail, Handynummer, Geburtstag ----------
+   Jedes Mitglied ändert sie selbst. Die Datenbank prüft die Anmeldung und schreibt nur bei einem selbst. */
 const TEL_FORM=/^[+0-9][0-9 ()\/.\-]{5,29}$/;
 const TEL_FEHLER="Bitte die Handynummer prüfen, z. B. 0660 1234567.";
 const tippDatum=v=>v?(+v.slice(8))+"."+(+v.slice(5,7))+"."+v.slice(0,4):"";
@@ -11163,46 +11221,63 @@ function codeZeigenTeil(){
  };
  zeichne(); return box;
 }
+/* Was du selbst geändert hast, zeigt die App gleich an. Der Auszug vom Kassier holt es nach, sobald seine App wieder offen ist. */
+const MD_KEY="karpfen-meine-daten";
+function eigeneAenderung(box){
+ let x=null; try{x=JSON.parse(localStorage.getItem(MD_KEY))}catch(e){}
+ if(!x||!mein||x.id!==mein.id||!x.w||Date.now()-(+x.zeit||0)>30*864e5){if(x) try{localStorage.removeItem(MD_KEY)}catch(e){} return null}
+ /* noch offen ist, was der Auszug noch nicht hat und was dort seither auch sonst niemand geändert hat */
+ const offen=Object.keys(x.w).filter(k=>box[k]!==x.w[k]&&box[k]===(x.vorher||{})[k]);
+ if(!offen.length){try{localStorage.removeItem(MD_KEY)}catch(e){} return null}
+ return {w:Object.fromEntries(offen.map(k=>[k,x.w[k]])),vorher:x.vorher||{}};
+}
 function mailKarte(){
  const spitz=spitzTeil();
  if(chef()||HANDY||state.vorschau||!mein||anmeldeStand()!=="ja") return spitz?klapp("mail","Meine Daten ändern",spitz):null;
- const d=meinErgebnis.daten||{}, name=(oeffMitglieder().find(m=>m.id===mein.id)||{}).name||"", gbAlt=(d.gb||{})[mein.id]||"";
- const alt={mail:d.mail||"",tel:d.tel||"",geb:tippDatum(gbAlt)};
- const e=state.em||(state.em={mail:"",tel:"",geb:"",an:{}});
+ const d=meinErgebnis.daten||{}, box={mail:d.mail||"",tel:d.tel||"",geb:(d.gb||{})[mein.id]||""}, eig=eigeneAenderung(box), ist=Object.assign({},box,eig?eig.w:{});
+ const alt={mail:ist.mail,tel:ist.tel,geb:tippDatum(ist.geb)};
+ const e=state.em||(state.em={mail:"",tel:"",geb:"",an:{},laeuft:false});
  for(const k of ["mail","tel","geb"]) if(!e.an[k]) e[k]=alt[k];
- const bauen=()=>{
-  const mail=(e.mail||"").trim(), tel=(e.tel||"").trim().replace(/\s+/g," "), gebT=(e.geb||"").trim(), p={}, z=[];
-  if(mail&&mail!==alt.mail){ if(mail.length>80||!MAIL_FORM.test(mail)) return {fehler:MAIL_FEHLER}; p.e=mail; z.push("Meine E-Mail-Adresse: "+mail) }
-  if(tel&&tel!==alt.tel){ if(!TEL_FORM.test(tel)) return {fehler:TEL_FEHLER}; p.tel=tel; z.push("Meine Handynummer: "+tel) }
-  if(gebT&&gebT!==alt.geb){ const g=leseDatum(gebT); if(!g) return {fehler:"Geburtstag bitte so eingeben: 24.3.1975"}; if(g!==gbAlt){p.geb=g; z.push("Mein Geburtstag: "+dlong(g))} }
-  if(!z.length) return {fehler:"Du hast nichts geändert."};
-  return {text:["Meldung an den Kassier (Stammtisch)","Von: "+name+", "+dlong(today()),"",...z,"",
-   "Für den Kassier: diese ganze Nachricht kopieren, in der Stammtisch-App auf „Meldung aus WhatsApp einfügen“ tippen und einfügen.",packe(Object.assign({von:mein.id,am:today()},p))].join("\n")};
+ const api=window.STK_ONLINE_API, geht=ONLINE&&!!api&&!!api.meineDaten;
+ const speichern=()=>{
+  if(e.laeuft) return;
+  const mail=(e.mail||"").trim(), tel=(e.tel||"").trim().replace(/\s+/g," "), gebT=(e.geb||"").trim(), neu={};
+  if(e.an.mail&&mail!==ist.mail){ if(mail&&(mail.length>80||!MAIL_FORM.test(mail))) return toast(MAIL_FEHLER); neu.mail=mail }
+  if(e.an.tel&&tel!==ist.tel){ if(tel&&!TEL_FORM.test(tel)) return toast(TEL_FEHLER); neu.tel=tel }
+  if(e.an.geb&&gebT!==alt.geb){
+   const g=gebT?leseDatum(gebT):"";
+   if(gebT&&(!g||g>today()||g<"1900-01-01")) return toast("Geburtstag bitte so eingeben: 24.3.1975");
+   if(g!==ist.geb) neu.geb=g;
+  }
+  if(!Object.keys(neu).length) return toast("Du hast nichts geändert.");
+  if(navigator.onLine===false) return toast("Das geht nur mit Internet.");
+  e.laeuft=true; render();
+  api.meineDaten("mail" in neu?neu.mail:null,"tel" in neu?neu.tel:null,"geb" in neu?neu.geb:null).then(()=>{
+   const w=Object.assign({},eig?eig.w:{},neu), vorher=Object.assign({},box,eig?eig.vorher:{});
+   try{localStorage.setItem(MD_KEY,JSON.stringify({id:mein.id,zeit:Date.now(),w,vorher}))}catch(x){}
+   state.em=null; toast(Object.values(neu).some(v=>v==="")?"Gespeichert. Das Gelöschte ist auch beim Kassier weg.":"Gespeichert."); render();
+  },x=>{e.laeuft=false; toast(x&&x.code==="resource_exhausted"?"Heute wurde schon oft geändert. Bitte morgen nochmal.":"Speichern ging gerade nicht. Bitte Verbindung prüfen und nochmal tippen."); render()});
  };
- const wa=h("a",{id:"em-wa",class:"btn primary",href:"https://wa.me/",target:"_blank",rel:"noopener"},"Per WhatsApp an den Kassier senden");
- wa.addEventListener("click",ev=>{const r=bauen(); if(r.fehler){ev.preventDefault(); return toast(r.fehler)} wa.href=waLink("",r.text)});
- const kName=nameVon((docs("verein").liste||{}).kassier||cfg().kassier);
- const feldZeile=(id,label,key,extra,stand,standId)=>h("div",{class:"datenfeld"},
+ const stand=(k,text)=>ist[k]?"Gespeichert: "+text:eig&&k in eig.w?"Gelöscht.":"Noch nichts gespeichert.";
+ const feldZeile=(id,label,key,extra,standText,standId)=>h("div",{class:"datenfeld"},
   h("label",{class:"field"},h("span",{},label),h("input",Object.assign({type:"text",id,value:e[key],autocomplete:"off","aria-label":label,style:"width:100%;flex:1 1 100%",
    oninput:ev=>{e[key]=ev.target.value;e.an[key]=true}},extra))),
-  h("div",{class:"small",id:standId},stand));
+  h("div",{class:"small",id:standId},standText));
  return klapp("mail","Meine Daten ändern",spitz,
   h("div",{class:"pad form"},
-   h("div",{class:"small"},"E-Mail, Handynummer und Geburtstag meldest du dem Kassier."),
-   feldZeile("em-feld","E-Mail-Adresse","mail",{type:"email",inputmode:"email",autocapitalize:"off",autocomplete:"email",maxlength:80,placeholder:"name@beispiel.at"},alt.mail?"Beim Kassier gespeichert: "+alt.mail:"Beim Kassier ist noch keine E-Mail-Adresse gespeichert.","em-stand"),
-   feldZeile("tl-feld","Handynummer","tel",{type:"tel",inputmode:"tel",autocomplete:"tel",maxlength:30,placeholder:"0660 1234567"},alt.tel?"Beim Kassier gespeichert: "+alt.tel:"Beim Kassier ist noch keine Handynummer gespeichert.","tl-stand"),
-   feldZeile("gb-feld","Geburtstag","geb",{inputmode:"decimal",maxlength:12,placeholder:"24.3.1975"},gbAlt?"Beim Kassier gespeichert: "+dlong(gbAlt):"Beim Kassier ist noch kein Geburtstag gespeichert.","gb-stand"),
-   h("div",{},"Wähle in WhatsApp"+(kName?" den Kassier, "+kName+".":" den Kassier.")),
-   wa,
-   btn("em-kopie","Text kopieren",async()=>{const r=bauen(); if(r.fehler) return toast(r.fehler); toast(await agKopieren(r.text)?"Kopiert. Jetzt in WhatsApp einfügen.":"Kopieren ging nicht. Bitte „Per WhatsApp an den Kassier senden“ nehmen.")}),
-   h("div",{class:"small"},"Der Kassier übernimmt die Änderung. Geburtstag und Alter sehen alle, Telefon und E-Mail nur er.")),
+   h("div",{class:"small"},geht?"E-Mail, Handynummer und Geburtstag änderst du hier selbst. Ein leeres Feld löscht die Angabe.":"E-Mail, Handynummer und Geburtstag sagst du dem Kassier."),
+   feldZeile("em-feld","E-Mail-Adresse","mail",{type:"email",inputmode:"email",autocapitalize:"off",autocomplete:"email",maxlength:80,placeholder:"name@beispiel.at"},stand("mail",ist.mail),"em-stand"),
+   feldZeile("tl-feld","Handynummer","tel",{type:"tel",inputmode:"tel",autocomplete:"tel",maxlength:30,placeholder:"0660 1234567"},stand("tel",ist.tel),"tl-stand"),
+   feldZeile("gb-feld","Geburtstag","geb",{inputmode:"decimal",maxlength:12,placeholder:"24.3.1975"},stand("geb",ist.geb?dlong(ist.geb):""),"gb-stand"),
+   geht?btn("em-ok",e.laeuft?"Wird gespeichert …":"Meine Daten speichern",speichern,"primary",e.laeuft?{disabled:true}:undefined):null,
+   h("div",{class:"small"},"Geburtstag und Alter sehen alle, Telefon und E-Mail nur der Kassier.")),
   codeZeigenTeil());
 }
 /* ---------- Meldung an den Kassier ----------
-   Funktionäre haben nur Leserechte. Anwesenheit, einen Termin oder eine Mitteilung stellen sie hier zusammen und
-   schicken sie per WhatsApp. Der Kassier fügt die Nachricht ein, sieht die Änderungen und übernimmt sie.
-   Beträge und Zahlungen kommen darin nicht vor. Obmann und Schriftführer melden zusätzlich neue Mitglieder, Austritte, Funktionen
-   und Ausflug-Organisatoren, jedes Mitglied seine eigene E-Mail-Adresse. */
+   Obmann und Schriftführer melden neue Mitglieder, Austritte, Funktionen und Ausflug-Organisatoren.
+   Die Meldung geht in der App an den Kassier (Sammlung „meldungen“, liest nur er), der sie prüft und mit einem Tipp übernimmt,
+   denn Codes und Beiträge hängen daran. Beträge und Zahlungen kommen darin nicht vor.
+   Ältere Meldungen aus WhatsApp (Text mit „STK1.“ oder „STK2.“) kann der Kassier weiterhin einfügen. */
 const ENTWURF_KEY="karpfen-meldung", MELD_TAGE=60;
 const istAmt=()=>{const m=mein&&oeffMitglieder().find(x=>x.id===mein.id); return !!m&&m.amt===true&&m.aktiv!==false};
 const echterTag=d=>typeof d==="string"&&TAG.test(d)&&plusTage(d,0)===d;
@@ -11226,7 +11301,7 @@ function entpacke(text){
 }
 const terminKurz=t=>[t.titel||(TERMIN_ART[t.art]?artTitel(t.art):"Termin"),tagText(t.datum)+(t.zeit?" um "+t.zeit+" Uhr":""),t.ort,t.notiz].filter(Boolean).join(", ");
 
-/* --- beim Funktionär: zusammenstellen und senden --- */
+/* --- bei Obmann und Schriftführer: zusammenstellen und senden --- */
 const leererEntwurf=()=>({datum:"",kreuze:{},t:{art:"sonstiges",titel:"",datum:"",zeit:"",ort:"",notiz:""},m:"",o:{neu:{nach:"",vor:"",tel:"",mail:"",geb:"",seit:""},aus:"",fn:{id:"",funktion:""},planer:["",""]}});
 function entwurf(){
  if(!state.meld){let x=null; try{x=JSON.parse(localStorage.getItem(ENTWURF_KEY))}catch(e){}
@@ -11237,39 +11312,19 @@ function entwurf(){
 }
 const merkeEntwurf=()=>{try{localStorage.setItem(ENTWURF_KEY,JSON.stringify(state.meld))}catch(e){}};
 const statusAm=d=>(docs("anwesenheit")[d]||{}).status||{};
-function letzterAbend(){
- const heute=today(), tage=[...Object.keys(docs("anwesenheit")),...termine().filter(t=>!t.faellt&&terminArtVon(t)==="stammtisch").map(t=>t.datum)].filter(d=>d<=heute&&ankreuzbar(d)).sort();
- return tage.length?tage[tage.length-1]:heute;
-}
-/* nur was vom eingetragenen Stand abweicht, wird gemeldet */
-function meldKreuze(){
- const out=[];
- for(const d of Object.keys(entwurf().kreuze).sort()){
-  if(!echterTag(d)||d>today()||!ankreuzbar(d)) continue;
-  const ist=statusAm(d), s={};
-  for(const [id,w] of Object.entries(entwurf().kreuze[d])) if((w==="da"||w==="weg")&&ist[id]!==w) s[id]=w;
-  if(Object.keys(s).length) out.push({d,s});
- }
- return out;
-}
-function meldungBauen(){
- const f=entwurf(), a=meldKreuze(), x=f.t, m=f.m.trim();
- const t=x.datum?{art:x.art,datum:x.datum,zeit:x.zeit,titel:x.titel.trim(),ort:x.ort.trim(),notiz:x.notiz.trim()}:null;
- if(!t&&(x.titel.trim()||x.ort.trim()||x.notiz.trim())) return {fehler:"Beim Termin fehlt noch das Datum."};
- const lo=istLeitung()?leitungBauen(f.o):{};
- if(lo.fehler) return {fehler:lo.fehler};
- if(!a.length&&!t&&!m&&!lo.o) return {fehler:"Die Meldung ist noch leer."};
- const von=chef()?cfg().kassier:mein.id, namen=new Map(oeffMitglieder().map(p=>[p.id,p.name]));
- const z=["Meldung an den Kassier (Stammtisch)","Von: "+(namen.get(von)||"")+", "+dlong(today())];
- for(const e of a){
-  const wer=w=>Object.entries(e.s).filter(p=>p[1]===w).map(p=>namen.get(p[0])).join(", ");
-  z.push("","Anwesenheit "+tagText(e.d)); if(wer("da")) z.push("Da: "+wer("da")); if(wer("weg")) z.push("Fehlt: "+wer("weg"));
- }
- if(t) z.push("","Termin: "+terminKurz(t));
- if(m) z.push("","Mitteilung: "+m);
- if(lo.zeilen&&lo.zeilen.length) z.push("",...lo.zeilen);
- z.push("","Für den Kassier: diese ganze Nachricht kopieren, in der Stammtisch-App auf „Meldung aus WhatsApp einfügen“ tippen und einfügen.",packe(Object.assign({von,am:today(),a,t,m},lo.o?{o:lo.o}:{})));
- return {text:z.join("\n")};
+async function leitungSenden(){
+ if(state.meldSendet) return;
+ const f=entwurf(), lo=leitungBauen(f.o), api=window.STK_ONLINE_API;
+ if(lo.fehler) return toast(lo.fehler);
+ if(!lo.o) return toast("Die Meldung ist noch leer.");
+ if(!ONLINE||!api||!api.meldungSenden) return toast("Senden geht nur in der Online-App.");
+ if(navigator.onLine===false) return toast("Das geht nur mit Internet.");
+ state.meldSendet=true; render();
+ try{
+  await api.meldungSenden(packe({von:mein.id,am:today(),a:[],o:lo.o}));
+  state.meld=leererEntwurf(); merkeEntwurf(); toast("Gesendet. Der Kassier sieht die Meldung in seiner App und übernimmt sie.",7000);
+ }catch(e){toast(e&&e.code==="resource_exhausted"?"Heute wurde schon sehr viel gesendet. Bitte morgen nochmal.":"Senden ging gerade nicht. Bitte Verbindung prüfen und nochmal tippen.")}
+ state.meldSendet=false; render();
 }
 /* --- Obmann und Schriftführer: Mitglieder, Funktionen und Ausflug-Organisatoren melden --- */
 function leitungBauen(o){
@@ -11291,8 +11346,8 @@ function leitungKarte(f,zeile){
  const kid=(docs("verein").liste||{}).kassier||cfg().kassier, aktiv=oeffMitglieder().filter(m=>m.aktiv!==false), namen=aktiv.map(m=>[m.id,m.name]);
  const eingabe=(id,key,extra)=>h("input",Object.assign({type:"text",id,value:o.neu[key],style:"width:100%;flex:1 1 100%",oninput:e=>{o.neu[key]=e.target.value; speichern()}},extra||{}));
  const wahl=(id,wert,liste,leer,setze)=>h("select",{id,style:"width:100%;flex:1 1 100%",onchange:e=>{setze(e.target.value); speichern(); render()}},h("option",{value:""},leer),liste.map(([v,t])=>h("option",{value:v,selected:wert===v},t)));
- return klapp("leitung","4. Mitglieder und Ausflug (nur "+LEITUNG.join(" und ")+")",
-  h("div",{class:"pad small"},"Das kannst du als Obmann oder Schriftführer melden. Der Kassier prüft es und übernimmt es."),
+ return card("Mitglieder und Ausflug-Organisatoren",
+  h("div",{class:"pad small"},"Das meldest du als Obmann oder Schriftführer dem Kassier. Er übernimmt es mit einem Tipp und richtet dabei Code und Beiträge ein."),
   h("h3",{},"Neues Mitglied"),
   h("div",{class:"pad form"},zeile("Nachname",eingabe("ob-nach","nach",{maxlength:40})),zeile("Vorname",eingabe("ob-vor","vor",{maxlength:40})),
    zeile("Handynummer",eingabe("ob-tel","tel",{type:"tel",maxlength:30})),zeile("E-Mail",eingabe("ob-mail","mail",{type:"email",inputmode:"email",autocapitalize:"off",maxlength:80})),
@@ -11306,47 +11361,13 @@ function leitungKarte(f,zeile){
   h("div",{class:"pad form"},zeile("Organisator 1",wahl("ob-planer0",o.planer[0],namen,"– niemand –",v=>{o.planer[0]=v})),zeile("Organisator 2",wahl("ob-planer1",o.planer[1],namen,"– niemand –",v=>{o.planer[1]=v}))));
 }
 function viewMeldung(){
- const f=entwurf(), heute=today(), out=[h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu("start")))];
- if(!echterTag(f.datum)||f.datum>heute||!ankreuzbar(f.datum)) f.datum=letzterAbend();
- const d=f.datum, ist=statusAm(d), neu=f.kreuze[d]||{}, liste=oeffMitglieder().filter(m=>m.aktiv!==false);
- const wert=id=>neu[id]!==undefined?neu[id]:ist[id]||"";
- const setze=(ids,w)=>{const k=f.kreuze[d]||(f.kreuze[d]={}); ids.forEach(id=>k[id]=w); merkeEntwurf(); render()};
- const rest=liste.filter(m=>!wert(m.id)), anders=liste.filter(m=>wert(m.id)&&wert(m.id)!==(ist[m.id]||"")).length;
+ const f=entwurf(), out=[h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu("start")))];
  const zeile=(label,el)=>h("label",{class:"field"},h("span",{},label),el);
- out.push(card("1. Anwesenheit",
-  h("div",{class:"pad form"},
-   h("div",{class:"small"},"Du kannst nur lesen. Hier sammelst du, was der Kassier (Administrator der App) eintragen soll. Pro Abend meldet nur ein Funktionär."),
-   zeile("Abend",h("input",{type:"date",id:"md-datum",value:d,max:heute,min:plusTage(heute,-14),onchange:e=>{f.datum=e.target.value; merkeEntwurf(); render()}})),
-   (g=>g&&g.id&&g.id!==(mein&&mein.id)?h("div",{class:"note",id:"md-schon",style:"margin:0"},"Für diesen Abend hat schon "+((oeffMitglieder().find(m=>m.id===g.id)||{}).name||"ein anderer Funktionär")+" gemeldet. Bitte nicht doppelt melden, sprecht euch ab."):null)((docs("anwesenheit")[d]||{}).gemeldet),
-   h("b",{id:"md-zahl"},anders?anders+(anders===1?" Änderung":" Änderungen")+" für "+tagText(d):"Noch nichts angekreuzt"),
-   rest.length?h("div",{class:"controls",style:"margin:0"},
-    btn("md-alleda","Alle Übrigen: „Da“",()=>setze(rest.map(m=>m.id),"da"),"chip"),
-    btn("md-alleweg","Alle Übrigen: „Fehlt“",()=>setze(rest.map(m=>m.id),"weg"),"chip")):null),
-  h("div",{},liste.map(m=>{
-   const w=wert(m.id);
-   const knopf=(v,text,an)=>btn("md-"+v+"-"+m.id,text,()=>setze([m.id],w===v?ist[m.id]||"":v),w===v?an:"toggle",{"aria-pressed":String(w===v),"aria-label":m.name+": "+text});
-   return h("div",{class:"row kreuz"},h("span",{class:"name"},m.name),h("span",{class:"step abendzeile"},knopf("da","Da","on-good"),knopf("weg","Fehlt","on-bad")));
-  }))));
- const t=f.t, eingabe=(id,key,typ,extra)=>h("input",Object.assign({type:typ,id,value:t[key],oninput:e=>{t[key]=e.target.value; merkeEntwurf()},onchange:e=>{t[key]=e.target.value; merkeEntwurf()}},extra||{}));
- out.push(card("2. Termin (freiwillig)",h("div",{class:"pad form"},
-  zeile("Art",h("select",{id:"md-art",onchange:e=>{t.art=e.target.value; merkeEntwurf()}},Object.keys(TERMIN_ART).map(k=>h("option",{value:k,selected:t.art===k},TERMIN_ART[k])))),
-  zeile("Bezeichnung",eingabe("md-titel","titel","text",{maxlength:60})),
-  zeile("Datum",eingabe("md-tdatum","datum","date")),
-  zeile("Uhrzeit",eingabe("md-zeit","zeit","time")),
-  zeile("Ort",eingabe("md-ort","ort","text",{maxlength:60})),
-  zeile("Notiz",eingabe("md-notiz","notiz","text",{maxlength:300})))));
- out.push(card("3. Mitteilung für alle (freiwillig)",h("div",{class:"pad form"},
-  h("textarea",{id:"md-text",rows:4,maxlength:1000,placeholder:"Deine Mitteilung","aria-label":"Mitteilung",value:f.m,oninput:e=>{f.m=e.target.value; merkeEntwurf()}}))));
- if(istLeitung()) out.push(leitungKarte(f,zeile));
- else if(!funkDaten()) out.push(h("div",{class:"pad small",id:"md-leitung-hinweis"},"Obmann und Schriftführer können hier mehr melden, sobald sie auf der Startseite ihren Funktionärs-Code eingegeben haben."));
- const kassier=nameVon((docs("verein").liste||{}).kassier||cfg().kassier);
- const wa=h("a",{id:"md-wa",class:"btn primary",href:"https://wa.me/",target:"_blank",rel:"noopener"},"Per WhatsApp senden");
- wa.addEventListener("click",e=>{const r=meldungBauen(); if(r.fehler){e.preventDefault(); return toast(r.fehler)} wa.href=waLink("",r.text)});
- out.push(card((istLeitung()?"5":"4")+". Senden",h("div",{class:"pad form"},
-  h("div",{},"Wähle in WhatsApp"+(kassier?" den Kassier, "+kassier+".":" den Kassier.")),
-  wa,
-  btn("md-kopie","Text kopieren",async()=>{const r=meldungBauen(); if(r.fehler) return toast(r.fehler); toast(await agKopieren(r.text)?"Kopiert. Jetzt in WhatsApp einfügen.":"Kopieren ging nicht. Bitte „Per WhatsApp senden“ nehmen.")}),
-  h("div",{class:"small"},"Gespeichert ist damit noch nichts. Erst der Kassier trägt es ein."),
+ out.push(h("div",{class:"pad small",id:"md-info"},"Die Anwesenheit trägst du direkt bei „Anwesenheit“ ein, Termine, Mitteilungen und Abstimmungen auf ihren Seiten. Hier meldest du, was nur der Kassier eintragen kann."));
+ out.push(leitungKarte(f,zeile));
+ out.push(card("Senden",h("div",{class:"pad form"},
+  btn("md-senden",state.meldSendet?"Wird gesendet …":"An den Kassier senden",leitungSenden,"primary",state.meldSendet?{disabled:true}:undefined),
+  h("div",{class:"small"},"Die Meldung geht in der App an den Kassier. Eingetragen ist es, sobald er sie übernimmt."),
   confirmButton("md-neu","Neu beginnen","Alles leeren? Nochmal tippen",()=>{state.meld=leererEntwurf(); merkeEntwurf(); render()}))));
  return out;
 }
@@ -11429,9 +11450,12 @@ function meldSchritte(x){
  }
  return out;
 }
+/* Meldungen aus der App, die älteste zuerst; „von“ hat die Datenbank selbst eingetragen */
+const meldungsListe=()=>ONLINE?Object.entries(docs("meldungen")).map(([id,x])=>Object.assign({},x,{id})).filter(x=>typeof x.text==="string"&&typeof x.von==="string").sort((a,b)=>(+a.zeit||0)-(+b.zeit||0)):[];
+const meldungWeg=doc=>{if(doc&&docs("meldungen")[doc]) save("meldungen/"+doc,null)};
 function meldUebernehmen(x){
  if(!chef()||!canEdit()) return;
- const schritte=meldSchritte(x);
+ const schritte=meldSchritte(x), doc=(state.ueb||{}).doc;
  for(const s of schritte){
   if(s.art==="a") kreuze(s.d,s.neu,{gemeldet:{id:x.von.id,am:today()}});   /* merkt, wer für diesen Abend gemeldet hat */
   else if(s.art==="e") setzeMitglied(x.von.id,{mail:x.e});
@@ -11448,13 +11472,29 @@ function meldUebernehmen(x){
    save((s.art==="t"?"termine/":"mitteilungen/")+s.id,neu);
   }
  }
+ meldungWeg(doc);
  syncOeffentlich(); state.ueb={fertig:true}; render(); toast("Übernommen.");
 }
 function viewUebernehmen(){
  const out=[h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu("start")))], u=state.ueb||{};
  if(!u.x){
-  out.push(card("Meldung aus WhatsApp einfügen",h("div",{class:"pad form"},
-   u.fertig?h("div",{id:"ue-fertig",class:"good",role:"status"},h("b",{},"Übernommen.")):null,
+  const n=u.einfuegen?null:meldungsListe()[0];
+  if(n){
+   const x=liesMeldung(n.text), echt=!!x&&!x.falsch&&x.von.id===n.von;
+   if(echt){state.ueb={x,doc:n.id,inApp:true}; return viewUebernehmen()}
+   out.push(card("Meldung von "+nameVon(n.von),h("div",{class:"pad form",id:"ue-unlesbar"},
+    h("div",{class:"bad"},x?"Diese Meldung ist nicht echt oder wurde verändert. Bitte bei "+nameVon(n.von)+" nachfragen.":"Diese Meldung kann nicht gelesen werden, zum Beispiel weil es das Mitglied nicht mehr gibt."),
+    confirmButton("ue-weg","Meldung löschen","Wirklich löschen?",()=>{state.ueb={}; meldungWeg(n.id); render()},"primary"))));
+   return out;
+  }
+  const fertig=u.fertig?h("div",{id:"ue-fertig",class:"good",role:"status"},h("b",{},"Übernommen.")):null;
+  if(!u.einfuegen){
+   out.push(card("Meldungen",h("div",{class:"pad form"},fertig,
+    h("div",{id:"ue-keine"},"Keine neuen Meldungen. Obmann und Schriftführer schicken sie dir in der App."),
+    btn("ue-alt","Ältere Meldung aus WhatsApp einfügen",()=>{state.ueb={einfuegen:true}; render()}))));
+   return out;
+  }
+  out.push(card("Ältere Meldung aus WhatsApp einfügen",h("div",{class:"pad form"},fertig,
    h("div",{},"In WhatsApp die Nachricht lange drücken und „Kopieren“ wählen. Dann hier ins Feld lange drücken und „Einfügen“ wählen."),
    h("textarea",{id:"ue-feld",rows:3,placeholder:"Hier einfügen","aria-label":"Meldung aus WhatsApp",oninput:e=>{
      const text=e.target.value; if(!text.trim()) return;
@@ -11468,7 +11508,7 @@ function viewUebernehmen(){
  const x=u.x, schritte=meldSchritte(x), namen=new Map(members().map(m=>[m.id,m.name])), wort=w=>w==="da"?"da":w==="weg"?"fehlt":"nichts";
  out.push(card("Das wird übernommen",h("div",{class:"pad form",id:"ue-vorschau"},
   h("div",{},h("b",{},"Von "+x.von.name),h("div",{class:"small"},"gesendet am "+dlong(x.am))),
-  x.echt?h("div",{class:"small good",id:"ue-echt"},"✓ Unterschrift passt: Die Meldung kommt aus der App von "+x.von.name+" und wurde nicht verändert.")
+  u.inApp?h("div",{class:"small good",id:"ue-app"},"✓ In der App gesendet von "+x.von.name+"."):x.echt?h("div",{class:"small good",id:"ue-echt"},"✓ Unterschrift passt: Die Meldung kommt aus der App von "+x.von.name+" und wurde nicht verändert.")
    :h("div",{class:"small bad",id:"ue-ohne"},"Ohne Unterschrift (ältere App). Bitte in WhatsApp prüfen, ob die Nachricht wirklich von "+x.von.name+" kommt."),
   x.von.funktion||!(x.a.length||x.t||x.m)?null:h("div",{class:"small bad",id:"ue-ohneamt"},"Achtung: Bei diesem Mitglied ist keine Funktion eingetragen."),
   schritte.filter(s=>s.art==="a").map(s=>h("div",{},h("b",{},"Anwesenheit "+tagText(s.d)),
@@ -11492,7 +11532,8 @@ function viewUebernehmen(){
   schritte.length?[schritte.some(s=>s.art==="a")?h("div",{class:"small"},"Die Beiträge rechnet die App dabei wie gewohnt."):null,
     btn("ue-ok","Übernehmen",()=>meldUebernehmen(x),"primary")]
    :h("div",{id:"ue-schon"},"Alles ist schon eingetragen."),
-  btn("ue-ab",schritte.length?"Verwerfen":"Fertig",()=>{state.ueb={}; render()}))));
+  u.inApp&&schritte.length?confirmButton("ue-ab","Verwerfen","Wirklich verwerfen? Die Meldung wird gelöscht.",()=>{state.ueb={}; meldungWeg(u.doc); render()})
+   :btn("ue-ab",schritte.length?"Verwerfen":"Fertig",()=>{const doc=u.doc; state.ueb={}; meldungWeg(doc); render()}))));
  return out;
 }
 
@@ -11602,7 +11643,7 @@ function render(){
  if(leerApp) tab="abgleich";
  document.querySelector("nav").hidden=leerApp;
  if(!k&&tab==="monat") tab="abend";
- if(!k&&(!SEITEN_MITGLIED.includes(tab)||tab==="mitglieder"&&!alsFunk()||tab==="geburtstage"&&!alsFunk()&&(HANDY||state.vorschau||!istAmt())||tab==="meldung"&&(HANDY||state.vorschau||!meldenDarf()))) tab="start";
+ if(!k&&(!SEITEN_MITGLIED.includes(tab)||tab==="mitglieder"&&!alsFunk()||tab==="geburtstage"&&!alsFunk()&&(HANDY||state.vorschau||!istAmt())||tab==="meldung"&&(HANDY||state.vorschau||!meldenDarf()||!istLeitung()))) tab="start";
  const abstUnten=!k&&abstGeht()&&!ausgeblendet("nav").includes("abstimmungen");
  const gruppe0=!k&&tab==="versorger"?"versorger":tab==="abstimmungen"&&!abstUnten?"start":Object.keys(NAV).find(n=>NAV[n].includes(tab));
  /* Ist der Bereich unten ausgeblendet (z. B. Anwesenheit bei Mitgliedern), leuchtet „Start“, von wo die Kachel hinführt */
@@ -11638,8 +11679,7 @@ function render(){
  const c=k&&ready()?calc():null;
  const zuordnen=k&&ready()&&state.teilnahme;
  if(zuordnen){$("monatsleiste").hidden=true;$("teile").hidden=true}
- const inhalt=gesperrt?(ready()?[held(),viewAnmeldung()]:[held()]):zuordnen?viewTeilnahme():tab==="start"?viewStart(c):!ready()?[]:!k&&tab==="abend"?(alsFunk()?viewFunkAbend():viewMitgliedAnwesenheit()):!k&&tab==="versorger"?viewMitgliedVersorger():ANSICHT[tab](c);
- if(!k&&!HANDY&&!state.vorschau&&!gesperrt&&ready()&&["abend","termine","mitteilungen"].includes(tab)&&meldenDarf()) inhalt.unshift(btn("seite-melden","Meldung an den Kassier",()=>geheZu("meldung"),"primary ag-start"));
+ const inhalt=gesperrt?(ready()?[held(),viewAnmeldung()]:[held()]):zuordnen?viewTeilnahme():tab==="start"?viewStart(c):!ready()?[]:!k&&tab==="abend"?(alsFunk()||funkSchreibt()?viewFunkAbend():viewMitgliedAnwesenheit()):!k&&tab==="versorger"?viewMitgliedVersorger():ANSICHT[tab](c);
  /* Zur Startseite: Logo oben, „Start“ unten und die Zurück-Taste des Handys (eigener Knopf nicht mehr nötig) */
  zurInnen=tab!=="start"&&!gesperrt&&!leerApp&&ready();
  if(!gesperrt) funkAusLink();
@@ -11925,7 +11965,7 @@ function offlineSeite(vorstand){
  /* Ausflug */
  const plan=ausflugPlan(), fahrt=ausflugTermin(), namen=planerNamen(plan);
  const ausflug=karte("Ausflug",'<div class="pad form"><div><div class="small">Organisator</div><b>'+esc(namen.join(" und ")||"noch offen")+'</b></div>'
-   +(fahrt?"":'<div>Termin wird in WhatsApp abgestimmt.</div>')+'</div>',fahrt?'<div class="row">'+termin(fahrt)+'</div>':"")
+   +(fahrt?"":'<div>Termin wird noch abgestimmt.</div>')+'</div>',fahrt?'<div class="row">'+termin(fahrt)+'</div>':"")
   +(programmText()||BLAETTER.some(blattBild)?karte("Programm",'<div class="pad">'+(programmText()?'<div class="text">'+esc(programmText())+'</div>':"")
    +BLAETTER.filter(blattBild).map(id=>'<img class="blatt" alt="Programm" src="'+blattBild(id)+'">').join("")+'</div>'):"");
  /* Anwesenheit: dieser und der vorige Monat, der neuere zuerst */
@@ -11964,7 +12004,7 @@ function offlineSeite(vorstand){
  /* Startseite wie in der App */
  const neuigkeiten=post.length?karte("Neueste Mitteilungen",...post.slice(0,2)):"";
  const knoepfe='<div class="kacheln">'+kacheln.join("")+'</div>';
- const reise=karte("Ausflug",'<div class="pad form"><div><div class="small">Organisator</div><b>'+esc(namen.join(" und ")||"noch offen")+'</b></div><div>'+esc(fahrt?"Termin: "+terminTage(fahrt):"Termin wird in WhatsApp abgestimmt.")+'</div><a class="btn" href="#ausflug">Ansehen</a></div>');
+ const reise=karte("Ausflug",'<div class="pad form"><div><div class="small">Organisator</div><b>'+esc(namen.join(" und ")||"noch offen")+'</b></div><div>'+esc(fahrt?"Termin: "+terminTage(fahrt):"Termin wird noch abgestimmt.")+'</div><a class="btn" href="#ausflug">Ansehen</a></div>');
  const start='<div class="held" aria-hidden="true"></div>'+naechsterKarte+(vorstand?knoepfe+neuigkeiten:neuigkeiten+knoepfe)+reise;
  const kid=cfg().kassier||(docs("verein").liste||{}).kassier, kassier=members().find(m=>m.id===kid);
  const fuss='<p class="note stand">Stand vom '+esc(dlong(heute))+(vorstand?" für Funktionäre":"")+'. Die Datei ändert sich nicht von selbst.'+(kassier?" Fragen und Bezahlen: "+esc(amtlich(kassier))+".":"")+(vorstand?" Enthält Handynummern, bitte nicht weitergeben.":" Nur für Mitglieder.")+'</p>';
