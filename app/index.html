@@ -6325,10 +6325,10 @@ function sicherungInhalt(){
  const x=state.sicherung; let zuletzt=null; try{zuletzt=localStorage.getItem(SICHER_KEY)}catch(e){}
  const anzahl=(n,eins,viele)=>n?n+" "+(n===1?eins:viele):null;
  return h("div",{class:"pad form"},
-  h("div",{},"Speichert Mitglieder, Abende, Zahlungen, Buchungen, Termine, Mitteilungen und Einstellungen in eine Datei."),
+  h("div",{},"Alle Daten in eine Datei."),
   h("div",{class:"small",id:"sicher-stand"},zuletztGesichert()?"Zuletzt gesichert: "+dlong(zuletztGesichert())+(TAG.test(zuletzt||"")&&zuletzt!==zuletztGesichert()?" (auf diesem Gerät: "+dlong(zuletzt)+")":""):"Bisher noch nie gesichert."),
   downloads?btn("sicherung","Datensicherung speichern",sicherung,"primary"):h("div",{class:"small"},"Speichern geht hier nicht. Bitte den Link im Browser öffnen."),
-  h("div",{class:"small"},"Die Datei wird mit einem Passwort verschlüsselt. Sie enthält Handynummern"+(HANDY?"":" und Codes")+": trotzdem nicht weitergeben, nur an einen neuen Kassier (mit dem Passwort, aber getrennt)."),
+  h("div",{class:"small"},"Mit Passwort verschlüsselt. Enthält Handynummern"+(HANDY?"":" und Codes")+": nur einem neuen Kassier geben, das Passwort getrennt."),
   state.sicherungZu?h("div",{class:"note",id:"wh-passwort",style:"margin:0"},
    h("b",{},"Verschlüsselte Sicherung vom "+(TAG.test(state.sicherungZu.d.stand||"")?dlong(state.sicherungZu.d.stand):"?")),
    h("label",{class:"field"},h("span",{},"Passwort der Sicherung"),h("input",{type:"password",id:"wh-pw",autocomplete:"current-password",onkeydown:e=>{if(e.key==="Enter") oeffneSicherung(e.target.value)}})),
@@ -6401,7 +6401,7 @@ function anredeTeil(){
  return h("fieldset",{class:"anrede",id:"anrede-wahl"},h("legend",{},"So spricht dich die App an"),
   wahl("spitz","Mit Spitznamen"+(sp?" („Servus "+sp+"“)":"")),
   wahl("vorname","Mit Vornamen"+(ich&&ich.vor?" („Servus "+ich.vor+"“)":"")),
-  ich&&!sp?h("p",{class:"muted"},"Für dich ist noch kein Spitzname eingetragen, darum nimmt die App deinen Vornamen. Den Spitznamen änderst du unter „Meine Daten ändern“."):null);
+  ich&&!sp?h("p",{class:"muted"},"Ohne Spitznamen nimmt die App deinen Vornamen. Spitzname: „Meine Daten ändern“."):null);
 }
 function anzeigeKarte(){
  return klapp("anzeige","Anzeige",h("div",{class:"pad form"},
@@ -6414,17 +6414,17 @@ function anzeigeKarte(){
   h("label",{class:"check"},h("input",{type:"checkbox",id:"spitz-an",checked:spitzAnzeige,onchange:e=>{
     spitzAnzeige=e.target.checked; try{spitzAnzeige?localStorage.setItem(SPITZ_KEY,"ja"):localStorage.removeItem(SPITZ_KEY)}catch(x){}
     render();
-   }}),h("span",{},"Bei den anderen den Spitznamen zeigen (statt Vor- und Nachname)")),
+   }}),h("span",{},"Bei den anderen den Spitznamen zeigen")),
   anredeTeil(),
   h("h3",{class:"einst-teil"},"Startseite und Bewegung"),
   h("label",{class:"check"},h("input",{type:"checkbox",id:"riese-an",checked:!riesenAus,onchange:e=>{
     riesenAus=!e.target.checked; try{riesenAus?localStorage.setItem(RIESE_KEY,"aus"):localStorage.removeItem(RIESE_KEY)}catch(x){}
     render();
-   }}),h("span",{},"Überraschungen bei besonderen Abenden zeigen (mit Bewegung auf dem Bildschirm)")),
+   }}),h("span",{},"Überraschungen bei besonderen Abenden (mit Bewegung)")),
   h("label",{class:"check"},h("input",{type:"checkbox",id:"jahr-an",checked:!jahrAus,onchange:e=>{
     jahrAus=!e.target.checked; try{jahrAus?localStorage.setItem(JAHR_AUS_KEY,"aus"):localStorage.removeItem(JAHR_AUS_KEY)}catch(x){}
     render();
-   }}),h("span",{},"Mein Stammtisch-Jahr auf der Startseite zeigen (Anwesenheit, Platz und Fang)")),
+   }}),h("span",{},"Mein Stammtisch-Jahr auf der Startseite")),
   h("label",{class:"check"},h("input",{type:"checkbox",id:"teich-an",checked:!teichAus(),onchange:e=>{
     try{e.target.checked?localStorage.removeItem(TEICH_KEY):localStorage.setItem(TEICH_KEY,"aus")}catch(x){} render(); setTimeout(()=>{try{teichStart()}catch(x){}},300);
    }}),h("span",{},"Fische im Teich auf der Startseite")),
@@ -6473,9 +6473,9 @@ function zweiteStufeKarte(){
   h("div",{class:"small"},"Beim Anmelden und nach "+min+" Minuten ohne Nutzung fragt die App nach dem 6-stelligen Code aus deiner Authenticator-App. Die Datenbank lässt Kassier-Rechte nur mit diesem Code zu."),
   confirmButton("mfa-weg","Zweite Stufe entfernen","Wirklich entfernen? Dann reicht wieder das Passwort.",()=>{api.mfaEntfernen(z.status.id).then(()=>{z.status=null; z.laden=false; toast("Die zweite Stufe ist entfernt."); laden()},()=>toast("Das ging gerade nicht. Bitte nochmal versuchen."))}));
  else if(!z.neu) teile.push(
-  h("div",{},"Mit der zweiten Stufe braucht man zum Anmelden als Kassier neben dem Passwort einen 6-stelligen Code, den eine App am Handy alle 30 Sekunden neu anzeigt. Ein gestohlenes Passwort allein reicht dann nicht."),
-  h("ol",{class:"schritte"},h("li",{},"Eine Authenticator-App installieren, zum Beispiel Google Authenticator, Microsoft Authenticator oder 2FAS (alle gratis)."),
-   h("li",{},"Hier auf „Einrichten“ tippen und den QR-Code mit dieser App scannen."),h("li",{},"Den Code aus der App hier eintippen. Fertig.")),
+  h("div",{},"Zum Anmelden braucht es dann neben dem Passwort einen Code aus einer App am Handy. Ein gestohlenes Passwort allein reicht nicht."),
+  h("ol",{class:"schritte"},h("li",{},"Eine Authenticator-App installieren (gratis, z. B. Google Authenticator oder 2FAS)."),
+   h("li",{},"„Einrichten“ tippen, QR-Code mit der App scannen."),h("li",{},"Code aus der App eintippen. Fertig.")),
   btn("mfa-start",z.laeuft?"Einen Moment …":"Einrichten",()=>{z.laeuft=true; render(); api.mfaEinrichten().then(r=>{z.neu=r; z.laeuft=false; z.fehler=""; render()},()=>{z.laeuft=false; toast("Das Einrichten ging gerade nicht. Bitte nochmal versuchen."); render()})},"primary",z.laeuft?{disabled:true}:undefined));
  else teile.push(
   h("div",{},"Diesen Code mit der Authenticator-App scannen:"),
@@ -6496,7 +6496,7 @@ function zweiteStufeKarte(){
  return mitOeffnen(()=>{if(!z.status) laden()},klapp("zweite","Zweite Stufe und Sperre",h("div",{class:"pad form",id:"mfa-karte"},...teile)));
 }
 function abmeldenKarte(){
- return card("Anmeldung",h("div",{class:"pad form",id:"online-karte"},
+ return klapp("anmeldung","Anmeldung",h("div",{class:"pad form",id:"online-karte"},
   h("div",{class:"small"},chef()?"Du bist als Kassier und Administrator angemeldet.":"Du bist mit deinem Code angemeldet."),
   btn("online-abmelden","Auf diesem Gerät abmelden",ev=>{
    const b=ev&&ev.currentTarget; if(!b) return;
@@ -6511,27 +6511,27 @@ function abmeldenKarte(){
 function datenschutzKarte(){
  const p=t=>h("p",{style:"margin:0 0 8px"},t), b=(k,t)=>h("p",{style:"margin:0 0 8px"},h("b",{},k+" "),t);
  return klapp("datenschutz","Datenschutz: was die App speichert",h("div",{class:"pad",id:"datenschutz"},
-  b("Verantwortlich:","der Verein „Stammtisch zum schwulen Karpfen“. Ansprechpartner für alles rund um die App und deine Daten ist der Kassier."),
-  b("Was gespeichert wird:","Name, Spitzname, Funktion, Eintrittsdatum, Anwesenheit, Beiträge und Zahlungen, Zu- und Absagen, deine Stimme bei Abstimmungen. Freiwillig: Handynummer, E-Mail-Adresse und Geburtstag, beim Angelspiel die beste Runde des Monats (nur wenn du bei der Monatswertung mitmachst)."),
-  b("Wozu:","für die Mitgliederverwaltung, die Kassa und die Organisation von Stammtisch, Ausflug und Dorffest. Grundlage ist deine Mitgliedschaft, für Buchungen auch die gesetzliche Aufzeichnungspflicht."),
-  b("Wer was sieht:","Alle Mitglieder sehen Namen, Spitznamen, Anwesenheit, Zusagen, die Monatswertung beim Angeln (nur wer mitmacht, mit Spitznamen) und von Geburtstagen Tag, Monat und Alter. Deinen offenen Betrag siehst nur du. Funktionäre sehen zusätzlich das volle Geburtsdatum und den Eintritt. Handynummer und E-Mail sieht nur der Kassier. Bei Abstimmungen sehen alle nur die Zahl der Stimmen je Antwort; wer was gewählt hat, sieht niemand, auch der Kassier nicht."),
-  b("Wo:","in einer Datenbank bei Supabase mit Rechenzentrum in der EU. Zweimal pro Woche wird der Stand verschlüsselt gesichert. Die Kachel „Fischereiverband OÖ“ enthält nur Links; an den Verband oder seine App gehen keine Daten. Die Seite der App liegt bei GitHub. Dort werden keine Mitgliederdaten gespeichert; beim Öffnen verarbeitet GitHub wie jede Website technisch die Internet-Adresse deines Geräts. Es gibt keine Werbung und kein Tracking."),
-  b("Benachrichtigungen:","nur wenn du sie selbst einschaltest. Dann merkt sich die Datenbank die Adresse deines Geräts beim Push-Dienst (Google, Apple, Mozilla oder Microsoft). Über diesen Dienst laufen die Nachrichten: nur Termine, Mitteilungen, Abstimmungen, Geburtstage (ohne Namen) und Erinnerungen, nie Namen oder Beträge. Den Geburtstags-Hinweis kannst du je Gerät abschalten. Ausschalten löscht die Adresse, nach einem Austritt kommt nichts mehr."),
-  b("Wie lange:","solange du Mitglied bist. Nach einem Austritt löscht der Kassier Handynummer, E-Mail und Geburtstag. Buchungen bleiben 7 Jahre, weil es die Aufbewahrungspflicht (§ 132 BAO) verlangt. Jede Änderung bleibt zur Sicherheit 90 Tage im Verlauf, dazu kommen Datensicherungen."),
-  b("Deine Rechte:","Du kannst jederzeit beim Kassier Auskunft verlangen, Fehler berichtigen oder Daten löschen lassen und widersprechen, zum Beispiel dass dein Geburtstag angezeigt wird. Beschwerden gehen an die österreichische Datenschutzbehörde (dsb.gv.at)."),
-  p(h("span",{class:"small"},"Auf deinem Gerät speichert die App nur Einstellungen, dein Fangbuch vom Angelspiel und den letzten Stand für die Nutzung ohne Netz. „Auf diesem Gerät abmelden“ löscht das."))));
+  b("Verantwortlich:","der Verein „Stammtisch zum schwulen Karpfen“. Ansprechpartner ist der Kassier."),
+  b("Was gespeichert wird:","Name, Spitzname, Funktion, Eintritt, Anwesenheit, Beiträge und Zahlungen, Zusagen, deine Stimme bei Abstimmungen. Freiwillig: Handynummer, E-Mail, Geburtstag und beim Angeln die beste Runde des Monats (nur bei der Monatswertung)."),
+  b("Wozu:","Mitgliederverwaltung, Kassa und Organisation von Stammtisch, Ausflug und Dorffest. Grundlage ist deine Mitgliedschaft, bei Buchungen auch die Aufzeichnungspflicht."),
+  b("Wer was sieht:","Alle sehen Namen, Spitznamen, Anwesenheit, Zusagen, die Angel-Monatswertung (nur wer mitmacht) und Geburtstage mit Alter. Deinen offenen Betrag siehst nur du. Funktionäre sehen zusätzlich volles Geburtsdatum und Eintritt, Handynummer und E-Mail nur der Kassier. Wer was abgestimmt hat, sieht niemand, auch der Kassier nicht."),
+  b("Wo:","bei Supabase mit Rechenzentrum in der EU. Zweimal pro Woche wird der Stand verschlüsselt gesichert. Die Seite der App liegt bei GitHub, ohne Mitgliederdaten; GitHub sieht wie jede Website die Internet-Adresse deines Geräts. Die Kachel „Fischereiverband OÖ“ enthält nur Links. Keine Werbung, kein Tracking."),
+  b("Benachrichtigungen:","nur wenn du sie einschaltest. Dann speichert die Datenbank die Adresse deines Geräts beim Push-Dienst (Google, Apple, Mozilla oder Microsoft), über den die Nachrichten laufen, nie mit Namen oder Beträgen. Ausschalten löscht die Adresse."),
+  b("Wie lange:","solange du Mitglied bist. Nach einem Austritt löscht der Kassier Handynummer, E-Mail und Geburtstag. Buchungen bleiben 7 Jahre (Aufbewahrungspflicht, § 132 BAO). Änderungen bleiben 90 Tage im Verlauf, dazu die Datensicherungen."),
+  b("Deine Rechte:","Auskunft, Berichtigung, Löschung und Widerspruch, zum Beispiel gegen die Anzeige deines Geburtstags: beim Kassier. Beschwerden an die österreichische Datenschutzbehörde (dsb.gv.at)."),
+  p(h("span",{class:"small"},"Auf deinem Gerät liegen nur Einstellungen, dein Fangbuch und der letzte Stand für ohne Netz. „Auf diesem Gerät abmelden“ löscht das."))));
 }
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="22.12.2026, 10:50 Uhr";
+const APP_STAND="22.12.2026, 15:19 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.16.0";
+const APP_VERSION="3.16.1";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -6539,12 +6539,11 @@ function anleitungenKarte(){
   h("div",{class:"line"},h("b",{},text),h("span",{class:"weiter"},"PDF ›")),info?h("div",{class:"small"},info):null);
  const funk=chef()||istAmt();
  return klapp("anleitungen","Anleitungen",
-  h("div",{class:"pad small"},"Zum Lesen oder Speichern. Es öffnet sich ein PDF."),
-  link("al-kurz","So-funktioniert-die-App.pdf","So funktioniert die App","Kurz und bündig, 2 Seiten."),
-  link("al-mitglied","Mitglied-Anleitung.pdf","Anleitung für Mitglieder","Alles Schritt für Schritt."),
-  funk?link("al-funk","Funktionaer-Anleitung.pdf","Anleitung für Funktionäre","Code, Anwesenheit, Termine und Mitteilungen."):null,
-  link("al-rechte","Rechte-und-Rollen.pdf","Wer darf was?","Rechte von Mitglied, Funktionär und Kassier."),
-  chef()?h("div",{class:"pad small",id:"al-kassier"},"Deine Kassier-Anleitung und den Notfallplan gibt es nur im Admin-Paket. Sie gehören nicht ins Netz."):null,
+  link("al-kurz","So-funktioniert-die-App.pdf","So funktioniert die App"),
+  link("al-mitglied","Mitglied-Anleitung.pdf","Anleitung für Mitglieder"),
+  funk?link("al-funk","Funktionaer-Anleitung.pdf","Anleitung für Funktionäre"):null,
+  link("al-rechte","Rechte-und-Rollen.pdf","Wer darf was?"),
+  chef()?h("div",{class:"pad small",id:"al-kassier"},"Kassier-Anleitung und Notfallplan gibt es nur im Admin-Paket."):null,
   quellenKarte(),
   standZeile());
 }
@@ -6554,7 +6553,7 @@ function quellenKarte(){
  const z=(was,wer,quelle,lizenz)=>h("li",{},h("b",{},was+": "),wer+", ",quelle,", ",lizenz);
  return klapp("tonquellen","Tonaufnahmen im Angelspiel",
   h("div",{class:"pad small",id:"ton-quellen"},
-   h("div",{},"Das Angelspiel verwendet echte Aufnahmen. Sie sind gekürzt, gefiltert und in der Lautstärke angepasst. Alle anderen Geräusche erzeugt die App selbst."),
+   h("div",{},"Echte Aufnahmen, für das Spiel gekürzt, gefiltert und in der Lautstärke angepasst. Alle anderen Geräusche erzeugt die App."),
    h("ul",{},
     z("Amsel","Mysid",a("https://commons.wikimedia.org/wiki/File:Turdus_merula_2.ogg","Wikimedia Commons"),"gemeinfrei"),
     z("Rotkehlchen","InspectorJ",a("https://freesound.org/people/InspectorJ/sounds/456440/","freesound.org"),a("https://creativecommons.org/licenses/by/3.0/deed.de","CC BY 3.0")),
@@ -6586,7 +6585,7 @@ function kassierSpitzTeil(){
  };
  return h("div",{class:"pad form",id:"spitz-karte",style:"border-bottom:1px solid var(--line)"},
   h("label",{class:"field"},h("span",{},"Mein Spitzname (höchstens 20 Zeichen)"),feld("spitz-neu",f,"name",{maxlength:20,autocomplete:"off","aria-label":"Mein Spitzname"})),
-  h("div",{class:"small"},"Den sehen alle in der App. Leer lassen, wenn du keinen willst."),
+  h("div",{class:"small"},"Den sehen alle. Leer lassen, wenn du keinen willst."),
   btn("spitz-ok","Spitzname speichern",speichern,"primary"));
 }
 function spitzTeil(){
@@ -6606,7 +6605,7 @@ function spitzTeil(){
  };
  return h("div",{class:"pad form",id:"spitz-karte",style:"border-bottom:1px solid var(--line)"},
   h("label",{class:"field"},h("span",{},"Spitzname (höchstens 20 Zeichen)"),feld("spitz-neu",f,"name",{maxlength:20,autocomplete:"off","aria-label":"Mein Spitzname"})),
-  h("div",{class:"small"},"Den sehen alle in der App. Leer lassen, wenn du keinen willst. Er gilt sofort, ohne den Kassier."),
+  h("div",{class:"small"},"Den sehen alle. Leer lassen, wenn du keinen willst."),
   btn("spitz-ok",f.laeuft?"Wird gespeichert …":"Spitzname speichern",speichern,"primary",f.laeuft?{disabled:true}:undefined));
 }
 function funkEinstKarte(){
@@ -6618,9 +6617,8 @@ function funkEinstKarte(){
 }
 /* ---------- Benachrichtigungen (nur Online-App) ----------
    Jeder schaltet sie für sein Gerät selbst ein. Was kommt, bestimmt die Datenbank: keine Namen, keine Beträge. */
-const PUSH_LISTE=["Termine: neu, verschoben oder abgesagt","Neue Mitteilungen und neue Abstimmungen",
- "2 Tage vor Ausflug, Arbeitseinsatz und Mithilfe; beim Ausflug schon 4 Wochen vorher, wenn du noch nicht zu- oder abgesagt hast",
- "Am Tag vor dem Ende einer Abstimmung, wenn du noch nicht abgestimmt hast","Geburtstage: in der Früh ein Hinweis"];
+const PUSH_LISTE=["Termine: neu, verschoben oder abgesagt","Neue Mitteilungen und Abstimmungen",
+ "Erinnerungen vor Ausflug, Arbeitseinsatz und Mithilfe","Abstimmung endet bald und du hast noch nicht abgestimmt","Geburtstage: in der Früh ein Hinweis"];
 const pushInhalt=()=>h("div",{class:"small",id:"push-inhalt"},h("div",{},"Das kommt:"),h("ul",{class:"push-liste"},PUSH_LISTE.map(t=>h("li",{},t))),
  h("div",{},"Nie Beträge oder Namen. Zwischen 22 und 7 Uhr kommt nichts."));
 /* Testbetrieb: Benachrichtigungen gehen nur an den Kassier, bis er sie freischaltet (Stand: verein/freigabe, setzen nur der angemeldete Kassier) */
@@ -6632,7 +6630,7 @@ function freigabeKarte(){
   api.freigabe(wert).then(()=>{toast(wert==="alle"?"Die Mitglieder bekommen jetzt Benachrichtigungen.":"Benachrichtigungen gehen wieder nur an dich.");render()},()=>toast("Das ging gerade nicht. Bitte nochmal versuchen."))};
  return klapp("freigabe","Benachrichtigungen an die Mitglieder",h("div",{class:"pad form",id:"freigabe-karte"},
   h("div",{id:"freigabe-stand"},h("b",{},alle?"Freigeschaltet. ":"Testbetrieb. "),alle?"Alle Mitglieder, die Benachrichtigungen eingeschaltet haben, bekommen sie."
-   :"Benachrichtigungen gehen nur an deine Geräte. Die Mitglieder bekommen keine, auch nicht zu Terminen und Mitteilungen."),
+   :"Benachrichtigungen gehen nur an deine Geräte, nicht an die Mitglieder."),
   alle?confirmButton("freigabe-aus","Wieder nur an mich (Testbetrieb)","Benachrichtigungen an die Mitglieder wirklich stoppen?",()=>setzen("kassier"))
    :confirmButton("freigabe-an","Für alle Mitglieder freischalten","Ab jetzt bekommen alle Mitglieder Benachrichtigungen. Wirklich?",()=>setzen("alle"),"primary"),
   h("div",{class:"small"},"Am besten zum Echtbetrieb freischalten, nachdem die Testdaten gelöscht sind.")));
@@ -6646,8 +6644,8 @@ function pushKarte(){
    e=>{p.stand=e&&e.code==="abgelehnt"?"gesperrt":"fehler";render();toast(e&&e.code==="abgelehnt"?"Du hast es nicht erlaubt.":"Das ging gerade nicht. Bitte später nochmal.")})};
  const st=p.stand, inhalt=[];
  if(freigabeStand()==="kassier") inhalt.push(h("div",{class:"note",id:"push-test",style:"margin:0"},binKassier()
-  ?"Testbetrieb: Benachrichtigungen gehen nur an deine Geräte, bis du sie als Kassier in der Verwaltung für alle freischaltest."
-  :"Testbetrieb: Bis zum Start bekommen die Mitglieder noch keine Benachrichtigungen. Einschalten kannst du sie trotzdem schon."));
+  ?"Testbetrieb: Bis du sie in der Verwaltung freischaltest, gehen sie nur an deine Geräte."
+  :"Testbetrieb: Bis zum Start bekommen die Mitglieder noch keine. Einschalten geht schon."));
  if(st==="laedt"||st==="laeuft") inhalt.push(h("div",{class:"small",id:"push-stand"},"Einen Moment …"));
  else if(st==="an"){
   if(api.thema&&p.geb===undefined&&!p.gebFragt){p.gebFragt=true; api.thema("geburtstage").then(x=>{p.geb=x!==false;render()},()=>{p.geb=true})}
@@ -6659,11 +6657,11 @@ function pushKarte(){
    window.STK_TEST&&api.probeArt&&binKassier()?h("div",{class:"chips",style:"margin:0"},btn("push-probe-geb","Probe: Geburtstag",()=>probe("geburtstag"),"chip"),btn("push-probe-abst","Probe: Abstimmung",()=>probe("abstimmung"),"chip")):null);
  }
  else if(st==="aus") inhalt.push(h("div",{id:"push-stand"},"Auf diesem Gerät ausgeschaltet."),btn("push-an","Benachrichtigungen einschalten",()=>schalte(true),"primary"));
- else if(st==="ios") inhalt.push(h("div",{id:"push-stand"},"Am iPhone geht das nur über das Symbol am Home-Bildschirm: In Safari unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. Danach die App über das neue Symbol öffnen und hier einschalten. In WhatsApp oder im Safari-Tab gibt es keine Benachrichtigungen."));
- else if(st==="gesperrt") inhalt.push(h("div",{id:"push-stand"},"Benachrichtigungen sind für die App gesperrt. Erlauben kannst du sie in den Einstellungen des Handys bei der App bzw. bei Chrome (Website-Einstellungen). Danach hier nochmal einschalten."),btn("push-an","Nochmal versuchen",()=>schalte(true)));
+ else if(st==="ios") inhalt.push(h("div",{id:"push-stand"},"Am iPhone nur über das Symbol am Home-Bildschirm: in Safari „Teilen“, dann „Zum Home-Bildschirm“. Die App dort öffnen und hier einschalten."));
+ else if(st==="gesperrt") inhalt.push(h("div",{id:"push-stand"},"Für die App gesperrt. Erlauben in den Handy-Einstellungen bei der App oder bei Chrome (Website-Einstellungen), dann hier nochmal einschalten."),btn("push-an","Nochmal versuchen",()=>schalte(true)));
  else if(st==="fehler") inhalt.push(h("div",{id:"push-stand"},"Der Stand konnte nicht geladen werden."),btn("push-neu","Nochmal laden",()=>{p.stand="laedt";render()}));
- else inhalt.push(h("div",{id:"push-stand"},"Auf diesem Gerät gehen keine Benachrichtigungen. Öffne die App über deinen Link in Chrome oder am iPhone über das Symbol am Home-Bildschirm."));
- return card("Benachrichtigungen",h("div",{class:"pad form",id:"push-karte"},...inhalt,pushInhalt()));
+ else inhalt.push(h("div",{id:"push-stand"},"Hier geht das nicht. Öffne die App über deinen Link in Chrome oder am iPhone über das Symbol am Home-Bildschirm."));
+ return klapp("push","Benachrichtigungen"+(st==="an"?" (an)":st==="aus"?" (aus)":""),h("div",{class:"pad form",id:"push-karte"},...inhalt,pushInhalt()));
 }
 /* Einmaliger Hinweis auf der Startseite, solange Benachrichtigungen auf diesem Gerät aus sind */
 function pushTipp(){
@@ -6731,9 +6729,9 @@ function viewEinstellungen(){
  const conf=cfg(), alle=members(), out=[];
  const gruppe=(id,titel,text)=>h("div",{class:"einst-gruppe",id:id,role:"heading","aria-level":"2"},h("b",{},titel),h("span",{},text));
  out.push(h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck||"start"))),hilfeKarte("einstellungen"));
- out.push(gruppe("gr-dich","Für dich","Wie die App auf diesem Handy aussieht."),pushKarte(),anzeigeKarte(),handyKarte(),mailKarte(),bildKarte(),anordnenKarte(),anleitungenKarte(),HANDY||state.vorschau?quellenKarte():null);
- out.push(gruppe("gr-admin","Verwaltung (Admin)","Gilt für den ganzen Verein. Nur du kannst das ändern."));
- out.push(card("Mitglieder",h("div",{class:"pad form"},
+ out.push(gruppe("gr-dich","Für dich","Gilt nur auf diesem Gerät."),pushKarte(),anzeigeKarte(),handyKarte(),mailKarte(),bildKarte(),anordnenKarte(),anleitungenKarte(),HANDY||state.vorschau?quellenKarte():null);
+ out.push(gruppe("gr-admin","Verwaltung (Admin)","Gilt für den ganzen Verein."));
+ out.push(klapp("mitglieder","Mitglieder",h("div",{class:"pad form"},
   h("div",{class:"small"},"Namen, Nummern, E-Mail, Geburtstage und Funktionen"),
   btn("zu-mitglieder","Mitglieder verwalten",()=>{state.zurueck="einstellungen";geheZu("mitglieder")},"primary"))));
  const oeffne=key=>{state.klapp[key]=true;render();const z=$("kl-"+key);if(z) z.scrollIntoView({block:"start"})};
@@ -6770,10 +6768,10 @@ function viewEinstellungen(){
  const geraeteTeil=gapi?h("div",{class:"pad form",id:"geraete-teil",style:"border-bottom:1px solid var(--line)"},
   h("label",{class:"field"},h("span",{},"Geräte pro Code gleichzeitig"),h("select",{id:"geraete-max",onchange:e=>{save("einstellungen/geraete",{max:+e.target.value}); toast("Höchstens "+e.target.value+(e.target.value==="1"?" Gerät":" Geräte")+" pro Code.")}},
    [1,2,3,4,5].map(n=>h("option",{value:String(n),selected:n===gmax},n+(n===1?" Gerät":" Geräte"))))),
-  h("div",{class:"small"},"Meldet sich jemand auf einem weiteren Gerät an, wird das am längsten nicht benutzte Gerät abgemeldet. Gilt ab der nächsten Anmeldung."),
-  h("div",{class:"small",id:"geraete-iphone"},"Gezählt werden Anmeldungen, nicht Handys: Am iPhone haben WhatsApp, Safari und das Symbol am Home-Bildschirm je einen eigenen Speicher. Ein einziges iPhone zählt darum oft 2 oder 3 Anmeldungen. Das ist kein Fehler. Nicht mehr benutzte Anmeldungen fallen bei der nächsten Anmeldung als Erste weg.")):null;
+  h("div",{class:"small"},"Ein weiteres Gerät meldet das am längsten unbenutzte ab."),
+  h("div",{class:"small",id:"geraete-iphone"},"Gezählt werden Anmeldungen: Ein iPhone zählt oft 2 oder 3 (WhatsApp, Safari, Home-Symbol). Das ist kein Fehler.")):null;
  if(!HANDY&&(!FREI||ONLINE)) out.push(mitOeffnen(()=>geraeteLaden(),klapp("zugang","Anmelde-Codes der Mitglieder",
-  h("div",{class:"pad"},"Ohne eigenen Code kommt kein Mitglied in die App. Mit dem Code sieht jeder auch den eigenen offenen Betrag. Schick jedem seinen Code. Funktionäre bekommen zusätzlich einen Funktionärs-Code für Geburtstage und Jubiläen."),
+  h("div",{class:"pad"},"Jedes Mitglied braucht seinen Code. „Senden“ schickt ihm seinen Link per WhatsApp. Funktionäre bekommen dazu einen Funktionärs-Code."),
   geraeteTeil,
   h("div",{},aktive().map(m=>h("div",{class:"row code-zeile"},
    h("div",{class:"name"},m.name),
@@ -6832,12 +6830,11 @@ function viewEinstellungen(){
  if(!ONLINE) out.push(card("Kassier",h("div",{class:"pad form"},
   h("div",{},"Derzeit: "+memberName(conf.kassier)),
   btn("uebergabe","Kassier übergeben",()=>geheZu("uebergabe")))));
- out.push(gruppe("gr-sicher","Sicherheit und Datenschutz","Wer was darf, deine Anmeldung und was die App speichert."));
+ out.push(gruppe("gr-sicher","Sicherheit und Datenschutz","Rechte, Anmeldung, Datenschutz."));
  out.push(zweiteStufeKarte());
  out.push(klapp("rechte","Rechte der Funktionäre",h("div",{class:"pad form",id:"funk-rechte"},
-  h("div",{},"Kassa, Beträge, Mitglieder und Einstellungen änderst nur du als Administrator der App. Funktionäre tragen mit ihrem Funktionärs-Code die Anwesenheit selbst ein (bis 14 Tage zurück) und sehen zusätzlich das volle Geburtsdatum und das Jubiläum der Mitglieder."),
-  h("div",{},"Obmann und Schriftführer schicken dir neue Mitglieder, Austritte, Funktionen und Ausflug-Organisatoren als Meldung in der App. Du übernimmst sie auf der Startseite mit einem Tipp."),
-  h("div",{},"Termine, Mitteilungen und Abstimmungen tragen alle Mitglieder selbst ein, die Ausflug-Organisatoren auch Programm, Fotos und Hotel. Handynummer, E-Mail und Geburtstag ändert jedes Mitglied selbst."),
+  h("div",{},"Kassa, Beträge, Mitglieder und Einstellungen änderst nur du. Funktionäre tragen mit ihrem Code die Anwesenheit ein (14 Tage zurück) und sehen Geburtsdaten und Jubiläen. Obmann und Schriftführer melden dir Mitglieder, Austritte, Funktionen und Organisatoren in der App."),
+  h("div",{},"Termine, Mitteilungen, Abstimmungen und die eigenen Daten trägt jeder selbst ein, die Organisatoren auch den Ausflug."),
   btn("meld-einfuegen","Ältere Meldung aus WhatsApp einfügen",()=>{state.ueb={einfuegen:true};geheZu("uebernehmen")}),
   ONLINE?null:h("div",{class:"small"},"Lade niemanden als „Editor“ ein. Ein Editor könnte die App umbauen und alle Daten sehen. Immer nur „Viewer“."))));
  if(ONLINE) out.push(abmeldenKarte());
@@ -8018,7 +8015,7 @@ function bildKarte(){
   :[btn("bild-wahl","Foto auswählen",()=>$("bild-datei").click(),"primary"),
    eigenesBild()?btn("bild-weg","Mein eigenes Bild entfernen",()=>{merkeBild(null);render()}):null,
    schreibt&&vereinsBild()?confirmButton("bild-standard","Wieder Standardbild für alle","Wirklich?",()=>save("design/hintergrund",null)):null],
-  schreibt||HANDY?null:h("div",{class:"small"},"Für alle ändert das Bild der Kassier. Schick ihm dein Foto per WhatsApp.")));
+  schreibt||HANDY?null:h("div",{class:"small"},"Für alle ändert es der Kassier.")));
 }
 
 /* ---------- Fische ---------- */
@@ -8845,7 +8842,9 @@ function funkLaden(){
  const box=funkBox(); if(!box||!fmein||!mein||fmein.id!==mein.id) return;
  const k=fmein.code+"|"+box.c; if(funkErgebnis.k===k) return;
  funkErgebnis={k,daten:funkErgebnis.daten,laeuft:true};
- entschluesseln(fmein.code,box,FITER).then(daten=>{if(funkErgebnis.k===k){funkErgebnis={k,daten,laeuft:false}; if(!daten) merkeF(null); render()}});
+ entschluesseln(fmein.code,box,FITER).then(daten=>{if(funkErgebnis.k===k){funkErgebnis={k,daten,laeuft:false}; if(!daten) merkeF(null); render();
+  /* gemerkte Anwesenheit aus einem Funkloch gleich nachschicken, sobald der Funktionärs-Code geprüft ist */
+  if(daten) setTimeout(()=>{try{holeGemerkte()}catch(e){}},0)}});
 }
 const funkDaten=()=>{if(chef()||HANDY||state.vorschau||!window.crypto||!crypto.subtle||!istAmt()) return null; funkLaden(); return funkErgebnis.daten};
 /* Meldungen an den Kassier: nur Funktionäre, und erst wenn sie ihren Funktionärs-Code eingegeben haben */
@@ -9026,7 +9025,7 @@ function bankHinweis(id,von){
 function bankKarte(){
  const b=cfg().bank||{}, f=state.bankForm||(state.bankForm={name:b.name||"",iban:b.iban?ibanAnzeige(b.iban):""});
  return klapp("bank","Bankverbindung für Überweisungen",h("div",{class:"pad form",id:"bank-karte"},
-  h("div",{class:"small"},"Steht hier ein Konto, sehen Mitglieder mit offenem Betrag bei „Was muss ich zahlen?“ die IBAN und einen Zahlungs-QR-Code. Leer lassen, wenn nicht gewünscht."),
+  h("div",{class:"small"},"Mitglieder mit offenem Betrag sehen dann IBAN und Zahlungs-QR-Code. Leer lassen, wenn nicht gewünscht."),
   h("label",{class:"field"},h("span",{},"Kontoinhaber"),feld("bank-name",f,"name",{maxlength:70,placeholder:"z. B. Stammtisch zum schwulen Karpfen"})),
   h("label",{class:"field"},h("span",{},"IBAN"),feld("bank-iban",f,"iban",{maxlength:42,autocapitalize:"characters",autocomplete:"off",placeholder:"AT12 3456 7890 1234 5678"})),
   btn("bank-ok","Bankverbindung speichern",()=>{
@@ -9276,7 +9275,7 @@ function anordnenKarte(){
     btn("tief-"+id,"▼",()=>schiebe(art,standard,id,1),"",Object.assign({"aria-label":name+" nach unten"},i===alle.length-1?{disabled:true}:{}))));
  }));
  return klapp("anordnen","Menü und Startseite anpassen",
-  h("div",{class:"pad small"},"Haken weg: der Punkt wird ausgeblendet. Mit ▲ und ▼ sortierst du. Gilt nur auf diesem Handy, ändert nichts für die anderen."),
+  h("div",{class:"pad small"},"Haken weg blendet aus, ▲ ▼ sortiert. Gilt nur auf diesem Handy."),
   h("h3",{},"Untere Leiste"),h("div",{class:"pad small",style:"padding-top:0"},"„Start“ bleibt immer ganz links."),liste("nav",navListe(r)),
   h("h3",{},"Große Knöpfe auf der Startseite"),liste("knoepfe",knoepfeListe(r)),
   h("h3",{},"Teile der Startseite"),liste("bloecke",startBloecke(r)),
@@ -9285,14 +9284,12 @@ function anordnenKarte(){
 /* Kurze Hilfe, passend zur Rolle */
 function hilfeKarte(ort){
  const texte=chef()?[
-   "Am Stammtisch: „Anwesenheit“ öffnen und bei allen Anwesenden „Da“ antippen.",
-   "Wer nicht auf „Da“ steht, gilt ab dem nächsten Tag als gefehlt: 5 € offen.",
-   "Geld bekommen: beim Namen auf den Knopf mit dem Betrag tippen, dann nochmal.",
-   "Etwas gekauft oder eingenommen: „Kassabuch“, dann „Ausgabe“ oder „Einnahme eintragen“.",
-   "Wer noch nicht gezahlt hat, steht unter „Kassieren“.",
-   "Der Stammtisch steht schon unter „Termine“. Anderer Ort oder Absage: beim Termin auf „Ändern“.",
-   "Falsch getippt? Unter „Kassieren“ ganz unten auf „Rückgängig“.",
-   ...(abstGeht()?["Abstimmung starten: Kachel „Abstimmungen“, dann „Neue Abstimmung“. Wer was wählt, sieht niemand, auch du nicht."]:[])]
+   "Am Stammtisch: „Anwesenheit“, alle Anwesenden auf „Da“. Wer fehlt, zahlt ab dem nächsten Tag "+eur(cfg().preise.weg)+".",
+   "Geld bekommen: „Kassieren“, beim Namen den Betrag tippen, dann nochmal.",
+   "Ausgabe oder Einnahme: „Kassabuch“.",
+   "Falsch getippt? „Kassieren“, ganz unten „Rückgängig“.",
+   "Anderer Ort oder Absage: beim Termin „Ändern“.",
+   ...(abstGeht()?["Abstimmung: „Abstimmungen“, „Neue Abstimmung“. Geheim, auch für dich."]:[])]
   :alsFunk()?[
    "Am Stammtisch: „Anwesenheit“ öffnen und bei allen Anwesenden „Da“ antippen.",
    "Wer nicht auf „Da“ steht, gilt ab dem nächsten Tag als gefehlt.",
@@ -9301,13 +9298,12 @@ function hilfeKarte(ort){
    "Nachricht an alle: „Mitteilungen“.",
    "Das Geld macht der Kassier. Er ist der Administrator der App. Beträge kannst du nicht ändern."]
   :[
-   "„Was muss ich zahlen?“ zeigt dir deinen offenen Betrag.",
-   "„Termine“ zeigt, wann und wo wir uns treffen.",
-   funkSchreibt()?"Als Funktionär: „Anwesenheit“ öffnen und bei allen Anwesenden „Da“ antippen. Wird sofort gespeichert.":"„Anwesenheit“ zeigt, wer da war.",
-   ...(abstGeht()?["„Abstimmungen“: Antwort antippen. Wer was wählt, sieht niemand.","Termine, Mitteilungen und Abstimmungen kannst du selbst eintragen. Alle sehen sie mit deinem Namen."]:[]),
-   ...(mitgliedSchreibt()?["Handynummer, E-Mail und Geburtstag änderst du selbst: Zahnrad oben rechts, „Meine Daten ändern“."]:[]),
-   "Bezahlt wird beim Kassier am Stammtisch.",
-   "Du kannst nichts kaputt machen: Geld und Einstellungen ändert nur der Kassier. Er ist der Administrator der App."];
+   "„Was muss ich zahlen?“ zeigt deinen offenen Betrag. Bezahlt wird beim Kassier.",
+   "„Termine“: wann und wo wir uns treffen.",
+   funkSchreibt()?"Als Funktionär: bei „Anwesenheit“ alle Anwesenden auf „Da“. Wird sofort gespeichert.":"„Anwesenheit“ zeigt, wer da war.",
+   ...(abstGeht()?["„Abstimmungen“: Antwort antippen, geheim.","Termine, Mitteilungen und Abstimmungen trägst du selbst ein, mit deinem Namen."]:[]),
+   ...(mitgliedSchreibt()?["Handynummer, E-Mail, Geburtstag: Zahnrad, „Meine Daten ändern“."]:[]),
+   "Geld und Einstellungen macht nur der Kassier, der Administrator der App. Du kannst nichts kaputt machen."];
  const aufStart=ort!=="einstellungen";
  const wo=aufStart?h("p",{class:"small pad",id:"hilfe-wo",hidden:true},"Ab dem nächsten Mal findest du „So geht’s“ in den Einstellungen (Zahnrad oben rechts), ganz oben."):null;
  /* gezählt wird nur, wenn jemand die Hilfe auf der Startseite selbst aufklappt */
@@ -11202,7 +11198,7 @@ function codeZeigenTeil(){
  const box=h("div",{class:"pad form",id:"code-zeigen"});
  const zeichne=()=>{
   clearTimeout(codeZeigen.uhr);
-  if(codeZeigen.stufe===0) box.replaceChildren(h("div",{class:"small"},"Code vergessen? Hier kannst du ihn ansehen. Zeig ihn niemandem."),
+  if(codeZeigen.stufe===0) box.replaceChildren(h("div",{class:"small"},"Code vergessen? Hier ansehen, aber niemandem zeigen."),
    btn("code-zeigen-knopf","Meinen Code anzeigen",()=>{codeZeigen={stufe:1,uhr:0,seit:Date.now()}; zeichne()}));
   else if(codeZeigen.stufe===1) box.replaceChildren(btn("code-zeigen-knopf","Nochmal tippen: Code wirklich anzeigen",()=>{if(Date.now()-codeZeigen.seit<500) return; codeZeigen={stufe:2,bis:Date.now()+5000}; zeichne()},"on-bad"),
    btn("code-zeigen-ab","Abbrechen",()=>{codeZeigen={stufe:0}; zeichne()}));
@@ -11265,7 +11261,7 @@ function mailKarte(){
   h("div",{class:"small",id:standId},standText));
  return klapp("mail","Meine Daten ändern",spitz,
   h("div",{class:"pad form"},
-   h("div",{class:"small"},geht?"E-Mail, Handynummer und Geburtstag änderst du hier selbst. Ein leeres Feld löscht die Angabe.":"E-Mail, Handynummer und Geburtstag sagst du dem Kassier."),
+   h("div",{class:"small"},geht?"Ein leeres Feld löscht die Angabe.":"E-Mail, Handynummer und Geburtstag sagst du dem Kassier."),
    feldZeile("em-feld","E-Mail-Adresse","mail",{type:"email",inputmode:"email",autocapitalize:"off",autocomplete:"email",maxlength:80,placeholder:"name@beispiel.at"},stand("mail",ist.mail),"em-stand"),
    feldZeile("tl-feld","Handynummer","tel",{type:"tel",inputmode:"tel",autocomplete:"tel",maxlength:30,placeholder:"0660 1234567"},stand("tel",ist.tel),"tl-stand"),
    feldZeile("gb-feld","Geburtstag","geb",{inputmode:"decimal",maxlength:12,placeholder:"24.3.1975"},stand("geb",ist.geb?dlong(ist.geb):""),"gb-stand"),
@@ -12045,12 +12041,12 @@ async function dateiSpeichern(name,inhalt){
 }
 function offlineKarte(){
  return klapp("offline","Notlösung: Datei zum Weiterschicken",h("div",{class:"pad form"},
-  h("div",{},ONLINE?"Die App läuft im Internet. Alle Mitglieder öffnen sie mit ihrem Link oder Code, auch ohne Netz, wenn sie vorher einmal geöffnet war. Nur wenn jemand die App gar nicht öffnen kann (zum Beispiel ein sehr altes Handy), schickst du ihm hier eine Datei mit dem Stand von heute per WhatsApp. Sie ändert sich nicht von selbst. Vor dem nächsten Stammtisch eine neue schicken.":"So geht's: Datei erzeugen, in WhatsApp an die Gruppe schicken. Jeder tippt sie an und sieht den Stand von heute. Kein Konto, kein Internet nötig. Vor dem nächsten Stammtisch einfach eine neue schicken."),
+  h("div",{},ONLINE?"Nur für Mitglieder, die die App gar nicht öffnen können (z. B. ein sehr altes Handy): eine Datei mit dem Stand von heute per WhatsApp. Sie ändert sich nicht, vor dem nächsten Stammtisch eine neue schicken.":"So geht's: Datei erzeugen, in WhatsApp an die Gruppe schicken. Jeder tippt sie an und sieht den Stand von heute. Kein Konto, kein Internet nötig. Vor dem nächsten Stammtisch einfach eine neue schicken."),
   downloads?[btn("off-m","Datei für alle Mitglieder",()=>dateiSpeichern("Stammtisch Karpfen Mitglieder "+today()+".html",offlineSeite(false)),"primary"),
    btn("off-v","Datei für Funktionäre",()=>dateiSpeichern("Stammtisch Karpfen Funktionäre "+today()+".html",offlineSeite(true))),
    btn("off-k","Termine für den Handy-Kalender",()=>dateiSpeichern("Stammtisch Karpfen Kalender.ics",kalenderDatei()))]
    :h("div",{class:"small"},"Speichern geht hier nicht. Bitte den Link im Browser öffnen."),
-  h("div",{class:"small"},ONLINE?"Beträge und Handynummern stehen in keiner Datei. Die für Funktionäre enthält zusätzlich die vollen Geburtstage und Eintrittsdaten, bitte nur an Funktionäre schicken. Ändern geht nur in der App.":"Beträge und Handynummern stehen in keiner Datei. Die für Funktionäre enthält zusätzlich die vollen Geburtstage und eine Liste zum Ankreuzen. Ändern geht nur in der App.")));
+  h("div",{class:"small"},ONLINE?"Keine Beträge, keine Handynummern. Die Datei für Funktionäre hat volle Geburtsdaten: nur an Funktionäre.":"Beträge und Handynummern stehen in keiner Datei. Die für Funktionäre enthält zusätzlich die vollen Geburtstage und eine Liste zum Ankreuzen. Ändern geht nur in der App.")));
 }
 
 /* ---------- PDF (Look wie die App: Waldgrün, Papier, Messing, Oswald und Figtree) ---------- */
