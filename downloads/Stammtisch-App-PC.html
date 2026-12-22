@@ -5855,14 +5855,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="22.12.2026, 15:19 Uhr";
+const APP_STAND="22.12.2026, 15:45 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.16.1";
+const APP_VERSION="3.16.2";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -5964,7 +5964,7 @@ function freigabeKarte(){
    :"Benachrichtigungen gehen nur an deine Geräte, nicht an die Mitglieder."),
   alle?confirmButton("freigabe-aus","Wieder nur an mich (Testbetrieb)","Benachrichtigungen an die Mitglieder wirklich stoppen?",()=>setzen("kassier"))
    :confirmButton("freigabe-an","Für alle Mitglieder freischalten","Ab jetzt bekommen alle Mitglieder Benachrichtigungen. Wirklich?",()=>setzen("alle"),"primary"),
-  h("div",{class:"small"},"Am besten zum Echtbetrieb freischalten, nachdem die Testdaten gelöscht sind.")));
+  alle?null:h("div",{class:"small"},"Am besten zum Echtbetrieb freischalten, nachdem die Testdaten gelöscht sind.")));
 }
 function pushKarte(){
  const api=ONLINE&&window.STK_ONLINE_API&&window.STK_ONLINE_API.push; if(!api||state.vorschau) return null;
