@@ -5855,14 +5855,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="22.12.2026, 15:45 Uhr";
+const APP_STAND="23.12.2026, 11:19 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.16.2";
+const APP_VERSION="3.16.3";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -9582,7 +9582,7 @@ const agProbeHinweis=t=>{if(AG&&AG.probe){const hn=$("ag-hinweis"); if(hn) hn.te
 function agProbe(){AG.probe=true; AG.wurf=0; AG.erg=[]; AG.summe=0; AG.meldung=""; try{localStorage.setItem(AG_PROBE_KEY,"1")}catch(e){} agProbeStil(true); agNaechster()}
 function agLos(){AG.probe=false; AG.wurf=0; AG.erg=[]; AG.summe=0; AG.meldung=""; agProbeStil(false); agNaechster()}
 function agIntro(){
- AG.phase="intro"; AG.probe=false; agProbeStil(false); agAnsage(""); agTop();
+ AG.phase="intro"; AG.probe=false; AG.wurf=0; AG.erg=[]; AG.summe=0; AG.meldung=""; agProbeStil(false); agAnsage(""); agTop();
  const neu=!agLesen().runden&&!agProbeGemacht(), schon=agSchonJetzt();
  agKarte(h("h2",{},"Stammtisch-Angeln"),
   h("p",{class:"ag-klein"},ANGEL_WUERFE+" Würfe, am meisten Gewicht gewinnt. Untermaßige Fische und Fische in der Schonzeit zurücksetzen gibt einen Bonus."),
@@ -9829,7 +9829,7 @@ function agEnde(){
   h("p",{class:"ag-klein"},"Beste Runde: "+agKg(rec.beste)+(rec.fang?" · Größter Fang: "+rec.fang.name+" "+agKg(rec.fang.kg):"")),
   wertung,
   h("div",{class:"ag-knoepfe"},
-   btn("ag-nochmal","Nochmal spielen",agLos,"primary voll"),
+   btn("ag-nochmal","Neue Runde",agIntro,"primary voll"),
    btn("ag-fangbuch","Mein Fangbuch",()=>agFangbuch(()=>agKarte(...endeKarte))),
    h("a",{id:"ag-wa",class:"btn",href:waLink("",text),target:"_blank",rel:"noopener"},"Per WhatsApp teilen"),
    btn("ag-ende","Schließen",angelnZu))];
