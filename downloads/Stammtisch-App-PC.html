@@ -5855,14 +5855,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="23.12.2026, 11:19 Uhr";
+const APP_STAND="23.12.2026, 13:20 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.16.3";
+const APP_VERSION="3.16.4";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -8905,26 +8905,26 @@ function viewStrichliste(){
    Läuft ganz auf dem Handy, speichert nur den eigenen Bestwert (localStorage) und sendet nichts. */
 const ANGEL_KEY="karpfen-angeln", ANGEL_WUERFE=5;
 const ANGELFISCHE=[
- {id:"bach",name:"Bachforelle",art:"Eine",bild:"bach-seite",anteil:30,kg:[.08,1.6],stil:"springt",zug:.3,f:40,breite:.30,zh:.36,fs:.55,w:[.9,1.6],gewinn:.28,verlust:.11,mx:.463,my:.003},
- {id:"regenbogen",name:"Regenbogenforelle",art:"Eine",bild:"regenbogen-seite",anteil:34,kg:[.08,2.2],stil:"springt",zug:.32,f:40,breite:.30,zh:.32,fs:.65,w:[.8,1.4],gewinn:.25,verlust:.13,mx:.463,my:.003},
- {id:"karpfen",name:"Karpfen",art:"Ein",bild:"karpfen-seite",anteil:33,kg:[.5,12],stil:"flucht",zug:.42,f:41,breite:.42,zh:.29,fs:.75,w:[.7,1.2],gewinn:.23,verlust:.15,mx:.463,my:.025},
- {id:"gold",name:"Goldkarpfen",art:"Ein",bild:"gold-seite",anteil:3,kg:[9,22],stil:"flucht",zug:.48,f:41,breite:.46,zh:.24,fs:.95,w:[.5,1],gewinn:.2,verlust:.16,R:.5,mx:.463,my:.025},
- {id:"waller",name:"Waller",art:"Ein",bild:"waller-seite",anteil:2,kg:[14,70],stil:"tief",zug:.55,f:47,breite:.80,zh:.22,fs:1,w:[.45,.9],gewinn:.2,verlust:.15,R:.5,mx:.464,my:.006,fq:.65},
+ {id:"bach",name:"Bachforelle",art:"Eine",bild:"bach-seite",anteil:30,L:[18,28,55],K:1.1,stil:"springt",zug:.3,breite:.30,zh:.36,fs:.55,w:[.9,1.6],gewinn:.28,verlust:.11,mx:.463,my:.003},
+ {id:"regenbogen",name:"Regenbogenforelle",art:"Eine",bild:"regenbogen-seite",anteil:34,L:[22,34,62],K:1.2,stil:"springt",zug:.32,breite:.30,zh:.32,fs:.65,w:[.8,1.4],gewinn:.25,verlust:.13,mx:.463,my:.003},
+ {id:"karpfen",name:"Karpfen",art:"Ein",bild:"karpfen-seite",anteil:33,L:[35,58,92],K:1.85,stil:"flucht",zug:.42,breite:.42,zh:.29,fs:.75,w:[.7,1.2],gewinn:.23,verlust:.15,mx:.463,my:.025},
+ {id:"gold",name:"Goldkarpfen",art:"Ein",bild:"gold-seite",anteil:3,L:[75,88,105],K:2,stil:"flucht",zug:.48,breite:.46,zh:.24,fs:.95,w:[.5,1],gewinn:.2,verlust:.16,R:.5,mx:.463,my:.025},
+ {id:"waller",name:"Waller",art:"Ein",bild:"waller-seite",anteil:2,L:[80,120,210],K:.75,stil:"tief",zug:.55,breite:.80,zh:.22,fs:1,w:[.45,.9],gewinn:.2,verlust:.15,R:.5,mx:.464,my:.006,fq:.65},
  /* heimische Arten aus Teich und Fluss. takt = schlägt und gleitet (Barsche, Hecht), lauer = steht still und schießt los (Hecht),
     schwarm = kommt in kleinen Gruppen vorbei, amp = wie stark der Leib schlägt, dick = Querschnitt von vorn */
- {id:"hecht",name:"Hecht",art:"Ein",bild:"hecht-seite",anteil:6,kg:[.8,14],stil:"springt",zug:.46,f:51,breite:.62,zh:.25,fs:.85,w:[.6,1.2],gewinn:.21,verlust:.16,R:.55,mx:.463,my:.006,takt:true,lauer:true,amp:.7,dick:.12,fq:.85,
+ {id:"hecht",name:"Hecht",art:"Ein",bild:"hecht-seite",anteil:6,L:[45,66,120],K:.75,stil:"springt",zug:.46,breite:.62,zh:.25,fs:.85,w:[.6,1.2],gewinn:.21,verlust:.16,R:.55,mx:.463,my:.006,takt:true,lauer:true,amp:.7,dick:.12,fq:.85,
   tipp:"Hecht: schüttelt den Kopf und springt. Springt er, sofort loslassen."},
- {id:"zander",name:"Zander",art:"Ein",bild:"zander-seite",anteil:5,kg:[.5,9],stil:"tief",zug:.42,f:47,breite:.52,zh:.27,fs:.75,w:[.6,1.1],gewinn:.22,verlust:.15,R:.45,mx:.463,my:.008,takt:true,amp:.8,dick:.13,
+ {id:"zander",name:"Zander",art:"Ein",bild:"zander-seite",anteil:5,L:[35,54,95],K:.9,stil:"tief",zug:.42,breite:.52,zh:.27,fs:.75,w:[.6,1.1],gewinn:.22,verlust:.15,R:.45,mx:.463,my:.008,takt:true,amp:.8,dick:.13,
   tipp:"Zander: zieht ruhig in die Tiefe. Nicht zu fest halten."},
- {id:"barsch",name:"Flussbarsch",art:"Ein",bild:"barsch-seite",anteil:14,kg:[.05,1.4],stil:"flucht",zug:.28,f:40,breite:.26,zh:.36,fs:.5,w:[1,1.7],gewinn:.3,verlust:.11,mx:.463,my:.01,takt:true,amp:1.05,dick:.15,schwarm:3,fq:1.25,
+ {id:"barsch",name:"Flussbarsch",art:"Ein",bild:"barsch-seite",anteil:14,L:[12,22,45],K:1.3,stil:"flucht",zug:.28,breite:.26,zh:.36,fs:.5,w:[1,1.7],gewinn:.3,verlust:.11,mx:.463,my:.01,takt:true,amp:1.05,dick:.15,schwarm:3,fq:1.25,
   tipp:"Barsch: zappelt kurz und kräftig."},
- {id:"schleie",name:"Schleie",art:"Eine",bild:"schleie-seite",anteil:8,kg:[.2,3.5],stil:"tief",zug:.36,f:41,breite:.36,zh:.31,fs:.6,w:[.6,1.1],gewinn:.26,verlust:.12,mx:.463,my:.019,amp:.85,dick:.2,fq:.8,
+ {id:"schleie",name:"Schleie",art:"Eine",bild:"schleie-seite",anteil:8,L:[20,33,60],K:1.55,stil:"tief",zug:.36,breite:.36,zh:.31,fs:.6,w:[.6,1.1],gewinn:.26,verlust:.12,mx:.463,my:.019,amp:.85,dick:.2,fq:.8,
   tipp:"Schleie: zieht stur zum Grund. Geduld!"},
- {id:"rotauge",name:"Rotauge",art:"Ein",bild:"rotauge-seite",anteil:16,kg:[.05,.9],stil:"flucht",zug:.24,f:43,breite:.25,zh:.38,fs:.45,w:[1,1.6],gewinn:.32,verlust:.1,mx:.463,my:.01,amp:1.1,dick:.13,schwarm:4,fq:1.2,
+ {id:"rotauge",name:"Rotauge",art:"Ein",bild:"rotauge-seite",anteil:16,L:[12,21,40],K:1.2,stil:"flucht",zug:.24,breite:.25,zh:.38,fs:.45,w:[1,1.6],gewinn:.32,verlust:.1,mx:.463,my:.01,amp:1.1,dick:.13,schwarm:4,fq:1.2,
   tipp:"Rotauge: wehrt sich kurz, nicht überdrillen."},
- {id:"rotfeder",name:"Rotfeder",art:"Eine",bild:"rotfeder-seite",anteil:9,kg:[.05,1],stil:"flucht",zug:.25,f:40,breite:.26,zh:.37,fs:.45,w:[1,1.6],gewinn:.31,verlust:.1,mx:.463,my:.004,amp:1.1,dick:.13,schwarm:3,fq:1.15,
+ {id:"rotfeder",name:"Rotfeder",art:"Eine",bild:"rotfeder-seite",anteil:9,L:[12,21,38],K:1.3,stil:"flucht",zug:.25,breite:.26,zh:.37,fs:.45,w:[1,1.6],gewinn:.31,verlust:.1,mx:.463,my:.004,amp:1.1,dick:.13,schwarm:3,fq:1.15,
   tipp:"Rotfeder: flitzt hin und her, locker führen."},
- {id:"brachse",name:"Brachse",art:"Eine",bild:"brachse-seite",anteil:10,kg:[.3,5],stil:"tief",zug:.34,f:42,breite:.4,zh:.32,fs:.55,w:[.6,1],gewinn:.27,verlust:.12,mx:.463,my:.019,amp:.75,dick:.1,schwarm:3,fq:.85,
+ {id:"brachse",name:"Brachse",art:"Eine",bild:"brachse-seite",anteil:10,L:[25,42,70],K:1.3,stil:"tief",zug:.34,breite:.4,zh:.32,fs:.55,w:[.6,1],gewinn:.27,verlust:.12,mx:.463,my:.019,amp:.75,dick:.1,schwarm:3,fq:.85,
   tipp:"Brachse: hängt wie ein Brett, gleichmäßig ziehen."}];
 /* Köder: jeder lockt andere Arten. m = Faktor auf die Häufigkeit, warte = wie lange es dauert */
 const AG_KOEDER=[
@@ -8981,7 +8981,7 @@ function agSpeichern(d){try{localStorage.setItem(ANGEL_KEY,JSON.stringify(d))}ca
 const agKachelText=()=>{const b=agLesen().beste; return b>0?"Beste Runde: "+agKg(b):"Fünf Würfe, ein Fang"};
 function agBestText(){
  const d=agLesen(); if(!d.runden&&!d.fang) return "Noch nichts gefangen.";
- return "Beste Runde: "+agKg(d.beste)+(d.fang?" · Größter Fang: "+d.fang.name+" "+agKg(d.fang.kg):"");
+ return "Beste Runde: "+agKg(d.beste)+(d.fang?" · Größter Fang: "+d.fang.name+" "+agGew(d.fang.kg):"");
 }
 const angelnOffen=()=>!!AG;
 function agFischWaehlen(){
@@ -8990,11 +8990,26 @@ function agFischWaehlen(){
  for(const f of ANGELFISCHE){r-=w(f); if(r<0) return f}
  return ANGELFISCHE[0];
 }
-function agFang(f){
- const gross=(f.id==="karpfen"||f.id==="gold")&&agKoeder().gross||1;
- const roh=agMisch(f.kg[0],f.kg[1],Math.pow(agRnd(),1.7/gross)), kg=Math.max(.1,Math.round(roh*10)/10);
- return {id:f.id,name:f.name,art:f.art,kg,cm:Math.round(f.f*Math.pow(roh,.33))};   /* Länge aus dem genauen Gewicht */
+/* Größe wie am Wasser: die Länge streut um eine typische Länge (L[1]), sehr große Fische sind selten (L[2] etwa 1 von 200).
+   Das Gewicht folgt aus der Länge (Gramm = K · cm³ / 100), jeder Fisch ist etwas anders gebaut. */
+function agLaengeZiehen(f,gross,zufall){
+ const r=zufall||agRnd, L=f.L, med=L[1]*(gross||1), sg=Math.log(L[2]/L[1])/2.6;
+ for(let i=0;i<12;i++){
+  const u1=Math.max(1e-9,r()), u2=r(), z=Math.sqrt(-2*Math.log(u1))*Math.cos(6.2832*u2), l=med*Math.exp(sg*z);
+  if(l>=L[0]&&l<=L[2]) return l;
+ }
+ return agKlemm(med,L[0],L[2]);
 }
+function agFang(f){
+ const gross=(f.id==="karpfen"||f.id==="gold")&&agKoeder().gross?1.1:1;
+ const l=agLaengeZiehen(f,gross), dick=agKlemm(1+(agRnd()-.5)*.24,.88,1.12);
+ const kg=Math.max(.01,Math.round(f.K*Math.pow(l,3)/1e5*dick*100)/100);
+ return {id:f.id,name:f.name,art:f.art,kg,cm:Math.round(l),l,gr:l/f.L[1]};
+}
+/* So groß wie der Fisch ist, wird er gezeichnet (bezogen auf die typische Länge der Art) */
+const agBildB=(f,l)=>Math.min(AG.w*.72,AG.basis*f.breite*.92*agKlemm(Math.pow(l/f.L[1],.85),.55,1.75));
+/* Einzelne Fische unter 1 kg in Gramm, sonst in kg */
+const agGew=k=>Math.round(k*100)<100?Math.max(10,Math.round(k*100)*10)+" g":agKg(k);
 const agZ=()=>Math.random();
 const AG_AKTIV=["warten","anschwimmen","biss","drill","fang","weg"];
 /* ---------- Ton im Angelspiel ----------
@@ -9278,7 +9293,7 @@ function agGroesse(){
  const spx=Math.max(qx,Math.round(Math.min(w*.27,hh*.36)+22));
  AG.spann={x:spx,y:oben,w:Math.max(150,Math.min(qb,w-16-spx)),h:12}; AG.oben=oben;
  /* Drill-Anzeige erst unter der Wasserlinie: darüber liegt die Rute, die soll man sehen */
- const by=Math.max(oben+40,AG.sy+8), sy2=Math.max(oben+50,AG.sy+10), sh=Math.round(Math.min(hh*.5,hh-sy2-120));
+ const by=Math.max(oben+70,AG.sy+8), sy2=Math.max(oben+70,AG.sy+10), sh=Math.round(Math.min(hh*.5,hh-sy2-120));
  AG.bar=lage==="quer"?{quer:true,x:qx,w:qb,y:by,h:46}
   :lage==="links"?{x:16,w:56,y:sy2,h:sh}
   :{x:w-72,w:56,y:sy2,h:sh};
@@ -9502,12 +9517,12 @@ function agVorbeiNeu(){
  const A=AG, wahl=ANGELFISCHE.filter(q=>q.id!=="waller");
  const zufall=()=>{let r=agZ()*wahl.reduce((x,q)=>x+q.anteil,0); for(const q of wahl){r-=q.anteil; if(r<=0) return q} return wahl[0]};   /* so häufig wie beim Fang */
  /* wartet die Runde auf einen Beißer, der noch nicht unterwegs ist, kommt seine Art (sonst zufällig nach Häufigkeit; der Waller nur als Beißer) */
- const brauche=A.bereit&&!A.vorbei.some(q=>q.f===A.fisch.f&&q.schnupper&&q.stand<=0);
- const f=brauche&&agZ()<.6?A.fisch.f:zufall();
- const b=A.basis*f.breite*(.8+agZ()*.25), dir=agZ()<.5?1:-1;
+ const brauche=A.bereit&&!A.vorbei.some(q=>q.beisser&&q.schnupper&&q.stand<=0);
+ const beisser=brauche&&agZ()<.85, f=beisser?A.fisch.f:zufall();
+ const b=beisser?agBildB(f,A.fisch.f2.l):agBildB(f,agLaengeZiehen(f,1,agZ)), dir=agZ()<.5?1:-1;
  const tief=agKlemm(agLieblingsTiefe(f)+(agZ()-.5)*.4,0,1);
  const s=agSchwimmer(f,dir>0?-b*.6:A.w+b*.6,agMisch(A.sy+A.h*.16,A.gy-A.h*.12,tief),dir,b);
- s.v=b*(.32+agZ()*.25); s.yz=s.y; s.schnupper=agZ()<.65||f===A.fisch.f&&A.bereit; s.stand=0; s.wechsel=1.5+agZ()*2;
+ s.v=b*(.32+agZ()*.25); s.yz=s.y; s.schnupper=agZ()<.65||beisser; s.beisser=beisser; s.stand=0; s.wechsel=1.5+agZ()*2;
  A.vorbei.push(s);
  /* Weißfische und Barsche kommen selten allein: ein paar Begleiter ziehen im Abstand mit */
  if(f.schwarm&&A.vorbei.length<7) for(let i=1;i<f.schwarm;i++){
@@ -9517,7 +9532,7 @@ function agVorbeiNeu(){
 }
 function agVorbeiSchritt(dt){
  const A=AG, ruhig=A.phase==="warten"||A.phase==="anschwimmen"||A.phase==="biss";
- if(ruhig){A.vorbeiIn-=dt; if(A.vorbeiIn<=0&&A.vorbei.length<5){agVorbeiNeu(); A.vorbeiIn=.9+agZ()*1.8}}
+ if(ruhig){A.vorbeiIn-=dt; if(A.vorbeiIn<=0&&(A.vorbei.length<5||A.bereit&&!A.vorbei.some(q=>q.beisser))){agVorbeiNeu(); A.vorbeiIn=.9+agZ()*1.8}}
  for(let i=A.vorbei.length-1;i>=0;i--){
   const s=A.vorbei[i], b=s.b, ty=A.hy+7-b*s.f.my, kopf=s.x+s.dir*b*s.f.mx, nah=Math.abs(A.bx-kopf);
   let v=s.v, yz=s.yz;
@@ -9525,7 +9540,7 @@ function agVorbeiSchritt(dt){
   else if(s.schnupper&&s.stand<=0&&nah<b*1.4&&(A.bx-kopf)*s.dir>0&&!A.vorbei.some(q=>q!==s&&q.stand>0)){
    yz=ty; v=s.v*agKlemm(nah/(b*1.4),.12,1);
    if(nah<b*.25){
-    if(A.phase==="warten"&&A.bereit&&s.f===A.fisch.f){
+    if(A.phase==="warten"&&A.bereit&&s.beisser&&s.f===A.fisch.f){
      /* dieser beißt: er wird zum Fisch der Runde */
      const F=A.fisch; A.vorbei.splice(i,1); Object.assign(F,s); F.y0=F.y; F.t2=0; F.nippen=0; F.versteckt=false; A.phase="anschwimmen"; A.bereit=false; continue;
     }
@@ -9644,8 +9659,8 @@ function agBuchEintrag(e){const a=agBuchLesen(); a.push(e); try{localStorage.set
 function agFangbuch(zurueck){
  const a=agBuchLesen(), name=id=>(ANGELFISCHE.find(f=>f.id===id)||{}).name||id, kName=id=>(AG_KOEDER.find(k=>k.id===id)||{}).name||"";
  const arten=ANGELFISCHE.map(f=>{const l=a.filter(x=>x.id===f.id); if(!l.length) return null; const b=l.slice().sort((x,y)=>y.kg-x.kg)[0];
-  return h("li",{},h("span",{},f.name+" ("+l.length+")"),h("b",{},agKg(b.kg)+" · "+b.cm+" cm"))}).filter(Boolean);
- const letzte=a.slice(-12).reverse().map(x=>h("li",{class:x.r?"leer":"",title:x.k?"Köder: "+kName(x.k)+(x.t?" · Tiefe: "+((AG_TIEFEN.find(q=>q.id===x.t)||{}).name||""):""):""},h("span",{},tippDatum(x.d).replace(/\d{4}$/,"")),h("span",{},name(x.id)+(x.r?" (zurück)":"")),h("b",{},agKg(x.kg)+" · "+x.cm+" cm")));
+  return h("li",{},h("span",{},f.name+" ("+l.length+")"),h("b",{},agGew(b.kg)+" · "+b.cm+" cm"))}).filter(Boolean);
+ const letzte=a.slice(-12).reverse().map(x=>h("li",{class:x.r?"leer":"",title:x.k?"Köder: "+kName(x.k)+(x.t?" · Tiefe: "+((AG_TIEFEN.find(q=>q.id===x.t)||{}).name||""):""):""},h("span",{},tippDatum(x.d).replace(/\d{4}$/,"")),h("span",{},name(x.id)+(x.r?" (zurück)":"")),h("b",{},agGew(x.kg)+" · "+x.cm+" cm")));
  let sicher=false;
  const loesch=btn("ag-fb-loeschen","Fangbuch löschen",()=>{
   if(!sicher){sicher=true; loesch.textContent="Wirklich alles löschen?"; return}
@@ -9706,7 +9721,7 @@ function agWertungSenden(kg){
 function agNaechster(){
  AG.wurf++; agTop(); agKarte(); if(AG.wurf===1) AG.wallerIn=Math.max(AG.wallerIn,45+agZ()*70);
  const f=agFischWaehlen();
- AG.fisch={f,f2:agFang(f)};
+ AG.fisch={f,f2:agFang(f)}; AG.vorbei.forEach(q=>{q.beisser=false});
  AG.phase="warten"; AG.timer=agMisch(3,7,agRnd())*agKoeder().warte*AG_ZEITEN[AG.tz].warte*AG_SAISON[AG.sz].warte; AG.bereit=false; AG.zupfT=-9; AG.vorbeiIn=Math.min(AG.vorbeiIn,.8); AG.zeit=0; AG.haken=false; AG.schnur=null;
  AG.halten=false; AG.zeiger.clear();
  agAnsage("Warten …","ag-leise"); AGT.wurf();
@@ -9729,11 +9744,14 @@ function agDruck(unten){
 function agDrillStart(){
  const A=AG, a=A.fisch.f;
  A.phase="drill"; A.haken=true; A.halten=true; agAnsage("");
+ const gr=agKlemm((A.fisch.f2&&A.fisch.f2.gr)||1,.5,2);
  A.d={zy:.5,zv:0,fy:agRnd(),ft:agRnd(),tw:agMisch(a.w[0],a.w[1],agRnd()),prog:.35,zh:Math.min(.5,a.zh*1.22),t:0,dwell:0,neu:false,
-  sp:.3,riss:0,lose:0,los:0,lauf:0,sprung:null,flucht:0,warn:false};
+  sp:.3,riss:0,lose:0,los:0,lauf:0,sprung:null,flucht:0,warn:false,
+  gr,gz:agKlemm(1+.45*(gr-1),.75,1.4),gg:agKlemm(1-.3*(gr-1),.72,1.15),gv:agKlemm(1+.25*(gr-1),.85,1.3),ansT:0};
  const art=a.tipp||(a.stil==="springt"?"Forelle: springt sie, sofort loslassen.":a.stil==="tief"?"Waller: zieht schwer in die Tiefe. Geduld!":"Karpfen: bei langen Fluchten nicht zu fest halten.");
  const hint=$("ag-hinweis"); if(hint){hint.textContent=(A.hinweise<2||A.probe?(A.bar.quer?"Halten: Grün wandert nach rechts. Loslassen: nach links. ":"Halten: Grün steigt. Loslassen: es sinkt. "):"")+art; A.hinweise++}
- agZittern([30]); AGT.haken();
+ agZittern(gr>=1.45?[60,40,60]:[30]); AGT.haken();
+ if(gr>=1.45){agAnsage("Der ist schwer!","ag-biss"); A.d.ansT=1.8}
  agRutenSpitze(); A.rute.schlag=1;   /* Anschlag: die Rute schnellt hoch */
 }
 function agZittern(m){try{if(navigator.vibrate) navigator.vibrate(m)}catch(e){}}
@@ -9760,12 +9778,12 @@ function agProbeErgebnis(ok){
  if(!ok) return agKarte(h("h2",{},"Entwischt!"),h("p",{},AG.grund||"Der Fisch ist weg."),h("p",{class:"ag-klein"},"Macht nichts, das war nur zur Probe."),weiter());
  const mass=AG_MASS[f2.id]||0, unter=f2.cm<mass, schon=agSchonzeit(f2.id), verboten=unter||schon;
  const zeige=mit=>agKarte(h("h2",{},mit===verboten?"Fast!":"Richtig!"),
-  h("p",{id:"ag-probe-text"},mit?(verboten?"Mitnehmen hätte "+agKg(AG_BONUS)+" Abzug gegeben: "+(schon?"Schonzeit.":"untermaßig."):"Mitnehmen: "+agKg(f2.kg)+" hätten gezählt.")
+  h("p",{id:"ag-probe-text"},mit?(verboten?"Mitnehmen hätte "+agKg(AG_BONUS)+" Abzug gegeben: "+(schon?"Schonzeit.":"untermaßig."):"Mitnehmen: "+agGew(f2.kg)+" hätten gezählt.")
    :verboten?"Zurücksetzen hätte "+agKg(AG_BONUS)+" Bonus gebracht.":"Zurücksetzen zählt nicht. Maßige Fische außerhalb der Schonzeit lieber mitnehmen."),
   h("p",{class:"ag-klein"},"Im Spiel zählt das. Der Probewurf kommt nicht ins Fangbuch."),weiter());
  agKarte(h("h2",{},"Gefangen! "+f2.art+" "+f2.name+"."),
   h("img",{id:"ag-fisch",class:"ag-fisch",alt:f2.name,src:FISCH[AG.fisch.f.bild].src}),
-  h("p",{class:"ag-gross"},agKg(f2.kg)+" · "+f2.cm+" cm"),
+  h("p",{class:"ag-gross"},agGew(f2.kg)+" · "+f2.cm+" cm"),
   h("p",{class:"ag-klein",id:"ag-mass"},"Brittelmaß "+f2.name+": "+mass+" cm"),
   schon?h("p",{class:"ag-warn",id:"ag-schon"},"Schonzeit bis "+agSchonBis(f2.id)):null,
   h("p",{class:"ag-klein"},"Kleiner als das Brittelmaß oder in der Schonzeit: zurücksetzen. Sonst mitnehmen."),
@@ -9789,14 +9807,14 @@ function agErgebnis(ok){
    else if(mit){wert=-AG_BONUS; text=(schon?"In der Schonzeit mitgenommen":"Untermaßig mitgenommen")+": zählt nicht, "+agKg(AG_BONUS)+" Abzug."}
    else if(verboten){wert=AG_BONUS; text="Waidgerecht zurückgesetzt: "+agKg(AG_BONUS)+" Bonus."}
    else text="Zurückgesetzt: zählt nicht, steht aber im Fangbuch.";
-   AG.summe=Math.max(0,Math.round((AG.summe+wert)*10)/10);
+   AG.summe=Math.max(0,Math.round((AG.summe+wert)*100)/100);
    AG.erg.push({ok:true,name:f2.name,kg:f2.kg,cm:f2.cm,mit,unter,schon,wert});
    agBuchEintrag({d:today(),id:f2.id,kg:f2.kg,cm:f2.cm,k:AG.koeder,t:AG.tiefe,z:AG.tz,r:!mit});
    AG.meldung=text; agTop(); geh();
   };
   agKarte(h("h2",{},"Petri Heil! "+f2.art+" "+f2.name+"."),
    h("img",{id:"ag-fisch",class:"ag-fisch",alt:f2.name,src:FISCH[AG.fisch.f.bild].src}),
-   h("p",{class:"ag-gross"},agKg(f2.kg)+" · "+f2.cm+" cm"),
+   h("p",{class:"ag-gross"},agGew(f2.kg)+" · "+f2.cm+" cm"),
    h("p",{class:"ag-klein",id:"ag-mass"},"Brittelmaß "+f2.name+": "+mass+" cm"),
    schon?h("p",{class:"ag-warn",id:"ag-schon"},"Schonzeit bis "+agSchonBis(f2.id)):null,
    neuFang?h("p",{class:"ag-rekord",id:"ag-rekord"},"Neuer Rekord: größter Fang!"):null,
@@ -9811,22 +9829,22 @@ function agErgebnis(ok){
  }
 }
 function agEnde(){
- const rec=agLesen(), n=AG.erg.filter(x=>x.ok).length, summe=AG.summe;
+ const rec=agLesen(), n=AG.erg.filter(x=>x.ok).length, summe=Math.round(AG.summe*10)/10;
  const wertung=agWertungTeil();
  if(wertung&&agWertIch()&&agWertungAn()&&summe>0) agWertungSenden(summe).then(()=>setTimeout(()=>wertung.zeichne&&wertung.zeichne(),250));
  let endeKarte=[];
  const rekord=summe>rec.beste&&summe>0; if(rekord) rec.beste=summe; rec.runden++; agSpeichern(rec);
  const groesster=AG.erg.filter(x=>x.ok).sort((a,b)=>b.kg-a.kg)[0];
  AG.phase="ende"; agAnsage("");
- const text="🎣 Stammtisch-Angeln: "+agKg(summe)+" in "+ANGEL_WUERFE+" Würfen"+(groesster?". Größter Fang: "+groesster.name+" "+agKg(groesster.kg)+" ("+groesster.cm+" cm)":"")+". Schaffst du mehr?";
+ const text="🎣 Stammtisch-Angeln: "+agKg(summe)+" in "+ANGEL_WUERFE+" Würfen"+(groesster?". Größter Fang: "+groesster.name+" "+agGew(groesster.kg)+" ("+groesster.cm+" cm)":"")+". Schaffst du mehr?";
  endeKarte=[h("h2",{},n?"Runde beendet":"Heute kein Glück"),
   h("p",{class:"ag-gross",id:"ag-summe"},agKg(summe)),
   rekord?h("p",{class:"ag-rekord",id:"ag-rekord"},"Neuer Rekord: beste Runde!"):null,
   h("ul",{class:"ag-liste"},AG.erg.map((x,i)=>h("li",{class:x.ok&&x.wert>0?"":"leer"},h("span",{},(i+1)+"."),
    h("span",{},!x.ok?"entwischt":x.name+(x.mit?x.schon?" (Schonzeit)":x.unter?" (untermaßig)":"":x.unter||x.schon?" (zurück, Bonus)":" (zurück)")),
-   h("b",{},!x.ok?"–":x.wert<0?"−"+agKg(-x.wert):x.mit?agKg(x.kg):x.wert>0?"+"+agKg(x.wert):"–")))),
+   h("b",{},!x.ok?"–":x.wert<0?"−"+agKg(-x.wert):x.mit?agGew(x.kg):x.wert>0?"+"+agKg(x.wert):"–")))),
   AG.meldung?h("p",{class:"ag-klein"},AG.meldung):null,
-  h("p",{class:"ag-klein"},"Beste Runde: "+agKg(rec.beste)+(rec.fang?" · Größter Fang: "+rec.fang.name+" "+agKg(rec.fang.kg):"")),
+  h("p",{class:"ag-klein"},"Beste Runde: "+agKg(rec.beste)+(rec.fang?" · Größter Fang: "+rec.fang.name+" "+agGew(rec.fang.kg):"")),
   wertung,
   h("div",{class:"ag-knoepfe"},
    btn("ag-nochmal","Neue Runde",agIntro,"primary voll"),
@@ -9850,11 +9868,11 @@ function agSchritt(dt){
   if(A.ring<=0){A.ring=1.6+agZ()*1.8; A.wellen.push({x:A.bx,r:2,a:.32})}
   /* Ist es so weit, wird einer der Vorbeischwimmer zum Beißer: der nächste dieser Art, der am Köder schnuppert.
      Nur wenn lange keiner kommt (sehr selten), schwimmt er gezielt heran. */
-  if(A.timer<=0&&!A.bereit){A.bereit=true; A.bereitT=0; A.beisserDa=A.vorbei.some(s=>s.f===F.f&&s.schnupper&&s.stand<=0)}
+  if(A.timer<=0&&!A.bereit){A.bereit=true; A.bereitT=0; A.vorbeiIn=Math.min(A.vorbeiIn,.3); A.beisserDa=A.vorbei.some(s=>s.beisser&&s.schnupper&&s.stand<=0)}
   if(A.bereit){
    A.bereitT+=dt;
    if(A.bereitT>14){
-    const f=F.f, b=bm*f.breite, von=agRnd()<.5?1:-1;
+    const f=F.f, b=agBildB(f,F.f2.l), von=agRnd()<.5?1:-1;
     Object.assign(F,agSchwimmer(f,von>0?-b*.6:A.w+b*.6,agMisch(A.sy+A.h*.2,A.gy-A.h*.14,agRnd()),von,b)); F.y0=undefined;
     F.t2=0; F.nippen=0; F.versteckt=false; A.phase="anschwimmen"; A.bereit=false;
    }
@@ -9929,14 +9947,14 @@ function agDrillLogik(dt){
  }
  if(a.stil==="springt"&&!D.sprung&&D.t>1.6&&D.prog>.15&&D.prog<.95&&agRnd()<dt*.17){D.sprung={t:0,d:.9,raus:false,rein:false}; D.ft=.02; D.neu=true}
  if(D.sprung){D.sprung.t+=dt; D.ft=.02; if(D.sprung.t>=D.sprung.d){D.sprung=null; D.ft=agMisch(.2,.5,agRnd()); D.tw=agMisch(a.w[0],a.w[1],agRnd())}}
- const dif=D.ft-D.fy, s=a.fs*.85*dt*(D.lauf>0?1.6:1)*(D.sprung?2.4:1);   /* etwas ruhiger als früher: leichter zu halten */ D.fy+=Math.abs(dif)<s?dif:Math.sign(dif)*s;
+ const dif=D.ft-D.fy, s=a.fs*.85*(D.gv||1)*dt*(D.lauf>0?1.6:1)*(D.sprung?2.4:1);   /* etwas ruhiger als früher: leichter zu halten */ D.fy+=Math.abs(dif)<s?dif:Math.sign(dif)*s;
  D.fy=agKlemm(D.fy+Math.sin(D.t*8)*.0025,0,1);
  D.drin=Math.abs(D.fy-D.zy)<=D.zh/2;
- D.prog=agKlemm(D.prog+(D.drin?a.gewinn*1.2:-a.verlust*.72)*dt,0,1);
+ D.prog=agKlemm(D.prog+(D.drin?a.gewinn*1.2*(D.gg||1):-a.verlust*.72)*dt,0,1);
  /* Schnurspannung: Halten und Fluchten spannen, Loslassen lockert. Zu straff reißt die Schnur, zu locker schlitzt der Fisch aus. */
  D.flucht=agKlemm(Math.abs(D.ft-D.fy)/.45,0,1)*(D.lauf>0?1.3:1);
  D.los=A.halten?0:D.los+dt;
- const ziel=.2+(A.halten?.36:0)+D.flucht*(a.zug||.4)+(D.sprung&&A.halten?.7:0)-(A.halten?0:Math.min(.32,D.los*.13));
+ const ziel=.2+(A.halten?.36:0)+D.flucht*(a.zug||.4)*(D.gz||1)+(D.sprung&&A.halten?.7:0)-(A.halten?0:Math.min(.32,D.los*.13));
  D.sp+=(ziel-D.sp)*Math.min(1,dt*4);
  D.riss=D.sp>1?D.riss+dt:Math.max(0,D.riss-dt*.6);
  D.lose=D.sp<.08&&!D.sprung?D.lose+dt:0;
@@ -9975,6 +9993,7 @@ function agSpritzer(x,n){
 function agDrill(dt){
  const A=AG, D=A.d;
  agDrillLogik(dt); agDrillSicht(dt);
+ if(D.ansT>0){D.ansT-=dt; if(D.ansT<=0&&!D.warn&&!D.sprung) agAnsage("")}
  /* Rolle: zieht der Fisch (Flucht, Sprung), ratscht die Bremse; beim Halten wird eingeholt */
  AGT.drill(dt,Math.max(D.flucht||0,D.lauf>0?.6:0,D.sprung?.8:0),A.halten);
  if(D.sprung&&D.sprung.t<dt*1.5){agAnsage("Er springt! Loslassen!","ag-biss"); agZittern([30,30,30]); D.warn=true}
@@ -10439,38 +10458,48 @@ function agPflanze(c,x,y,hgt,t,saat,lage){
  }
  c.restore();
 }
+/* Schnur: vier Bereiche von locker bis reißt, der Zeiger zeigt die Spannung. Am rechten Ende reißt die Schnur.
+   Die Grenzen passen zur Logik: unter .08 schlitzt der Fisch aus, ab .88 kommt „Zu straff“, über 1 reißt sie. */
+const AG_SCHNUR=[["locker",0,.15,"#f4c95a","zu locker"],["gut",.15,.62,"#62d58a","gut"],["straff",.62,.88,"#f39a4a","straff"],["reißt",.88,1,"#ee5a4c","zu straff, nachgeben!"]];
 function agLeiste(c){
  const A=AG, D=A.d, B=A.bar, S=A.spann, a=A.fisch.f, rr=(x,y,w,h,r)=>{c.beginPath(); c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
+ const pfeil=(x,y,r,d)=>{c.beginPath(); if(d==="o"){c.moveTo(x-r,y+r*.6); c.lineTo(x+r,y+r*.6); c.lineTo(x,y-r*.7)} else if(d==="u"){c.moveTo(x-r,y-r*.6); c.lineTo(x+r,y-r*.6); c.lineTo(x,y+r*.7)} else if(d==="r"){c.moveTo(x-r*.6,y-r); c.lineTo(x-r*.6,y+r); c.lineTo(x+r*.7,y)} else {c.moveTo(x+r*.6,y-r); c.lineTo(x+r*.6,y+r); c.lineTo(x-r*.7,y)} c.closePath(); c.fill()};
  c.save();
- /* Schnur oben: dunkles Feld, kräftiger Balken, Grenze markiert */
- {const sp=agKlemm(D.sp,0,1.1)/1.1, rot=D.sp>.88, locker=D.sp<.15;
-  c.fillStyle="rgba(4,24,36,.82)"; rr(S.x-10,S.y-8,S.w+20,S.h+30,12); c.fill();
-  c.font="700 12px system-ui,sans-serif"; c.textBaseline="top"; c.textAlign="left"; c.fillStyle="#f4e4b0"; c.fillText("Schnur",S.x,S.y+S.h+4);
-  c.textAlign="right"; c.fillStyle=rot?"#ff8a7a":locker?"#f4d98a":"#a8f0b8"; c.fillText(rot?"zu straff, nachgeben!":locker?"zu locker":"gut",S.x+S.w,S.y+S.h+4);
-  c.fillStyle="rgba(255,255,255,.16)"; rr(S.x,S.y,S.w,S.h,6); c.fill();
-  c.fillStyle=rot?"#ee5a4c":locker?"#f4c95a":"#62d58a"; rr(S.x,S.y,Math.max(S.h,S.w*sp),S.h,6); c.fill();
-  c.fillStyle="#fff"; c.fillRect(S.x+S.w/1.1-1.5,S.y-3,3,S.h+6)}
- const p=D.prog, pf=p<.34?"#ee6a5c":p<.67?"#f4c95a":"#7fe098", im=FISCH[a.bild];
+ {const u=agKlemm(D.sp,0,1), st=AG_SCHNUR.find(z=>u<z[2])||AG_SCHNUR[3], hb=S.h+2, yb=S.y+24;
+  c.fillStyle="rgba(4,24,36,.84)"; rr(S.x-10,S.y-8,S.w+20,hb+50,12); c.fill();
+  c.font="700 12px system-ui,sans-serif"; c.textBaseline="top"; c.textAlign="left"; c.fillStyle="#f4e4b0"; c.fillText("Schnur",S.x,S.y);
+  c.textAlign="right"; c.fillStyle=st[3]; c.fillText(st[4],S.x+S.w,S.y);
+  c.save(); rr(S.x,yb,S.w,hb,hb/2); c.clip();
+  for(const z of AG_SCHNUR){c.globalAlpha=z===st?.95:.32; c.fillStyle=z[3]; c.fillRect(S.x+z[1]*S.w,yb,(z[2]-z[1])*S.w+1,hb)}
+  c.restore(); c.globalAlpha=1;
+  c.fillStyle="rgba(4,24,36,.9)"; for(const z of AG_SCHNUR.slice(1)) c.fillRect(S.x+z[1]*S.w-1,yb,2,hb);
+  const zx=S.x+u*S.w; c.fillStyle="#fff"; c.shadowColor="rgba(0,0,0,.55)"; c.shadowBlur=4; c.fillRect(zx-1.5,yb-3,3,hb+6); pfeil(zx,yb-7,6,"u"); c.shadowBlur=0;
+  c.font="600 10px system-ui,sans-serif"; c.textAlign="center";
+  for(const z of AG_SCHNUR){c.fillStyle=z===st?z[3]:"rgba(244,228,176,.62)"; c.fillText(z[0],S.x+(z[1]+z[2])/2*S.w,yb+hb+5)}
+  if(D.riss>0&&D.sp>1&&Math.floor(A.t*8)%2){c.strokeStyle="#ff8a7a"; c.lineWidth=2; rr(S.x-3,yb-3,S.w+6,hb+6,hb/2+3); c.stroke()}}
+ /* Drill: grüner Bereich, Fischsymbol (so groß wie der Fisch im Verhältnis zur Art), Pfeil zum Fisch, Fortschritt */
+ const p=D.prog, pf=p<.34?"#ee6a5c":p<.67?"#f4c95a":"#7fe098", im=FISCH[a.bild], ic=agKlemm(.82+.38*((D.gr||1)-1),.7,1.3);
  if(B.quer){
-  /* Drill quer: Halten schiebt den grünen Bereich nach rechts */
   const X=v=>B.x+(1-v)*B.w;
-  c.fillStyle="rgba(4,24,36,.82)"; rr(B.x-10,B.y-8,B.w+20,B.h+34,12); c.fill();
+  c.fillStyle="rgba(4,24,36,.84)"; rr(B.x-10,B.y-8,B.w+20,B.h+40,12); c.fill();
   c.fillStyle="rgba(255,255,255,.10)"; c.strokeStyle="rgba(255,236,200,.55)"; c.lineWidth=1.5; rr(B.x,B.y,B.w,B.h,10); c.fill(); c.stroke();
-  const zw=D.zh*B.w, zx=X(D.zy)-zw/2;
-  c.fillStyle=D.drin?"rgba(110,235,150,.8)":"rgba(110,235,150,.45)"; c.strokeStyle="#d4ffdc"; c.lineWidth=2; rr(zx,B.y+3,zw,B.h-6,8); c.fill(); c.stroke();
-  if(im&&im.complete&&im.naturalWidth){const bw=Math.min(64,B.h*1.5), bh=bw*im.naturalHeight/im.naturalWidth; c.save(); c.shadowColor="rgba(0,0,0,.6)"; c.shadowBlur=6; c.drawImage(im,X(D.fy)-bw/2,B.y+B.h/2-bh/2,bw,bh); c.restore()}
-  c.fillStyle="rgba(255,255,255,.16)"; rr(B.x,B.y+B.h+8,B.w,8,4); c.fill(); c.fillStyle=pf; rr(B.x,B.y+B.h+8,Math.max(8,B.w*p),8,4); c.fill();
-  c.font="700 12px system-ui,sans-serif"; c.textBaseline="top"; c.textAlign="left"; c.fillStyle="#f4e4b0"; c.fillText("Drill",B.x,B.y+B.h+18);
-  c.textAlign="right"; c.fillText(Math.round(p*100)+" %",B.x+B.w,B.y+B.h+18);
+  const zw=D.zh*B.w, zx=X(D.zy)-zw/2, fx=X(D.fy);
+  c.fillStyle=D.drin?"rgba(110,235,150,.85)":"rgba(110,235,150,.42)"; c.strokeStyle=D.drin?"#eaffef":"#d4ffdc"; c.lineWidth=D.drin?3:2; rr(zx,B.y+3,zw,B.h-6,8); c.fill(); c.stroke();
+  if(!D.drin){c.fillStyle="#eaffef"; if(fx>zx+zw) pfeil(zx+zw+9,B.y+B.h/2,7,"r"); else pfeil(zx-9,B.y+B.h/2,7,"l")}
+  if(im&&im.complete&&im.naturalWidth){const bw=Math.min(84,B.h*1.55*ic), bh=bw*im.naturalHeight/im.naturalWidth; c.save(); c.shadowColor="rgba(0,0,0,.6)"; c.shadowBlur=6; c.drawImage(im,fx-bw/2,B.y+B.h/2-bh/2,bw,bh); c.restore()}
+  c.fillStyle="rgba(255,255,255,.16)"; rr(B.x,B.y+B.h+8,B.w,10,5); c.fill(); c.fillStyle=pf; rr(B.x,B.y+B.h+8,Math.max(10,B.w*p),10,5); c.fill();
+  c.font="700 12px system-ui,sans-serif"; c.textBaseline="top"; c.textAlign="left"; c.fillStyle="#f4e4b0"; c.fillText("Drill",B.x,B.y+B.h+21);
+  c.textAlign="right"; c.fillText(Math.round(p*100)+" %",B.x+B.w,B.y+B.h+21);
  }else{
-  const links=B.x<A.w/2, px=links?B.x+B.w+8:B.x-16;
-  c.fillStyle="rgba(4,24,36,.82)"; rr(Math.min(B.x,px)-8,B.y-10,B.w+32,B.h+40,12); c.fill();
+  const links=B.x<A.w/2, px=links?B.x+B.w+8:B.x-18;
+  c.fillStyle="rgba(4,24,36,.84)"; rr(Math.min(B.x,px)-8,B.y-10,B.w+34,B.h+40,12); c.fill();
   c.fillStyle="rgba(255,255,255,.10)"; c.strokeStyle="rgba(255,236,200,.55)"; c.lineWidth=1.5; rr(B.x,B.y,B.w,B.h,12); c.fill(); c.stroke();
-  const zh=D.zh*B.h, zy=B.y+D.zy*B.h-zh/2;
-  c.fillStyle=D.drin?"rgba(110,235,150,.8)":"rgba(110,235,150,.45)"; c.strokeStyle="#d4ffdc"; c.lineWidth=2; rr(B.x+4,zy,B.w-8,zh,9); c.fill(); c.stroke();
-  if(im&&im.complete&&im.naturalWidth){const bw=Math.min(60,B.w*1.15), bh=bw*im.naturalHeight/im.naturalWidth; c.save(); c.translate(B.x+B.w/2,B.y+D.fy*B.h); c.rotate(-Math.PI/2); c.shadowColor="rgba(0,0,0,.6)"; c.shadowBlur=6; c.drawImage(im,-bw/2,-bh/2,bw,bh); c.restore()}
-  c.fillStyle="rgba(255,255,255,.16)"; rr(px,B.y,8,B.h,4); c.fill(); c.fillStyle=pf; rr(px,B.y+B.h*(1-p),8,Math.max(8,B.h*p),4); c.fill();
-  c.font="700 12px system-ui,sans-serif"; c.textBaseline="top"; c.textAlign="center"; c.fillStyle="#f4e4b0"; c.fillText("Drill "+Math.round(p*100)+" %",B.x+B.w/2+(links?6:-6),B.y+B.h+10);
+  const zh=D.zh*B.h, zy=B.y+D.zy*B.h-zh/2, fy=B.y+D.fy*B.h;
+  c.fillStyle=D.drin?"rgba(110,235,150,.85)":"rgba(110,235,150,.42)"; c.strokeStyle=D.drin?"#eaffef":"#d4ffdc"; c.lineWidth=D.drin?3:2; rr(B.x+4,zy,B.w-8,zh,9); c.fill(); c.stroke();
+  if(!D.drin){c.fillStyle="#eaffef"; if(fy<zy) pfeil(B.x+B.w/2,zy-9,7,"o"); else pfeil(B.x+B.w/2,zy+zh+9,7,"u")}
+  if(im&&im.complete&&im.naturalWidth){const bw=Math.min(B.w*1.35,B.w*1.1*ic), bh=bw*im.naturalHeight/im.naturalWidth; c.save(); c.translate(B.x+B.w/2,fy); c.rotate(-Math.PI/2); c.shadowColor="rgba(0,0,0,.6)"; c.shadowBlur=6; c.drawImage(im,-bw/2,-bh/2,bw,bh); c.restore()}
+  c.fillStyle="rgba(255,255,255,.16)"; rr(px,B.y,10,B.h,5); c.fill(); c.fillStyle=pf; rr(px,B.y+B.h*(1-p),10,Math.max(10,B.h*p),5); c.fill();
+  c.font="700 12px system-ui,sans-serif"; c.textBaseline="top"; c.textAlign="center"; c.fillStyle="#f4e4b0"; c.fillText("Drill "+Math.round(p*100)+" %",B.x+B.w/2+(links?7:-7),B.y+B.h+10);
  }
  c.restore();
 }
