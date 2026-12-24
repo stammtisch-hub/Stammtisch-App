@@ -473,6 +473,10 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   if(!S||!S.token) return Promise.reject(new Error("nicht angemeldet"));
   return rpc("stk_angeln",{p_token:S.token,p_kg:kg===null?null:Math.round(+kg*10)/10},true).then(function(r){return neuLesen("angeln").then(function(){return r},function(){return r})});
  }
+ function angelnPunkte(punkte){
+  if(!S||!S.token) return Promise.reject(new Error("nicht angemeldet"));
+  return rpc("stk_angeln_punkte",{p_token:S.token,p_punkte:punkte===null?null:Math.round(+punkte)},true).then(function(r){return neuLesen("angeln").then(function(){return r},function(){return r})});
+ }
  /* Abstimmen: jeder nur für sich, der Kassier als er selbst. Wer was gewählt hat, weiß nur die Datenbank; alle sehen die Zahlen. */
  function abstimmen(id,wahl){
   var k=istKassier(); if(!S||!k&&!S.token) return Promise.reject({code:"permission-denied"});
@@ -586,7 +590,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   }catch(e){}
  }
  document.addEventListener("visibilitychange",hinweiseWeg);
- window.STK_ONLINE_API={push:push,geraete:geraete,geraeteAbmelden:geraeteAbmelden,abmelden:abmelden,spitzname:spitzname,zusage:zusage,beitrag:beitrag,beleg:beleg,angeln:angeln,abstimmen:abstimmen,meineStimmen:meineStimmen,freigabe:freigabe,meineDaten:meineDaten,meldungSenden:meldungSenden,mitgliedSchreiben:function(){return !istKassier()&&!!(S&&S.token)},mitglied:function(){return !!S&&S.rolle==="mitglied"&&!!S.token},
+ window.STK_ONLINE_API={push:push,geraete:geraete,geraeteAbmelden:geraeteAbmelden,abmelden:abmelden,spitzname:spitzname,zusage:zusage,beitrag:beitrag,beleg:beleg,angeln:angeln,angelnPunkte:angelnPunkte,abstimmen:abstimmen,meineStimmen:meineStimmen,freigabe:freigabe,meineDaten:meineDaten,meldungSenden:meldungSenden,mitgliedSchreiben:function(){return !istKassier()&&!!(S&&S.token)},mitglied:function(){return !!S&&S.rolle==="mitglied"&&!!S.token},
   mfaStatus:mfaStatus,mfaEinrichten:mfaEinrichten,mfaBestaetigen:mfaPruefen,mfaEntfernen:mfaEntfernen,sperreMinuten:SPERRE_MS/60000,
   offlineStand:offlineStand,offlineEinrichten:offlineEinrichten,offlineAus:offlineAus};
 
@@ -1292,6 +1296,10 @@ html.gross{font-size:118%}html.gross body{font-size:19.4px}.schieb .btn{min-widt
 .ag-klein{font-size:.88rem;color:#c3d8cf}
 .ag-gross{font-family:var(--kopf);font-size:1.7rem;color:#f4d98a;margin:2px 0}
 .ag-rekord{color:#9be7a8;font-weight:700}
+.ag-punkte{font-weight:700;color:#cfe9b8;margin:0 0 4px}
+.ag-fest{margin:6px 0;padding:6px 10px;border-radius:10px;background:rgba(255,214,120,.14);color:#ffe2a0;font-weight:600;font-size:.9rem}
+.ag-aufgabe{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(120,220,160,.12);border:1px solid rgba(155,231,168,.35)}
+.ag-aufgabe b{color:#9be7a8}
 .ag-fisch{display:block;width:78%;max-width:300px;margin:4px auto 0;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
 .ag-knoepfe{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .ag-knoepfe .btn{width:100%;text-align:center;justify-content:center}
@@ -6617,14 +6625,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="24.12.2026, 08:38 Uhr";
+const APP_STAND="24.12.2026, 16:42 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.16.6";
+const APP_VERSION="3.17.0";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -9736,18 +9744,18 @@ const agKg=k=>(Math.round(k*10)/10).toFixed(1).replace(".",",")+" kg";
 const agKlemm=(x,a,b)=>x<a?a:x>b?b:x, agMisch=(a,b,t)=>a+(b-a)*t;
 function agLesen(){
  try{const o=JSON.parse(localStorage.getItem(ANGEL_KEY)||"{}")||{};
-  return {beste:+o.beste||0,runden:+o.runden||0,fang:o.fang&&typeof o.fang==="object"&&+o.fang.kg>0?o.fang:null}}
- catch(e){return {beste:0,runden:0,fang:null}}
+  return {beste:+o.beste||0,besteP:+o.besteP||0,runden:+o.runden||0,fang:o.fang&&typeof o.fang==="object"&&+o.fang.kg>0?o.fang:null}}
+ catch(e){return {beste:0,besteP:0,runden:0,fang:null}}
 }
 function agSpeichern(d){try{localStorage.setItem(ANGEL_KEY,JSON.stringify(d))}catch(e){}}
-const agKachelText=()=>{const b=agLesen().beste; return b>0?"Beste Runde: "+agKg(b):"Fünf Würfe, ein Fang"};
+const agKachelText=()=>{const b=agLesen().besteP; return b>0?"Beste Runde: "+agP(b):"Fünf Würfe, ein Fang"};
 function agBestText(){
  const d=agLesen(); if(!d.runden&&!d.fang) return "Noch nichts gefangen.";
- return "Beste Runde: "+agKg(d.beste)+(d.fang?" · Größter Fang: "+d.fang.name+" "+agGew(d.fang.kg):"");
+ return [d.besteP?"Beste Runde: "+agP(d.besteP):"",d.fang?"Größter Fang: "+d.fang.name+" "+agGew(d.fang.kg):""].filter(Boolean).join(" · ")||"Noch keine Runde mit Punkten.";
 }
 const angelnOffen=()=>!!AG;
 function agFischWaehlen(){
- const k=agKoeder(), z=AG_ZEITEN[(AG&&AG.tz)||"abend"], sz=AG_SAISON[(AG&&AG.sz)||"herbst"], t=agTiefe(), w=f=>f.anteil*(k.m[f.id]||1)*(f.id==="waller"?z.waller:1)*((z.m&&z.m[f.id])||1)*(sz.m[f.id]||1)*(t.m[f.id]||1);
+ const k=agKoeder(), z=AG_ZEITEN[(AG&&AG.tz)||"abend"], sz=AG_SAISON[(AG&&AG.sz)||"herbst"], t=agTiefe(), fe=agFestJetzt(), w=f=>f.anteil*(k.m[f.id]||1)*(f.id==="waller"?z.waller:1)*((z.m&&z.m[f.id])||1)*(sz.m[f.id]||1)*(t.m[f.id]||1)*(fe&&fe.arten.includes(f.id)?fe.mehr:1);
  const sum=ANGELFISCHE.reduce((s,f)=>s+w(f),0); let r=agRnd()*sum;
  for(const f of ANGELFISCHE){r-=w(f); if(r<0) return f}
  return ANGELFISCHE[0];
@@ -9772,6 +9780,72 @@ function agFang(f){
 const agBildB=(f,l)=>Math.min(AG.w*.72,AG.basis*f.breite*.92*agKlemm(Math.pow(l/f.L[1],.85),.55,1.75));
 /* Einzelne Fische unter 1 kg in Gramm, sonst in kg */
 const agGew=k=>Math.round(k*100)<100?Math.max(10,Math.round(k*100)*10)+" g":agKg(k);
+/* ---- Feste im Jahr: dann zählen bestimmte Fische doppelt und beißen öfter ---- */
+const AG_FESTE=[
+ {id:"karpfen",zeichen:"🎄",name:"Weihnachts- und Silvesterkarpfen",von:"12-24",bis:"01-06",arten:["karpfen","gold"],mehr:1.8,text:"Karpfen und Goldkarpfen zählen doppelt und beißen öfter."},
+ {id:"forelle",zeichen:"🎣",name:"Anfischen",von:"03-16",bis:"03-31",arten:["bach","regenbogen"],mehr:1.4,text:"Die Schonzeit der Forellen ist vorbei: sie zählen doppelt und beißen öfter."},
+ {id:"hecht",zeichen:"🍂",name:"Hechtwochen",von:"10-01",bis:"10-15",arten:["hecht"],mehr:1.8,text:"Hechte zählen doppelt und beißen öfter."},
+ {id:"waller",zeichen:"🌙",name:"Waller-Nächte",von:"07-15",bis:"08-15",arten:["waller"],mehr:2,text:"In den warmen Sommernächten beißt der Waller öfter und zählt doppelt."}];
+const agFestJetzt=md=>{md=md||agMd(); return AG_FESTE.find(f=>f.von<=f.bis?md>=f.von&&md<=f.bis:md>=f.von||md<=f.bis)||null};
+const agFestFaktor=id=>{const f=agFestJetzt(); return f&&f.arten.includes(id)?2:1};
+/* ---- Punkte: es zählt, wie groß der Fisch für seine Art ist, nicht die Kilos.
+   Typische Größe 10 Punkte, selten groß bis etwa 60. Seltene Arten zählen mehr (Waller dreifach), Festfische doppelt. ---- */
+const AG_BONUS_P=8, AG_AUFGABE_P=15;
+const agArtFaktor=f=>agKlemm(Math.sqrt(20/f.anteil),1,3);
+const agGroessenZ=(f,l)=>Math.log(l/f.L[1])/(Math.log(f.L[2]/f.L[1])/2.6);
+function agPunkte(f2){const f=ANGELFISCHE.find(q=>q.id===f2.id); if(!f) return 0;
+ return Math.max(1,Math.round(10*Math.exp(.7*agGroessenZ(f,f2.l||f2.cm))*agArtFaktor(f)*agFestFaktor(f.id)))}
+function agGroessenText(f2){const f=ANGELFISCHE.find(q=>q.id===f2.id), z=f?agGroessenZ(f,f2.l||f2.cm):0;
+ return z>=2?"Kapital!":z>=1?"Groß für seine Art.":z>=-.6?"Typische Größe.":"Klein für seine Art."}
+const agP=n=>n+(Math.abs(n)===1?" Punkt":" Punkte");
+/* ---- Tagesaufgabe: jeden Tag dieselbe für alle (sie folgt aus dem Datum). Geschafft: einmal am Tag Extrapunkte. ---- */
+const AG_AUFGABE_KEY="karpfen-angeln-aufgabe";
+const AG_MEHRZAHL={bach:"Bachforellen",regenbogen:"Regenbogenforellen",karpfen:"Karpfen",hecht:"Hechte",zander:"Zander",barsch:"Flussbarsche",schleie:"Schleien",rotauge:"Rotaugen",rotfeder:"Rotfedern",brachse:"Brachsen"};
+const agAkk=f=>f.art==="Eine"?"eine":f.id==="rotauge"?"ein":"einen";   /* Wenfall: einen Hecht, eine Schleie, ein Rotauge */
+function agTagesZufall(tag){let x=2166136261; for(const c of "stk-angeln-"+tag){x^=c.charCodeAt(0); x=Math.imul(x,16777619)}
+ x^=x>>>16; x=Math.imul(x,2246822507); x^=x>>>13; x=Math.imul(x,3266489909); x^=x>>>16; x=(x>>>0)||1;
+ return ()=>{x^=x<<13; x^=x>>>17; x^=x<<5; return (x>>>0)/4294967296}}
+/* Art der Aufgabe: in jedem Block von 9 Tagen kommt jede Art einmal dran (die Größen-Aufgabe zweimal), gemischt */
+const AG_AUFGABEN_ARTEN=["art","art","arten","gross","koeder","tiefe","punkte","zurueck","zwei"];
+function agAufgabeTyp(tag){
+ const d=Math.round(Date.UTC(+tag.slice(0,4),+tag.slice(5,7)-1,+tag.slice(8,10))/864e5), r=agTagesZufall("block-"+Math.floor(d/9)), a=AG_AUFGABEN_ARTEN.slice();
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t}
+ return a[((d%9)+9)%9];
+}
+const agSaisonVon=md=>{const m=+md.slice(0,2); return m===12||m<=2?"winter":m<=5?"fruehling":m<=8?"sommer":"herbst"};
+const agBesterKoeder=id=>AG_KOEDER.reduce((b,k)=>(k.m[id]||0)>(b.m[id]||0)?k:b,AG_KOEDER[0]);
+const agBesteTiefe=id=>AG_TIEFEN.reduce((b,t)=>(t.m[id]||0)>(b.m[id]||0)?t:b,AG_TIEFEN[1]);
+function agAufgabe(tag){
+ tag=tag||today(); const r=agTagesZufall(tag), sz=AG_SAISON[agSaisonVon(tag.slice(5))];
+ const wahl=a=>a[Math.min(a.length-1,Math.floor(r()*a.length))];
+ const gut=ANGELFISCHE.filter(f=>f.id!=="gold"&&f.id!=="waller"&&(sz.m[f.id]||1)>=.8);
+ const tipp=f=>"Tipp: "+agBesterKoeder(f.id).name+", "+agBesteTiefe(f.id).name+".";
+ const typ=agAufgabeTyp(tag);
+ if(typ==="art"){const f=wahl(gut), cm=Math.round(f.L[1]*1.12/5)*5;
+  return {tag,typ,wann:"fang",text:"Fang "+agAkk(f)+" "+f.name+" mit mindestens "+cm+" cm.",tipp:tipp(f),pruef:e=>e.f2.id===f.id&&e.f2.cm>=cm}}
+ if(typ==="arten") return {tag,typ,wann:"fang",text:"Fang drei verschiedene Arten in einer Runde.",tipp:"Tipp: zwischen den Würfen Köder oder Tiefe wechseln.",pruef:(e,l)=>new Set(l.map(x=>x.id)).size>=3};
+ if(typ==="gross") return {tag,typ,wann:"fang",text:"Fang einen Fisch, der groß für seine Art ist.",tipp:"Tipp: Mit Boilies beißen größere Karpfen.",pruef:e=>agGroessenZ(ANGELFISCHE.find(q=>q.id===e.f2.id),e.f2.l||e.f2.cm)>=1};
+ if(typ==="koeder"){const k=wahl(AG_KOEDER); return {tag,typ,wann:"fang",text:"Fang zwei Fische mit "+k.name+" in einer Runde.",tipp:"Tipp: "+k.info,pruef:(e,l)=>l.filter(x=>x.k===k.id).length>=2}}
+ if(typ==="tiefe"){const t=wahl(AG_TIEFEN); return {tag,typ,wann:"fang",text:"Fang zwei Fische "+(t.id==="oben"?"an der Oberfläche":t.id==="grund"?"am Grund":"im Mittelwasser")+" in einer Runde.",tipp:"Tipp: "+t.info,pruef:(e,l)=>l.filter(x=>x.t===t.id).length>=2}}
+ if(typ==="punkte") return {tag,typ,wann:"ende",text:"Schaff 80 Punkte in einer Runde.",tipp:"Tipp: Große und seltene Fische bringen am meisten.",pruef:()=>AG.summe>=80};
+ if(typ==="zurueck") return {tag,typ,wann:"zurueck",text:"Setz einen untermaßigen Fisch oder einen in der Schonzeit zurück.",tipp:"Tipp: Brittelmaß und Schonzeit stehen beim Fang.",pruef:e=>e.verboten&&!e.mit};
+ const f=wahl(gut.filter(q=>q.anteil>=8)); return {tag,typ:"zwei",wann:"fang",text:"Fang zwei "+(AG_MEHRZAHL[f.id]||f.name)+" in einer Runde.",tipp:tipp(f),pruef:(e,l)=>l.filter(x=>x.id===f.id).length>=2};
+}
+function agAufgabeFertig(){try{const o=JSON.parse(localStorage.getItem(AG_AUFGABE_KEY)||"{}"); return !!(o&&o.tag===today()&&o.fertig)}catch(e){return false}}
+/* prüft die Tagesaufgabe zum passenden Zeitpunkt (beim Fang, beim Zurücksetzen, am Rundenende); geschafft: Punkte dazu */
+function agAufgabePruefen(wann,e,liste){
+ if(AG.probe||agAufgabeFertig()) return false;
+ const a=agAufgabe(); if(a.wann!==wann) return false;
+ let ok=false; try{ok=!!a.pruef(e||{},liste||[])}catch(x){ok=false}
+ if(!ok) return false;
+ try{localStorage.setItem(AG_AUFGABE_KEY,JSON.stringify({tag:a.tag,fertig:true}))}catch(x){}
+ AG.summe+=AG_AUFGABE_P; AG.aufgabe=true; return true;
+}
+function agAufgabeTeil(){
+ const a=agAufgabe(), fertig=agAufgabeFertig();
+ return h("div",{class:"ag-aufgabe",id:"ag-aufgabe"},h("b",{},fertig?"Tagesaufgabe ✓":"Tagesaufgabe"),h("div",{id:"ag-aufgabe-text"},a.text),
+  h("div",{class:"ag-klein"},fertig?"Heute geschafft. Morgen gibt es eine neue.":a.tipp+" Geschafft: +"+agP(AG_AUFGABE_P)+"."));
+}
 const agZ=()=>Math.random();
 const AG_AKTIV=["warten","anschwimmen","biss","drill","fang","weg"];
 /* ---------- Ton im Angelspiel ----------
@@ -10355,7 +10429,7 @@ function agTop(){
  const a=$("ag-wurf"), k=$("ag-kg");
  if(AG.probe){if(a) a.textContent="Probewurf (zählt nicht)"; if(k) k.textContent=""; return}
  if(a) a.textContent=AG.wurf?"Wurf "+Math.min(AG.wurf,ANGEL_WUERFE)+" von "+ANGEL_WUERFE:"";
- if(k) k.textContent=AG.wurf?agKg(AG.summe):"";
+ if(k) k.textContent=AG.wurf?agP(AG.summe):"";
 }
 function agAnsage(t,cls){const e=$("ag-ansage"); if(!e) return; e.textContent=t||""; e.className=cls||""}
 function agKarte(...kids){
@@ -10367,13 +10441,15 @@ const AG_PROBE_KEY="karpfen-angeln-probe";
 const agProbeGemacht=()=>{try{return localStorage.getItem(AG_PROBE_KEY)==="1"}catch(e){return false}};
 const agProbeStil=an=>{const hn=$("ag-hinweis"); if(hn) hn.classList.toggle("ag-probe",!!an)};
 const agProbeHinweis=t=>{if(AG&&AG.probe){const hn=$("ag-hinweis"); if(hn) hn.textContent=t}};
-function agProbe(){AG.probe=true; AG.wurf=0; AG.erg=[]; AG.summe=0; AG.meldung=""; try{localStorage.setItem(AG_PROBE_KEY,"1")}catch(e){} agProbeStil(true); agNaechster()}
-function agLos(){AG.probe=false; AG.wurf=0; AG.erg=[]; AG.summe=0; AG.meldung=""; agProbeStil(false); agNaechster()}
+function agProbe(){AG.probe=true; AG.wurf=0; AG.erg=[]; AG.summe=0; AG.meldung=""; AG.aufgabe=false; try{localStorage.setItem(AG_PROBE_KEY,"1")}catch(e){} agProbeStil(true); agNaechster()}
+function agLos(){AG.probe=false; AG.wurf=0; AG.erg=[]; AG.summe=0; AG.meldung=""; AG.aufgabe=false; agProbeStil(false); agNaechster()}
 function agIntro(){
- AG.phase="intro"; AG.probe=false; AG.wurf=0; AG.erg=[]; AG.summe=0; AG.meldung=""; agProbeStil(false); agAnsage(""); agTop();
+ AG.phase="intro"; AG.probe=false; AG.wurf=0; AG.erg=[]; AG.summe=0; AG.meldung=""; AG.aufgabe=false; agProbeStil(false); agAnsage(""); agTop();
  const neu=!agLesen().runden&&!agProbeGemacht(), schon=agSchonJetzt();
  agKarte(h("h2",{},"Stammtisch-Angeln"),
-  h("p",{class:"ag-klein"},ANGEL_WUERFE+" Würfe, am meisten Gewicht gewinnt. Untermaßige Fische und Fische in der Schonzeit zurücksetzen gibt einen Bonus."),
+  h("p",{class:"ag-klein"},ANGEL_WUERFE+" Würfe. Jeder Fisch bringt Punkte: je größer für seine Art, desto mehr, seltene Arten zählen mehr. Untermaßige Fische und Fische in der Schonzeit zurücksetzen gibt einen Bonus."),
+  (()=>{const fe=agFestJetzt(); return fe?h("p",{class:"ag-fest",id:"ag-fest"},fe.zeichen+" "+fe.name+" bis "+agTagText(fe.bis)+": "+fe.text):null})(),
+  agAufgabeTeil(),
   h("p",{class:"ag-klein",id:"ag-tageszeit"},AG_ZEITEN[AG.tz].text+" "+AG_SAISON[AG.sz].text),
   schon.length?h("p",{class:"ag-klein",id:"ag-schonzeit"},"Jetzt Schonzeit: "+schon.join(" und ")+"."):null,
   h("div",{class:"ag-knoepfe"},
@@ -10389,7 +10465,8 @@ function agIntro(){
     h("li",{},"Taucht die Pose ab: sofort tippen."),
     h("li",{},"Finger halten: der grüne Bereich steigt. Loslassen: er sinkt. Halte den Fisch im Grünen."),
     h("li",{},"Die Schnur nicht ins Rote spannen, aber auch nicht ganz locker lassen."),
-    h("li",{},"Gefangen: mitnehmen oder zurücksetzen. Brittelmaß und Schonzeit beachten."))),
+    h("li",{},"Gefangen: mitnehmen oder zurücksetzen. Brittelmaß und Schonzeit beachten."),
+    h("li",{},"Punkte: Ein Fisch in typischer Größe bringt 10, ein besonders großer viel mehr. Seltene Arten wie Hecht, Zander oder Waller zählen mehr. Richtig zurücksetzen: +"+agP(AG_BONUS_P)+"."))),
   h("p",{class:"ag-klein",id:"ag-best2"},agBestText()),
   agWertungTeil(),
   agTexteTeil(),
@@ -10450,21 +10527,21 @@ function agFangbuch(zurueck){
 function agWertIch(){
  if(!ONLINE||HANDY||state.vorschau) return null;
  if(chef()) return cfg().kassier||null;
- const api=window.STK_ONLINE_API; return mein&&api&&api.angeln&&api.mitglied&&api.mitglied()?mein.id:null;
+ const api=window.STK_ONLINE_API; return mein&&api&&api.angelnPunkte&&api.mitglied&&api.mitglied()?mein.id:null;
 }
 const agMonat=()=>{const d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)};   /* wie die Datenbank: der Kalendermonat */
 const agWertungAn=()=>{try{return localStorage.getItem(AG_WERT_KEY)==="1"}catch(e){return false}};
 function agWertungListe(){
- const w=((docs("angeln")[agMonat()]||{}).wertung)||{}, leute=oeffMitglieder();
+ const w=((docs("angeln")[agMonat()]||{}).punkte)||{}, leute=oeffMitglieder();
  const name=id=>{const m=leute.find(x=>x.id===id); if(!m) return null; const sp=spitzVon(m); return (sp||(m.vor+" "+String(m.nach||"").slice(0,1)+"."))+kjZusatz(m)};
- const l=Object.entries(w).map(([id,v])=>({id,n:name(id),kg:+(v&&v.kg)||0})).filter(x=>x.n&&x.kg>0).sort((a,b)=>b.kg-a.kg).slice(0,10);
+ const l=Object.entries(w).map(([id,v])=>({id,n:name(id),p:+(v&&v.p)||0})).filter(x=>x.n&&x.p>0).sort((a,b)=>b.p-a.p).slice(0,10);
  const ich=agWertIch();
  /* Der Kassier kann auffällige Einträge entfernen (zweimal tippen) */
  const weg=x=>{const b=h("button",{class:"ag-weg",id:"ag-weg-"+x.id,type:"button","aria-label":"Eintrag von "+x.n+" entfernen"},"×");
   let seit=0; b.onclick=e=>{e.stopPropagation(); if(!seit){seit=Date.now(); b.textContent="Entfernen?"; return} if(Date.now()-seit<500) return;
-   const m=agMonat(), neu=Object.assign({},((docs("angeln")[m]||{}).wertung)||{}); delete neu[x.id]; save("angeln/"+m,{wertung:neu}); toast("Eintrag von "+x.n+" entfernt.");
+   const m=agMonat(), d=docs("angeln")[m]||{}, neu=Object.assign({},d.punkte||{}), kg=Object.assign({},d.wertung||{}); delete neu[x.id]; delete kg[x.id]; save("angeln/"+m,Object.assign({},d,{punkte:neu},d.wertung?{wertung:kg}:{})); toast("Eintrag von "+x.n+" entfernt.");
    const box=$("ag-wertung"); if(box&&box.zeichne) setTimeout(box.zeichne,50)}; return b};
- return l.length?h("ol",{class:"ag-liste ag-wertung",id:"ag-wertung-liste"},...l.map((x,i)=>h("li",{class:x.id===ich?"ich":""},h("span",{},(i+1)+"."),h("span",{},x.n),h("b",{},agKg(x.kg)),chef()&&canEdit()?weg(x):null)))
+ return l.length?h("ol",{class:"ag-liste ag-wertung",id:"ag-wertung-liste"},...l.map((x,i)=>h("li",{class:x.id===ich?"ich":""},h("span",{},(i+1)+"."),h("span",{},x.n),h("b",{},agP(x.p)),chef()&&canEdit()?weg(x):null)))
   :h("p",{class:"ag-klein",id:"ag-wertung-liste"},"Diesen Monat ist noch niemand eingetragen.");
 }
 function agWertungTeil(){
@@ -10472,7 +10549,7 @@ function agWertungTeil(){
  const ich=agWertIch(), box=h("div",{class:"ag-wertung-box",id:"ag-wertung"});
  const zeichne=()=>{
   box.replaceChildren(
-   h("p",{class:"ag-klein"},h("b",{},"Monatswertung "+MONATE[+agMonat().slice(5)-1])),
+   h("p",{class:"ag-klein"},h("b",{},"Monatswertung "+MONATE[+agMonat().slice(5)-1]+" (Punkte)")),
    !ich?null:h("label",{class:"check ag-klein"},h("input",{type:"checkbox",id:"ag-wertung-an",checked:agWertungAn(),onchange:e=>{
      const an=e.target.checked; try{an?localStorage.setItem(AG_WERT_KEY,"1"):localStorage.removeItem(AG_WERT_KEY)}catch(x){}
      if(!an) agWertungSenden(null).then(()=>setTimeout(zeichne,250),zeichne);
@@ -10482,14 +10559,14 @@ function agWertungTeil(){
  zeichne(); box.zeichne=zeichne; return box;
 }
 /* schickt die beste Runde (der Server behält pro Monat nur den höchsten Wert); null nimmt den Eintrag heraus */
-function agWertungSenden(kg){
+function agWertungSenden(p){
  const ich=agWertIch(); if(!ich) return Promise.resolve();
  if(chef()){
-  const m=agMonat(), alt=((docs("angeln")[m]||{}).wertung)||{}, neu=Object.assign({},alt);
-  if(kg===null) delete neu[ich]; else neu[ich]={kg:Math.max(kg,+((alt[ich]||{}).kg)||0),am:today()};
-  return Promise.resolve(save("angeln/"+m,{wertung:neu}));
+  const m=agMonat(), d=docs("angeln")[m]||{}, alt=d.punkte||{}, neu=Object.assign({},alt), kg=Object.assign({},d.wertung||{});
+  if(p===null){delete neu[ich]; delete kg[ich]} else neu[ich]={p:Math.max(Math.round(p),+((alt[ich]||{}).p)||0),am:today()};
+  return Promise.resolve(save("angeln/"+m,Object.assign({},d,{punkte:neu},d.wertung?{wertung:kg}:{})));
  }
- return window.STK_ONLINE_API.angeln(kg).catch(()=>{toast("Die Monatswertung ging gerade nicht. Bitte später nochmal.")});
+ return window.STK_ONLINE_API.angelnPunkte(p).catch(()=>{toast("Die Monatswertung ging gerade nicht. Bitte später nochmal.")});
 }
 function agNaechster(){
  AG.wurf++; agTop(); agKarte(); if(AG.wurf===1) AG.wallerIn=Math.max(AG.wallerIn,45+agZ()*70);
@@ -10551,12 +10628,13 @@ function agProbeErgebnis(ok){
  if(!ok) return agKarte(h("h2",{},"Entwischt!"),h("p",{},AG.grund||"Der Fisch ist weg."),h("p",{class:"ag-klein"},"Macht nichts, das war nur zur Probe."),weiter());
  const mass=AG_MASS[f2.id]||0, unter=f2.cm<mass, schon=agSchonzeit(f2.id), verboten=unter||schon;
  const zeige=mit=>agKarte(h("h2",{},mit===verboten?"Fast!":"Richtig!"),
-  h("p",{id:"ag-probe-text"},mit?(verboten?"Mitnehmen hätte "+agKg(AG_BONUS)+" Abzug gegeben: "+(schon?"Schonzeit.":"untermaßig."):"Mitnehmen: "+agGew(f2.kg)+" hätten gezählt.")
-   :verboten?"Zurücksetzen hätte "+agKg(AG_BONUS)+" Bonus gebracht.":"Zurücksetzen zählt nicht. Maßige Fische außerhalb der Schonzeit lieber mitnehmen."),
+  h("p",{id:"ag-probe-text"},mit?(verboten?"Mitnehmen hätte "+agP(AG_BONUS_P)+" Abzug gegeben: "+(schon?"Schonzeit.":"untermaßig."):"Mitnehmen: "+agP(agPunkte(f2))+" hätten gezählt.")
+   :verboten?"Zurücksetzen hätte "+agP(AG_BONUS_P)+" Bonus gebracht.":"Zurücksetzen zählt nicht. Maßige Fische außerhalb der Schonzeit lieber mitnehmen."),
   h("p",{class:"ag-klein"},"Im Spiel zählt das. Der Probewurf kommt nicht ins Fangbuch."),weiter());
  agKarte(h("h2",{},"Gefangen! "+f2.art+" "+f2.name+"."),
   h("img",{id:"ag-fisch",class:"ag-fisch",alt:f2.name,src:FISCH[AG.fisch.f.bild].src}),
   h("p",{class:"ag-gross"},agGew(f2.kg)+" · "+f2.cm+" cm"),
+  h("p",{class:"ag-punkte",id:"ag-punkte"},agP(agPunkte(f2))+" · "+agGroessenText(f2)),
   h("p",{class:"ag-klein",id:"ag-mass"},"Brittelmaß "+f2.name+": "+mass+" cm"),
   schon?h("p",{class:"ag-warn",id:"ag-schon"},"Schonzeit bis "+agSchonBis(f2.id)):null,
   h("p",{class:"ag-klein"},"Kleiner als das Brittelmaß oder in der Schonzeit: zurücksetzen. Sonst mitnehmen."),
@@ -10572,52 +10650,60 @@ function agErgebnis(ok){
  const geh=()=>letzter?agEnde():agNaechster();
  if(ok) AGT.jubel();
  if(ok){
-  const mass=AG_MASS[f2.id]||0, unter=f2.cm<mass, schon=agSchonzeit(f2.id), verboten=unter||schon;
-  /* Entscheidung zählt: maßige Fische mitnehmen zählt das Gewicht; untermaßige oder in der Schonzeit zurücksetzen gibt einen Bonus */
+  const mass=AG_MASS[f2.id]||0, unter=f2.cm<mass, schon=agSchonzeit(f2.id), verboten=unter||schon, punkte=agPunkte(f2), fest=agFestFaktor(f2.id)>1;
+  /* Tagesaufgabe beim Fang (zählt auch, wenn er zurückgesetzt wird) */
+  const aufgabeJetzt=agAufgabePruefen("fang",{f2},AG.erg.filter(x=>x.ok).concat([{id:f2.id,k:AG.koeder,t:AG.tiefe}]));
+  /* Entscheidung zählt: maßige Fische mitnehmen bringt die Punkte; untermaßige oder in der Schonzeit zurücksetzen gibt einen Bonus */
   const entscheide=mit=>{
    let wert=0, text="";
-   if(mit&&!verboten){wert=f2.kg}
-   else if(mit){wert=-AG_BONUS; text=(schon?"In der Schonzeit mitgenommen":"Untermaßig mitgenommen")+": zählt nicht, "+agKg(AG_BONUS)+" Abzug."}
-   else if(verboten){wert=AG_BONUS; text="Waidgerecht zurückgesetzt: "+agKg(AG_BONUS)+" Bonus."}
+   if(mit&&!verboten){wert=punkte}
+   else if(mit){wert=-AG_BONUS_P; text=(schon?"In der Schonzeit mitgenommen":"Untermaßig mitgenommen")+": zählt nicht, "+agP(AG_BONUS_P)+" Abzug."}
+   else if(verboten){wert=AG_BONUS_P; text="Waidgerecht zurückgesetzt: +"+agP(AG_BONUS_P)+"."}
    else text="Zurückgesetzt: zählt nicht, steht aber im Fangbuch.";
-   AG.summe=Math.max(0,Math.round((AG.summe+wert)*100)/100);
-   AG.erg.push({ok:true,name:f2.name,kg:f2.kg,cm:f2.cm,mit,unter,schon,wert});
+   AG.summe=Math.max(0,AG.summe+wert);
+   AG.erg.push({ok:true,id:f2.id,name:f2.name,kg:f2.kg,cm:f2.cm,mit,unter,schon,wert,p:punkte,k:AG.koeder,t:AG.tiefe});
    agBuchEintrag({d:today(),id:f2.id,kg:f2.kg,cm:f2.cm,k:AG.koeder,t:AG.tiefe,z:AG.tz,r:!mit});
+   if(agAufgabePruefen("zurueck",{f2,mit,verboten})) text=(text?text+" ":"")+"Tagesaufgabe geschafft: +"+agP(AG_AUFGABE_P)+".";
    AG.meldung=text; agTop(); geh();
   };
   agKarte(h("h2",{},"Petri Heil! "+f2.art+" "+f2.name+"."),
    h("img",{id:"ag-fisch",class:"ag-fisch",alt:f2.name,src:FISCH[AG.fisch.f.bild].src}),
    h("p",{class:"ag-gross"},agGew(f2.kg)+" · "+f2.cm+" cm"),
+   h("p",{class:"ag-punkte",id:"ag-punkte"},verboten?"Zurücksetzen: +"+agP(AG_BONUS_P)+". Mitnehmen: "+agP(AG_BONUS_P)+" Abzug.":agP(punkte)+" · "+agGroessenText(f2)+(fest?" Zum Fest doppelt.":"")),
    h("p",{class:"ag-klein",id:"ag-mass"},"Brittelmaß "+f2.name+": "+mass+" cm"),
    schon?h("p",{class:"ag-warn",id:"ag-schon"},"Schonzeit bis "+agSchonBis(f2.id)):null,
    neuFang?h("p",{class:"ag-rekord",id:"ag-rekord"},"Neuer Rekord: größter Fang!"):null,
-   h("p",{class:"ag-klein"},"Gesamt: "+agKg(AG.summe)),
+   aufgabeJetzt?h("p",{class:"ag-rekord",id:"ag-aufgabe-ok"},"✓ Tagesaufgabe geschafft: +"+agP(AG_AUFGABE_P)):null,
+   h("p",{class:"ag-klein"},"Bisher: "+agP(AG.summe)),
    h("div",{class:"ag-knoepfe"},btn("ag-weiter","Mitnehmen · "+weiterText,()=>entscheide(true),"primary voll"),
     btn("ag-zurueck","Zurücksetzen · "+weiterText,()=>entscheide(false))),
    letzter?null:agKoederWahl(),letzter?null:agTiefeWahl());
  }else{
   AG.erg.push({ok:false});
   agKarte(h("h2",{},"Entwischt!"),h("p",{},AG.grund||"Der Fisch ist weg."),
-   h("p",{class:"ag-klein"},"Gesamt: "+agKg(AG.summe)),h("div",{class:"ag-knoepfe"},btn("ag-weiter",weiterText,geh,"primary voll")),letzter?null:agKoederWahl(),letzter?null:agTiefeWahl());
+   h("p",{class:"ag-klein"},"Bisher: "+agP(AG.summe)),h("div",{class:"ag-knoepfe"},btn("ag-weiter",weiterText,geh,"primary voll")),letzter?null:agKoederWahl(),letzter?null:agTiefeWahl());
  }
 }
 function agEnde(){
- const rec=agLesen(), n=AG.erg.filter(x=>x.ok).length, summe=Math.round(AG.summe*10)/10;
+ agAufgabePruefen("ende");   /* Aufgaben fürs Rundenende, etwa „80 Punkte in einer Runde“ */
+ const rec=agLesen(), n=AG.erg.filter(x=>x.ok).length, summe=Math.max(0,Math.round(AG.summe));
  const wertung=agWertungTeil();
  if(wertung&&agWertIch()&&agWertungAn()&&summe>0) agWertungSenden(summe).then(()=>setTimeout(()=>wertung.zeichne&&wertung.zeichne(),250));
  let endeKarte=[];
- const rekord=summe>rec.beste&&summe>0; if(rekord) rec.beste=summe; rec.runden++; agSpeichern(rec);
- const groesster=AG.erg.filter(x=>x.ok).sort((a,b)=>b.kg-a.kg)[0];
+ const rekord=summe>rec.besteP&&summe>0; if(rekord) rec.besteP=summe; rec.runden++; agSpeichern(rec);
+ const bester=AG.erg.filter(x=>x.ok&&x.mit&&x.wert>0).sort((a,b)=>b.p-a.p)[0], kg=AG.erg.filter(x=>x.ok&&x.mit&&x.wert>0).reduce((a,x)=>a+x.kg,0);
  AG.phase="ende"; agAnsage("");
- const text="🎣 Stammtisch-Angeln: "+agKg(summe)+" in "+ANGEL_WUERFE+" Würfen"+(groesster?". Größter Fang: "+groesster.name+" "+agGew(groesster.kg)+" ("+groesster.cm+" cm)":"")+". Schaffst du mehr?";
+ const text="🎣 Stammtisch-Angeln: "+agP(summe)+" in "+ANGEL_WUERFE+" Würfen"+(bester?". Bester Fang: "+bester.name+" mit "+bester.cm+" cm ("+agP(bester.p)+")":"")+". Schaffst du mehr?";
  endeKarte=[h("h2",{},n?"Runde beendet":"Heute kein Glück"),
-  h("p",{class:"ag-gross",id:"ag-summe"},agKg(summe)),
+  h("p",{class:"ag-gross",id:"ag-summe"},agP(summe)),
+  kg>0?h("p",{class:"ag-klein",id:"ag-gewicht"},"Mitgenommen: "+agGew(kg)):null,
   rekord?h("p",{class:"ag-rekord",id:"ag-rekord"},"Neuer Rekord: beste Runde!"):null,
+  AG.aufgabe?h("p",{class:"ag-rekord",id:"ag-aufgabe-ok"},"✓ Tagesaufgabe geschafft: +"+agP(AG_AUFGABE_P)):null,
   h("ul",{class:"ag-liste"},AG.erg.map((x,i)=>h("li",{class:x.ok&&x.wert>0?"":"leer"},h("span",{},(i+1)+"."),
-   h("span",{},!x.ok?"entwischt":x.name+(x.mit?x.schon?" (Schonzeit)":x.unter?" (untermaßig)":"":x.unter||x.schon?" (zurück, Bonus)":" (zurück)")),
-   h("b",{},!x.ok?"–":x.wert<0?"−"+agKg(-x.wert):x.mit?agGew(x.kg):x.wert>0?"+"+agKg(x.wert):"–")))),
+   h("span",{},!x.ok?"entwischt":x.name+(x.mit?x.schon?" (Schonzeit)":x.unter?" (untermaßig)":", "+x.cm+" cm":x.unter||x.schon?" (zurück, Bonus)":" (zurück)")),
+   h("b",{},!x.ok?"–":x.wert<0?"−"+agP(-x.wert):x.wert>0?"+"+agP(x.wert):"–")))),
   AG.meldung?h("p",{class:"ag-klein"},AG.meldung):null,
-  h("p",{class:"ag-klein"},"Beste Runde: "+agKg(rec.beste)+(rec.fang?" · Größter Fang: "+rec.fang.name+" "+agGew(rec.fang.kg):"")),
+  h("p",{class:"ag-klein"},"Beste Runde: "+agP(rec.besteP)+(rec.fang?" · Größter Fang: "+rec.fang.name+" "+agGew(rec.fang.kg):"")),
   wertung,
   h("div",{class:"ag-knoepfe"},
    btn("ag-nochmal","Neue Runde",agIntro,"primary voll"),
