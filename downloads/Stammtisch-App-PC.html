@@ -5824,6 +5824,26 @@ function zweiteStufeKarte(){
   },"primary",z.laeuft?{disabled:true}:undefined),
   btn("mfa-ab","Abbrechen",()=>{z.neu=null; z.code=""; z.fehler=""; render()}));
  teile.push(h("div",{class:"small",id:"mfa-sperre",style:"border-top:1px solid var(--line);padding-top:8px"},"Sperre: Nach "+min+" Minuten ohne Nutzung sperrt sich die App auf diesem Gerät. Entsperren mit dem Code"+(z.status&&z.status.aktiv?".":" oder, solange keine zweite Stufe eingerichtet ist, mit dem Passwort.")));
+ /* Entsperren ohne Netz (Fischteich): das Passwort wird dann nur auf diesem Gerät geprüft */
+ if(api.offlineStand){
+  const o=api.offlineStand(), oz=state.offl||(state.offl={pw:"",laeuft:false,fehler:""});
+  const einrichten=()=>{
+   if(navigator.onLine===false) return toast("Das Einrichten geht nur mit Internet.");
+   if(!oz.pw){oz.fehler="Bitte dein Passwort eingeben."; return render()}
+   oz.laeuft=true; oz.fehler=""; render();
+   api.offlineEinrichten(oz.pw).then(()=>{oz.pw=""; oz.laeuft=false; toast("Eingerichtet. Ohne Netz entsperrst du jetzt mit deinem Passwort."); render()},
+    e=>{oz.laeuft=false; oz.pw=""; oz.fehler=e&&e.code==="unavailable"?"Keine Verbindung. Bitte Internet prüfen.":e&&e.code==="kein-crypto"?"Dieses Gerät kann das leider nicht.":e&&e.code==="keine-mail"?"Bitte einmal ab- und wieder anmelden.":"Das Passwort stimmt nicht."; render()});
+  };
+  teile.push(h("div",{id:"offline-sperre",style:"border-top:1px solid var(--line);padding-top:8px"},
+   h("b",{},"Entsperren ohne Netz"),
+   h("div",{class:"small"},"Für Abende ohne Netz, zum Beispiel am Fischteich: Ist die App gesperrt, entsperrst du sie mit deinem Passwort. Es wird nur auf diesem Gerät geprüft."),
+   o?h("div",{class:o.gesperrt?"bad":"good",id:"offline-an"},o.gesperrt?"Nach 5 falschen Versuchen ohne Netz gesperrt. Neu einrichten hebt das auf.":"✓ Auf diesem Gerät eingerichtet"+(o.seit?" (seit "+dlong(new Date(o.seit-new Date(o.seit).getTimezoneOffset()*60000).toISOString().slice(0,10))+")":"")+".")
+    :h("div",{class:"small",id:"offline-aus"},"Auf diesem Gerät noch nicht eingerichtet. Einmal mit Netz das Passwort eingeben:"),
+   h("label",{class:"field"},h("span",{},"Passwort"),h("input",{type:"password",id:"offline-pw",autocomplete:"current-password",value:oz.pw,oninput:e=>{oz.pw=e.target.value},onkeydown:e=>{if(e.key==="Enter") einrichten()}})),
+   oz.fehler?h("div",{class:"bad",role:"alert",id:"offline-fehler"},oz.fehler):null,
+   btn("offline-ein",oz.laeuft?"Wird geprüft …":o?"Neu einrichten":"Einrichten",einrichten,o?"":"primary",oz.laeuft?{disabled:true}:undefined),
+   o?confirmButton("offline-weg","Ausschalten","Entsperren ohne Netz auf diesem Gerät ausschalten?",()=>{api.offlineAus(); toast("Ausgeschaltet."); render()}):null));
+ }
  return mitOeffnen(()=>{if(!z.status) laden()},klapp("zweite","Zweite Stufe und Sperre",h("div",{class:"pad form",id:"mfa-karte"},...teile)));
 }
 function abmeldenKarte(){
@@ -5855,14 +5875,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="23.12.2026, 13:45 Uhr";
+const APP_STAND="24.12.2026, 08:38 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.16.5";
+const APP_VERSION="3.16.6";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;

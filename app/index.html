@@ -174,6 +174,52 @@ window.STK_FREI=true; window.STK_ONLINE=true;
   if(!istKassier()) return Promise.reject({code:"permission-denied"});
   return tokenJetzt().then(function(t){return holeJson("/auth/v1/factors/"+id,{token:t,method:"DELETE"})}).then(function(){S.mfa=null; speichereS(); return tokenErneuern().then(function(){return true})});
  }
+ /* ---------- Entsperren ohne Netz (zum Beispiel am Fischteich): Ohne Netz prüft die App das Passwort des Kassiers auf diesem Gerät.
+    Gespeichert ist nicht das Passwort, sondern ein Prüfwert (PBKDF2-SHA-256, 400 000 Runden, eigenes Salz). Er entsteht nur, wenn die
+    Datenbank das Passwort mit Netz bestätigt hat. Nach 5 falschen Versuchen geht es erst wieder mit Netz. ---------- */
+ var OFFL="stammtisch-kassier-offline", OFFL_FEHL="stammtisch-kassier-offline-fehl", OFFL_RUNDEN=400000, OFFL_MAX=5;
+ function offlineDaten(){try{var d=JSON.parse(localStorage.getItem(OFFL)); return d&&d.wert&&d.salz?d:null}catch(e){return null}}
+ function offlineFehl(){try{return +localStorage.getItem(OFFL_FEHL)||0}catch(e){return 0}}
+ function zuB64(u){var t=""; for(var i=0;i<u.length;i++) t+=String.fromCharCode(u[i]); return btoa(t)}
+ function vonB64(t){var x=atob(t), u=new Uint8Array(x.length); for(var i=0;i<x.length;i++) u[i]=x.charCodeAt(i); return u}
+ function offlineMoeglich(){return !!(window.crypto&&window.crypto.subtle&&window.crypto.getRandomValues&&window.TextEncoder)}
+ function pruefwert(pw,salz,runden){
+  var c=window.crypto.subtle;
+  return c.importKey("raw",new TextEncoder().encode(pw),{name:"PBKDF2"},false,["deriveBits"]).then(function(k){
+   return c.deriveBits({name:"PBKDF2",salt:salz,iterations:runden,hash:"SHA-256"},k,256)}).then(function(b){return new Uint8Array(b)});
+ }
+ function offlineMerken(pw){
+  if(!pw||!offlineMoeglich()||!istKassier()) return Promise.resolve(false);
+  var salz=window.crypto.getRandomValues(new Uint8Array(16));
+  return pruefwert(pw,salz,OFFL_RUNDEN).then(function(h){
+   try{localStorage.setItem(OFFL,JSON.stringify({salz:zuB64(salz),runden:OFFL_RUNDEN,wert:zuB64(h),seit:Date.now()})); localStorage.removeItem(OFFL_FEHL)}catch(e){return false}
+   return true;
+  },function(){return false});
+ }
+ function offlinePruefen(pw){
+  var d=offlineDaten(); if(!d) return Promise.reject({code:"nicht-eingerichtet"});
+  if(!offlineMoeglich()) return Promise.reject({code:"kein-crypto"});
+  var fehl=offlineFehl(); if(fehl>=OFFL_MAX) return Promise.reject({code:"zu-oft"});
+  return pruefwert(pw,vonB64(d.salz),d.runden||OFFL_RUNDEN).then(function(h){
+   var soll=vonB64(d.wert), diff=h.length^soll.length; for(var i=0;i<h.length&&i<soll.length;i++) diff|=h[i]^soll[i];
+   if(!diff){try{localStorage.removeItem(OFFL_FEHL)}catch(e){} return true}
+   try{localStorage.setItem(OFFL_FEHL,String(fehl+1))}catch(e){}
+   throw {code:fehl+1>=OFFL_MAX?"zu-oft":"falsch",rest:OFFL_MAX-fehl-1};
+  });
+ }
+ function offlineStand(){var d=offlineDaten(); return d?{seit:d.seit||0,gesperrt:offlineFehl()>=OFFL_MAX}:null}
+ function offlineEinrichten(pw){
+  if(!istKassier()) return Promise.reject({code:"permission-denied"});
+  if(!offlineMoeglich()) return Promise.reject({code:"kein-crypto"});
+  if(!pw) return Promise.reject({code:"leer"});
+  if(!S.mail) return Promise.reject({code:"keine-mail"});
+  /* Passwort von der Datenbank bestätigen lassen. Die dabei entstehende Anmeldung wird gleich wieder beendet, nur diese (scope=local). */
+  return holeJson("/auth/v1/token?grant_type=password",{body:{email:S.mail,password:pw}}).then(function(j){
+   if(j&&j.access_token) holeJson("/auth/v1/logout?scope=local",{token:j.access_token,body:{}}).catch(function(){});
+   return offlineMerken(pw).then(function(ok){if(!ok) throw {code:"kein-crypto"}; return true});
+  });
+ }
+ function offlineAus(){try{localStorage.removeItem(OFFL); localStorage.removeItem(OFFL_FEHL)}catch(e){} return true}
  /* ---------- Sperre: Nach 30 Minuten ohne Nutzung (auch nach dem Wiederöffnen) fragt die App den Kassier nach dem Code,
     ohne zweite Stufe nach dem Passwort. Die Daten bleiben dabei auf dem Gerät, sind aber verdeckt. ---------- */
  var SPERRE_MS=30*60*1000, AKTIV="stammtisch-kassier-aktiv", gesperrt=false, aktivGeschrieben=0;
@@ -183,6 +229,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  function zeigeSperre(){
   if(gesperrt) return Promise.resolve(); gesperrt=true;
   return new Promise(function(fertig){
+   var ohneNetz=navigator.onLine===false;
    var bau=function(){
     var alt=document.getElementById("stk-sperre"); if(alt) alt.remove();
     var el=function(tag,att,text){var e=document.createElement(tag); for(var k in (att||{})) e.setAttribute(k,att[k]); if(text!=null) e.textContent=text; return e};
@@ -190,29 +237,53 @@ window.STK_FREI=true; window.STK_ONLINE=true;
     var st=document.createElement("style"); st.textContent=css().replace(/#stk-login/g,"#stk-sperre")+"#stk-sperre{z-index:100000}"; ov.appendChild(st);
     var box=el("div",{"class":"box"}); ov.appendChild(box);
     box.appendChild(el("h1",{},"Gesperrt"));
-    var mitCode=!!S.mfa;
-    box.appendChild(el("p",{},"30 Minuten ohne Nutzung. "+(mitCode?"Gib den Code aus deiner Authenticator-App ein.":"Gib dein Passwort ein.")));
+    var od=ohneNetz?offlineDaten():null, zuOft=ohneNetz&&!!od&&offlineFehl()>=OFFL_MAX, mitCode=!ohneNetz&&!!S.mfa;
+    var text=!ohneNetz?"30 Minuten ohne Nutzung. "+(mitCode?"Gib den Code aus deiner Authenticator-App ein.":"Gib dein Passwort ein.")
+     :zuOft?"Kein Netz. Nach 5 falschen Versuchen geht das Entsperren nur noch mit Netz."
+     :od?"30 Minuten ohne Nutzung, kein Netz: Gib dein Passwort ein. Es wird nur auf diesem Gerät geprüft."
+     :"Kein Netz. Entsperren ohne Netz ist auf diesem Gerät nicht eingerichtet. Mit Netz geht es wieder (Code oder Passwort). Einrichten: Zahnrad, „Zweite Stufe und Sperre“.";
+    box.appendChild(el("p",{id:"sperre-text"},text));
     var fe=el("div",{"class":"fehler",id:"sperre-fehler",role:"alert"},""); box.appendChild(fe);
     var zeigeFehler=function(t){fe.textContent=t; fe.style.display=t?"block":"none"};
-    box.appendChild(el("label",{"for":"sperre-eingabe"},mitCode?"Code (6 Ziffern)":"Passwort"));
-    var inp=el("input",mitCode?{id:"sperre-eingabe",type:"text",inputmode:"numeric",autocomplete:"one-time-code",maxlength:"8"}:{id:"sperre-eingabe","class":"mail",type:"password",autocomplete:"current-password"}); box.appendChild(inp);
-    var ok=el("button",{id:"sperre-ok",type:"button"},"Entsperren"); box.appendChild(ok);
-    var ab=el("button",{id:"sperre-ab",type:"button","class":"leise"},"Abmelden"); box.appendChild(ab);
-    var los=function(){
-     var w=inp.value; if(!w) return zeigeFehler(mitCode?"Bitte den Code eingeben.":"Bitte das Passwort eingeben.");
-     zeigeFehler(""); ok.disabled=true; ok.textContent="Einen Moment …";
-     var weg=mitCode?mfaPruefen(S.mfa,w):holeJson("/auth/v1/token?grant_type=password",{body:{email:S.mail||"",password:w}}).then(function(j){
-      sitzungSetzen(j); if(faktorenVon(j.user).some(function(f){return f.status==="verified"})){S.mfa=faktorenVon(j.user).filter(function(f){return f.status==="verified"})[0].id; speichereS(); throw {code:"mfa"}}});
-     weg.then(function(){gesperrt=false; merkeAktiv(true); ov.remove(); fertig()},function(e){
-      ok.disabled=false; ok.textContent="Entsperren";
-      if(e&&e.code==="mfa"){ov.remove(); gesperrt=false; zeigeSperre().then(fertig); return}
-      zeigeFehler(e&&e.code==="unavailable"?"Keine Verbindung. Bitte Internet prüfen.":mitCode?"Der Code stimmt nicht. Bitte den aktuellen Code eingeben.":"Das Passwort stimmt nicht.");
-     });
-    };
-    ok.addEventListener("click",los); inp.addEventListener("keydown",function(e){if(e.key==="Enter") los()});
-    ab.addEventListener("click",function(){abmelden()});
-    document.body.appendChild(ov); setTimeout(function(){try{inp.focus()}catch(e){}},50);
+    var offen=function(){gesperrt=false; merkeAktiv(true); window.removeEventListener("online",netzDa); ov.remove(); fertig()};
+    if(ohneNetz&&(!od||zuOft)){
+     /* ohne Prüfwert geht es nur mit Netz; kein „Abmelden“, sonst kommt man bis zum nächsten Netz gar nicht mehr hinein */
+     var nv=el("button",{id:"sperre-netz",type:"button"},"Mit Netz nochmal versuchen"); box.appendChild(nv);
+     nv.addEventListener("click",function(){ohneNetz=navigator.onLine===false; if(ohneNetz) zeigeFehler("Noch kein Netz."); else bau()});
+    }else{
+     box.appendChild(el("label",{"for":"sperre-eingabe"},mitCode?"Code (6 Ziffern)":"Passwort"));
+     var inp=el("input",mitCode?{id:"sperre-eingabe",type:"text",inputmode:"numeric",autocomplete:"one-time-code",maxlength:"8"}:{id:"sperre-eingabe","class":"mail",type:"password",autocomplete:"current-password"}); box.appendChild(inp);
+     var ok=el("button",{id:"sperre-ok",type:"button"},"Entsperren"); box.appendChild(ok);
+     var los=function(){
+      var w=inp.value; if(!w) return zeigeFehler(mitCode?"Bitte den Code eingeben.":"Bitte das Passwort eingeben.");
+      zeigeFehler(""); ok.disabled=true; ok.textContent="Einen Moment …";
+      if(ohneNetz){
+       offlinePruefen(w).then(offen,function(e){
+        ok.disabled=false; ok.textContent="Entsperren"; inp.value="";
+        if(e&&(e.code==="zu-oft"||e.code==="nicht-eingerichtet")){bau(); return}
+        zeigeFehler(e&&e.code==="kein-crypto"?"Dieses Gerät kann ohne Netz nicht entsperren.":"Das Passwort stimmt nicht. Noch "+e.rest+(e.rest===1?" Versuch":" Versuche")+" ohne Netz.");
+       });
+       return;
+      }
+      var weg=mitCode?mfaPruefen(S.mfa,w):holeJson("/auth/v1/token?grant_type=password",{body:{email:S.mail||"",password:w}}).then(function(j){
+       sitzungSetzen(j); if(faktorenVon(j.user).some(function(f){return f.status==="verified"})){S.mfa=faktorenVon(j.user).filter(function(f){return f.status==="verified"})[0].id; speichereS(); throw {code:"mfa"}}
+       offlineMerken(w);});
+      weg.then(function(){try{localStorage.removeItem(OFFL_FEHL)}catch(e){} offen()},function(e){
+       ok.disabled=false; ok.textContent="Entsperren";
+       if(e&&e.code==="mfa"){window.removeEventListener("online",netzDa); ov.remove(); gesperrt=false; zeigeSperre().then(fertig); return}
+       if(e&&e.code==="unavailable"){ohneNetz=true; bau(); return}   /* doch kein Netz: auf dem Gerät prüfen */
+       zeigeFehler(mitCode?"Der Code stimmt nicht. Bitte den aktuellen Code eingeben.":"Das Passwort stimmt nicht.");
+      });
+     };
+     ok.addEventListener("click",los); inp.addEventListener("keydown",function(e){if(e.key==="Enter") los()});
+     setTimeout(function(){try{inp.focus()}catch(e){}},50);
+    }
+    if(!ohneNetz){var ab=el("button",{id:"sperre-ab",type:"button","class":"leise"},"Abmelden"); box.appendChild(ab); ab.addEventListener("click",function(){abmelden()})}
+    document.body.appendChild(ov);
    };
+   /* kommt das Netz zurück, während nur „Mit Netz nochmal versuchen“ geht: gleich wieder normal entsperren */
+   var netzDa=function(){if(ohneNetz&&(!offlineDaten()||offlineFehl()>=OFFL_MAX)){ohneNetz=false; bau()}};
+   window.addEventListener("online",netzDa);
    if(document.body) bau(); else document.addEventListener("DOMContentLoaded",bau);
   });
  }
@@ -294,12 +365,13 @@ window.STK_FREI=true; window.STK_ONLINE=true;
       var zur=el("button",{id:"login-zurueck",type:"button","class":"leise"},nurKassier?"Zurück":"Zurück zur Code-Eingabe"); box.appendChild(zur);
       var los2=function(){
        if(!mail.value.trim()||!pw.value) return zeigeFehler("Bitte E-Mail und Passwort eingeben.");
+       var pwWert=pw.value;
        zeigeFehler(""); ok2.disabled=true; ok2.textContent="Einen Moment …";
        holeJson("/auth/v1/token?grant_type=password",{body:{email:mail.value.trim(),password:pw.value}}).then(function(j){
         S={rolle:"kassier",token:j.access_token,refresh:j.refresh_token,bis:Date.now()+((j.expires_in||3600)-60)*1000,mail:mail.value.trim()}; speichereS();
         var rolleOk=function(){
          return holeJson("/rest/v1/rpc/stk_rolle",{token:S.token,body:{}}).then(function(r){
-          if(r&&r.kassier){try{localStorage.removeItem(MEIN)}catch(e){} merkeAktiv(true); fertig(); return}
+          if(r&&r.kassier){try{localStorage.removeItem(MEIN)}catch(e){} merkeAktiv(true); offlineMerken(pwWert); fertig(); return}
           S=null; speichereS(); ok2.disabled=false; ok2.textContent="Anmelden"; zeigeFehler("Dieses Konto ist nicht als Kassier eingetragen.");
          });
         };
@@ -375,7 +447,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  function abmelden(){
   var t=S&&S.rolle==="mitglied"?S.token:null;
   if(t) try{holeJson("/rest/v1/rpc/stk_abmelden",{body:{p_token:t}}).catch(function(){})}catch(e){}
-  S=null; speichereS(); try{localStorage.removeItem(MEIN); localStorage.removeItem("karpfen-fcode")}catch(e){}
+  S=null; speichereS(); try{localStorage.removeItem(MEIN); localStorage.removeItem("karpfen-fcode"); localStorage.removeItem(OFFL); localStorage.removeItem(OFFL_FEHL)}catch(e){}
   /* eigene Daten und der Entwurf einer Meldung (kann Daten anderer enthalten) bleiben nicht auf dem Gerät */
   try{localStorage.removeItem("karpfen-meine-daten"); localStorage.removeItem("karpfen-meldung")}catch(e){}
   neuLaden();
@@ -515,7 +587,8 @@ window.STK_FREI=true; window.STK_ONLINE=true;
  }
  document.addEventListener("visibilitychange",hinweiseWeg);
  window.STK_ONLINE_API={push:push,geraete:geraete,geraeteAbmelden:geraeteAbmelden,abmelden:abmelden,spitzname:spitzname,zusage:zusage,beitrag:beitrag,beleg:beleg,angeln:angeln,abstimmen:abstimmen,meineStimmen:meineStimmen,freigabe:freigabe,meineDaten:meineDaten,meldungSenden:meldungSenden,mitgliedSchreiben:function(){return !istKassier()&&!!(S&&S.token)},mitglied:function(){return !!S&&S.rolle==="mitglied"&&!!S.token},
-  mfaStatus:mfaStatus,mfaEinrichten:mfaEinrichten,mfaBestaetigen:mfaPruefen,mfaEntfernen:mfaEntfernen,sperreMinuten:SPERRE_MS/60000};
+  mfaStatus:mfaStatus,mfaEinrichten:mfaEinrichten,mfaBestaetigen:mfaPruefen,mfaEntfernen:mfaEntfernen,sperreMinuten:SPERRE_MS/60000,
+  offlineStand:offlineStand,offlineEinrichten:offlineEinrichten,offlineAus:offlineAus};
 
  /* ---------- Prüfung beim Start ---------- */
  var angemeldet;
@@ -6493,6 +6566,26 @@ function zweiteStufeKarte(){
   },"primary",z.laeuft?{disabled:true}:undefined),
   btn("mfa-ab","Abbrechen",()=>{z.neu=null; z.code=""; z.fehler=""; render()}));
  teile.push(h("div",{class:"small",id:"mfa-sperre",style:"border-top:1px solid var(--line);padding-top:8px"},"Sperre: Nach "+min+" Minuten ohne Nutzung sperrt sich die App auf diesem Gerät. Entsperren mit dem Code"+(z.status&&z.status.aktiv?".":" oder, solange keine zweite Stufe eingerichtet ist, mit dem Passwort.")));
+ /* Entsperren ohne Netz (Fischteich): das Passwort wird dann nur auf diesem Gerät geprüft */
+ if(api.offlineStand){
+  const o=api.offlineStand(), oz=state.offl||(state.offl={pw:"",laeuft:false,fehler:""});
+  const einrichten=()=>{
+   if(navigator.onLine===false) return toast("Das Einrichten geht nur mit Internet.");
+   if(!oz.pw){oz.fehler="Bitte dein Passwort eingeben."; return render()}
+   oz.laeuft=true; oz.fehler=""; render();
+   api.offlineEinrichten(oz.pw).then(()=>{oz.pw=""; oz.laeuft=false; toast("Eingerichtet. Ohne Netz entsperrst du jetzt mit deinem Passwort."); render()},
+    e=>{oz.laeuft=false; oz.pw=""; oz.fehler=e&&e.code==="unavailable"?"Keine Verbindung. Bitte Internet prüfen.":e&&e.code==="kein-crypto"?"Dieses Gerät kann das leider nicht.":e&&e.code==="keine-mail"?"Bitte einmal ab- und wieder anmelden.":"Das Passwort stimmt nicht."; render()});
+  };
+  teile.push(h("div",{id:"offline-sperre",style:"border-top:1px solid var(--line);padding-top:8px"},
+   h("b",{},"Entsperren ohne Netz"),
+   h("div",{class:"small"},"Für Abende ohne Netz, zum Beispiel am Fischteich: Ist die App gesperrt, entsperrst du sie mit deinem Passwort. Es wird nur auf diesem Gerät geprüft."),
+   o?h("div",{class:o.gesperrt?"bad":"good",id:"offline-an"},o.gesperrt?"Nach 5 falschen Versuchen ohne Netz gesperrt. Neu einrichten hebt das auf.":"✓ Auf diesem Gerät eingerichtet"+(o.seit?" (seit "+dlong(new Date(o.seit-new Date(o.seit).getTimezoneOffset()*60000).toISOString().slice(0,10))+")":"")+".")
+    :h("div",{class:"small",id:"offline-aus"},"Auf diesem Gerät noch nicht eingerichtet. Einmal mit Netz das Passwort eingeben:"),
+   h("label",{class:"field"},h("span",{},"Passwort"),h("input",{type:"password",id:"offline-pw",autocomplete:"current-password",value:oz.pw,oninput:e=>{oz.pw=e.target.value},onkeydown:e=>{if(e.key==="Enter") einrichten()}})),
+   oz.fehler?h("div",{class:"bad",role:"alert",id:"offline-fehler"},oz.fehler):null,
+   btn("offline-ein",oz.laeuft?"Wird geprüft …":o?"Neu einrichten":"Einrichten",einrichten,o?"":"primary",oz.laeuft?{disabled:true}:undefined),
+   o?confirmButton("offline-weg","Ausschalten","Entsperren ohne Netz auf diesem Gerät ausschalten?",()=>{api.offlineAus(); toast("Ausgeschaltet."); render()}):null));
+ }
  return mitOeffnen(()=>{if(!z.status) laden()},klapp("zweite","Zweite Stufe und Sperre",h("div",{class:"pad form",id:"mfa-karte"},...teile)));
 }
 function abmeldenKarte(){
@@ -6524,14 +6617,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="23.12.2026, 13:45 Uhr";
+const APP_STAND="24.12.2026, 08:38 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.16.5";
+const APP_VERSION="3.16.6";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
