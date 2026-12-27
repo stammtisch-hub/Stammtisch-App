@@ -258,6 +258,28 @@ main{padding:12px 14px 116px}
 .text{white-space:pre-wrap;overflow-wrap:anywhere}
 .text.kurz3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
 .weiter{margin-top:2px;color:var(--accent,#2f6b4f);font-weight:600}
+.reiter{margin-bottom:10px}
+.chat .chat-liste{display:flex;flex-direction:column;gap:5px;padding:8px 12px 10px}
+.chat-tag{align-self:center;font-size:.75rem;color:var(--muted);background:var(--soft);border-radius:999px;padding:2px 10px;margin:8px 0 2px}
+.cm{max-width:84%;align-self:flex-start;background:var(--soft);border-radius:14px 14px 14px 4px;padding:6px 10px 5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cm.folge{margin-top:-2px;border-top-left-radius:6px}
+.cm.ich{align-self:flex-end;background:#d6ebdd;border-radius:14px 14px 4px 14px}
+.cm.ich.folge{border-top-right-radius:6px}
+.cm-von{font-weight:700;font-size:.8rem;margin-bottom:1px}
+.cm-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35}
+.cm.weg .cm-text{font-style:italic;color:var(--muted)}
+.cm-zeit{font-size:.7rem;color:var(--muted);text-align:right;margin-top:2px}
+.cm-reakt{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.cm-reakt button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:1px 8px;font-size:.82rem;min-height:0;line-height:1.5}
+.cm-reakt button.mein{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.cm-aktion{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center;cursor:default}
+.cm-aktion .emo{font-size:1.25rem;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 9px;min-height:0;line-height:1.2}
+.cm-leser{flex-basis:100%;color:var(--muted)}
+.chat-eingabe{display:flex;gap:8px;align-items:flex-end;padding:10px 12px 14px;border-top:1px solid var(--line)}
+.chat-eingabe textarea{flex:1;resize:none;min-height:44px;max-height:140px;line-height:1.35}
+.chat-eingabe .btn{flex:none;min-height:44px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cm.ich{background:#1f3b2b}:root:not([data-theme="light"]) .cm-von{filter:brightness(1.7) saturate(.85)}}
+:root[data-theme="dark"] .cm.ich{background:#1f3b2b}:root[data-theme="dark"] .cm-von{filter:brightness(1.7) saturate(.85)}
 .leer{text-align:center;padding:12px 16px 18px;color:var(--muted)}
 .leer p{margin:0}
 /* eine Knopfform für alles */
@@ -3284,8 +3306,8 @@ const kjZusatz=m=>{const l=zusatzListe(m); return l.length?" ("+l.join(", ")+")"
 const vollName=m=>(spitzAnzeige&&spitzVon(m)||amtlich(m))+kjZusatz(m);
 const MONATE=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 
-const NAV={start:["start","unterwegs","ausflug","mitglieder","meldung","uebernehmen","strichliste","konto","geburtstage","fischerei"],abstimmungen:["abstimmungen"],anwesenheit:["abend","monat"],termine:["termine"],mitteilungen:["mitteilungen"],kassa:["offen","kassabuch","dorffest","buchungen","versorger","kassa","bericht"]};
-const SEITEN_MITGLIED=["meldung","start","ausflug","abend","termine","mitteilungen","versorger","einstellungen","mitglieder","strichliste","konto","geburtstage","fischerei","unterwegs","abstimmungen"];
+const NAV={start:["start","unterwegs","ausflug","mitglieder","meldung","uebernehmen","strichliste","konto","geburtstage","fischerei"],abstimmungen:["abstimmungen"],anwesenheit:["abend","monat"],termine:["termine"],mitteilungen:["mitteilungen","chat"],kassa:["offen","kassabuch","dorffest","buchungen","versorger","kassa","bericht"]};
+const SEITEN_MITGLIED=["meldung","start","ausflug","abend","termine","mitteilungen","chat","versorger","einstellungen","mitglieder","strichliste","konto","geburtstage","fischerei","unterwegs","abstimmungen"];
 const TEILE={abend:[["abend","Abend"],["monat","Monatsliste"]],kassa:[["offen","Kassieren"],["kassabuch","Kassabuch"],["dorffest","Dorffest"],["buchungen","Buchen"],["versorger","Versorger"],["kassa","Abschluss"]]};
 const MIT_MONAT=["abend","monat","kassabuch","buchungen","versorger","kassa","bericht"];
 const $=id=>document.getElementById(id);
@@ -3317,7 +3339,7 @@ const state={ym:today().slice(0,7),ag:{},sicherung:null,tab:null,zurueck:null,da
 let db=null,downloads=null,darf=false,owner=false,funk=false,uid=null;
 const START_BEREICHE=["Obmann","Schriftführer","Zeugwart","sonstige Funktion"];
 const PRIVAT=["abende","monate","einstellungen","ehrentage","dorffest"];    // nur Kassier (ehrentage lesen auch Funktionäre)
-const OEFF=["anwesenheit","verein","termine","mitteilungen","ausflug","design","spitznamen","bereiche"].concat(ONLINE?["zusagen","angeln","abstimmungen"]:[]);   // auch Mitglieder
+const OEFF=["anwesenheit","verein","termine","mitteilungen","ausflug","design","spitznamen","bereiche"].concat(ONLINE?["zusagen","angeln","abstimmungen","chat"]:[]);   // auch Mitglieder
 const FUNK_LIEST=["mitglieder","ehrentage"];     // zusätzlich für Funktionäre, ohne Beträge
 const FUNK_SCHREIBT=["termine","mitteilungen","ausflug","design","spitznamen","bereiche","mitglieder","ehrentage"];
 const ALLE=[...PRIVAT,...OEFF,"mitglieder"].concat(ONLINE?["meldungen"]:[]);   // meldungen: von Obmann und Schriftführer, nur für den Kassier
@@ -3882,7 +3904,7 @@ function h(tag,attrs,...kids){
  return el;
 }
 const card=(title,...kids)=>h("section",{class:"card"},title&&h("h2",{},title),...kids);
-const ICONS={"auto":"<path d=\"M3 16.5v-4.2l2.2-5.3h13.6l2.2 5.3v4.2z\"/><path d=\"M3 12.3h18\"/><circle cx=\"7.2\" cy=\"16.8\" r=\"1.9\"/><circle cx=\"16.8\" cy=\"16.8\" r=\"1.9\"/>","schaufel":"<path d=\"M14.5 3.5l6 6\"/><path d=\"M17.5 6.5l-7.8 7.8\"/><path d=\"M9.7 14.3l-4.6.9-1.2 4.9 4.9-1.2z\"/>","fisch":"<path d=\"M3 12c3-5 9-6 13-3 1.2.9 2.2 2 3 3-.8 1-1.8 2.1-3 3-4 3-10 2-13-3z\"/><path d=\"M19 12l3-3v6z\"/><circle cx=\"8\" cy=\"11\" r=\".7\"/>","strich":"<path d=\"M5 5v14M9.5 5v14M14 5v14M18.5 5v14\"/><path d=\"M2.8 16.5L21.2 7.5\"/>","mitglieder":"<circle cx=\"8.5\" cy=\"8\" r=\"3.2\"/><path d=\"M2.5 19.5c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8\"/><circle cx=\"16.8\" cy=\"9.2\" r=\"2.6\"/><path d=\"M16.2 14.2c3 0 5.3 1.9 5.3 4.8\"/>","bus":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"12\" rx=\"2.5\"/><path d=\"M3 11h18M9 5v6M15 5v6\"/><circle cx=\"7.5\" cy=\"18.5\" r=\"1.7\"/><circle cx=\"16.5\" cy=\"18.5\" r=\"1.7\"/>","glocke":"<path d=\"M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15z\"/><path d=\"M10 21a2.2 2.2 0 004 0\"/>","start":"<path d=\"M3 10.5L12 4l9 6.5\"/><path d=\"M5.5 9.5V17h13V9.5\"/><path d=\"M10 17v-4h4v4\"/><path d=\"M3 20.5q2.25-1.6 4.5 0t4.5 0t4.5 0t4.5 0\"/>","anwesenheit":"<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M3 20c0-3.6 2.7-6 6-6 1.5 0 2.8.5 3.8 1.3\"/><path d=\"M13.5 17.5L16 20l5-5.5\"/>","termine":"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/><path d=\"M8 14h.01M12 14h.01M16 14h.01M8 17.200h.01M12 17.200h.01\"/>","megafon":"<path d=\"M4 10v4a1 1 0 001 1h3l9 4.5v-15L8 9H5a1 1 0 00-1 1z\"/><path d=\"M20 9.5a3.5 3.5 0 010 5\"/><path d=\"M7.5 15L9 20h2.5L10.5 16\"/>","kassa":"<rect x=\"3\" y=\"9\" width=\"18\" height=\"11\" rx=\"2.5\"/><circle cx=\"12\" cy=\"14.5\" r=\"2.8\"/><path d=\"M4 9l2.5-4.5h11L20 9\"/>","offen":"<path d=\"M8.5 7.5L7 3.5h10l-1.5 4\"/><path d=\"M8.5 7.5h7c3 2.5 5 5.5 5 8 0 3.5-3 5-8.5 5s-8.5-1.5-8.5-5c0-2.5 2-5.5 5-8z\"/><path d=\"M14.8 11.8a3 3 0 100 4.8M8.8 13.4h3.8M8.8 15.2h3.8\"/>","buchungen":"<path d=\"M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>","versorger":"<path d=\"M6 9h10v10a2 2 0 01-2 2H8a2 2 0 01-2-2z\"/><path d=\"M16 11.5h1.5a2.5 2.5 0 012.5 2.5v1a2.5 2.5 0 01-2.5 2.5H16\"/><path d=\"M6.5 9C3.5 9 3.5 5 6.8 5.5 7 2.5 11 2 12 4.5c2-1.5 5 0 4 2 2 .3 1.5 2.5 0 2.5\"/><path d=\"M9.5 12.5v5M12.5 12.5v5\"/>","bericht":"<rect x=\"4.5\" y=\"4.5\" width=\"15\" height=\"16.5\" rx=\"2.5\"/><path d=\"M9 3h6v3.5H9z\"/><path d=\"M8.5 17v-3M12 17v-6M15.5 17v-4.5\"/>","zahnrad":"<path d=\"M19.11 10.36L21.51 10.66L21.51 13.34L19.11 13.64L18.19 15.87L19.67 17.78L17.78 19.67L15.87 18.19L13.64 19.11L13.34 21.51L10.66 21.51L10.36 19.11L8.13 18.19L6.22 19.67L4.33 17.78L5.81 15.87L4.89 13.64L2.49 13.34L2.49 10.66L4.89 10.36L5.81 8.13L4.33 6.22L6.22 4.33L8.13 5.81L10.36 4.89L10.66 2.49L13.34 2.49L13.64 4.89L15.87 5.81L17.78 4.33L19.67 6.22L18.19 8.13z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","haken":"<path d=\"M5 12.5L9.5 17L19 7.5\"/>","kreuz":"<path d=\"M6.5 6.5l11 11M17.5 6.5l-11 11\"/>","plus":"<path d=\"M12 5v14M5 12h14\"/>","stift":"<path d=\"M4 20l1-4.5L15.5 5a2.1 2.1 0 013 3L8 18.5z\"/><path d=\"M13.5 7l3.5 3.5\"/>","muell":"<path d=\"M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 10.5v6M14 10.5v6\"/>","senden":"<path d=\"M20.5 3.5l-17 7 6.5 3 3 6.5z\"/><path d=\"M10 13.5l10.5-10\"/>","kopie":"<rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2.5\"/><path d=\"M5.5 15H5a1.5 1.5 0 01-1.5-1.5V5A1.5 1.5 0 015 3.5h8.5A1.5 1.5 0 0115 5v.5\"/>","laden":"<path d=\"M12 4v10.5M7.5 10.5L12 15l4.500-4.5\"/><path d=\"M4.5 16.5v2A1.500 1.5 0 006 20h12a1.500 1.5 0 001.5-1.5v-2\"/>","tausch":"<path d=\"M4 8.500h15l-4-4M20 15.500H5l4 4\"/>","auge":"<path d=\"M2.500 12s3.500-6.500 9.500-6.500S21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","links":"<path d=\"M14.500 5.500L8 12l6.500 6.500\"/>","rechts":"<path d=\"M9.500 5.500L16 12l-6.500 6.500\"/>","rueck":"<path d=\"M9 7l-4.500 4.500L9 16\"/><path d=\"M4.500 11.500H15a4.500 4.500 0 010 9h-3\"/>","muenzeplus":"<circle cx=\"10\" cy=\"13.5\" r=\"7\"/><path d=\"M18.5 2.5v7M15 6h7\"/><path d=\"M12 11.2a2.7 2.7 0 100 4.4M7.3 12.6h3M7.3 14.3h3\"/>","fest":"<path d=\"M12 3v2M3 12l9-7 9 7\"/><path d=\"M5 11v10M19 11v10M3 21h18\"/><path d=\"M9 21v-5a3 3 0 016 0v5\"/><path d=\"M5 12q1.75 2 3.5 0t3.5 0t3.5 0t3.5 0\"/>","abstimmung":"<rect x=\"4\" y=\"11.5\" width=\"16\" height=\"9\" rx=\"2\"/><path d=\"M8 11.5V4.5h8v7\"/><path d=\"M10 8.2l1.5 1.5 2.6-2.8\"/><path d=\"M8 16h8\"/>","kuchen":"<path d=\"M4 20.5h16M5.500 20.500v-8h13v8\"/><path d=\"M5.500 15q1.600 1.800 3.250 0t3.250 0t3.250 0t3.250 0\"/><path d=\"M12 12.500v-3.500\"/><path d=\"M12 3.500q-1.700 2 0 3.200 1.700-1.200 0-3.200z\"/>"};
+const ICONS={"auto":"<path d=\"M3 16.5v-4.2l2.2-5.3h13.6l2.2 5.3v4.2z\"/><path d=\"M3 12.3h18\"/><circle cx=\"7.2\" cy=\"16.8\" r=\"1.9\"/><circle cx=\"16.8\" cy=\"16.8\" r=\"1.9\"/>","schaufel":"<path d=\"M14.5 3.5l6 6\"/><path d=\"M17.5 6.5l-7.8 7.8\"/><path d=\"M9.7 14.3l-4.6.9-1.2 4.9 4.9-1.2z\"/>","fisch":"<path d=\"M3 12c3-5 9-6 13-3 1.2.9 2.2 2 3 3-.8 1-1.8 2.1-3 3-4 3-10 2-13-3z\"/><path d=\"M19 12l3-3v6z\"/><circle cx=\"8\" cy=\"11\" r=\".7\"/>","strich":"<path d=\"M5 5v14M9.5 5v14M14 5v14M18.5 5v14\"/><path d=\"M2.8 16.5L21.2 7.5\"/>","mitglieder":"<circle cx=\"8.5\" cy=\"8\" r=\"3.2\"/><path d=\"M2.5 19.5c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8\"/><circle cx=\"16.8\" cy=\"9.2\" r=\"2.6\"/><path d=\"M16.2 14.2c3 0 5.3 1.9 5.3 4.8\"/>","bus":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"12\" rx=\"2.5\"/><path d=\"M3 11h18M9 5v6M15 5v6\"/><circle cx=\"7.5\" cy=\"18.5\" r=\"1.7\"/><circle cx=\"16.5\" cy=\"18.5\" r=\"1.7\"/>","glocke":"<path d=\"M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15z\"/><path d=\"M10 21a2.2 2.2 0 004 0\"/>","start":"<path d=\"M3 10.5L12 4l9 6.5\"/><path d=\"M5.5 9.5V17h13V9.5\"/><path d=\"M10 17v-4h4v4\"/><path d=\"M3 20.5q2.25-1.6 4.5 0t4.5 0t4.5 0t4.5 0\"/>","anwesenheit":"<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M3 20c0-3.6 2.7-6 6-6 1.5 0 2.8.5 3.8 1.3\"/><path d=\"M13.5 17.5L16 20l5-5.5\"/>","termine":"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/><path d=\"M8 14h.01M12 14h.01M16 14h.01M8 17.200h.01M12 17.200h.01\"/>","chat":"<path d=\"M4 5.5h10.5a2 2 0 012 2V13a2 2 0 01-2 2H9l-3.5 3v-3H4a2 2 0 01-2-2V7.5a2 2 0 012-2z\"/><path d=\"M16.5 9h3.5a2 2 0 012 2v5.5a2 2 0 01-2 2h-1.5v3l-3.5-3h-4a2 2 0 01-2-2V15\"/>","megafon":"<path d=\"M4 10v4a1 1 0 001 1h3l9 4.5v-15L8 9H5a1 1 0 00-1 1z\"/><path d=\"M20 9.5a3.5 3.5 0 010 5\"/><path d=\"M7.5 15L9 20h2.5L10.5 16\"/>","kassa":"<rect x=\"3\" y=\"9\" width=\"18\" height=\"11\" rx=\"2.5\"/><circle cx=\"12\" cy=\"14.5\" r=\"2.8\"/><path d=\"M4 9l2.5-4.5h11L20 9\"/>","offen":"<path d=\"M8.5 7.5L7 3.5h10l-1.5 4\"/><path d=\"M8.5 7.5h7c3 2.5 5 5.5 5 8 0 3.5-3 5-8.5 5s-8.5-1.5-8.5-5c0-2.5 2-5.5 5-8z\"/><path d=\"M14.8 11.8a3 3 0 100 4.8M8.8 13.4h3.8M8.8 15.2h3.8\"/>","buchungen":"<path d=\"M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>","versorger":"<path d=\"M6 9h10v10a2 2 0 01-2 2H8a2 2 0 01-2-2z\"/><path d=\"M16 11.5h1.5a2.5 2.5 0 012.5 2.5v1a2.5 2.5 0 01-2.5 2.5H16\"/><path d=\"M6.5 9C3.5 9 3.5 5 6.8 5.5 7 2.5 11 2 12 4.5c2-1.5 5 0 4 2 2 .3 1.5 2.5 0 2.5\"/><path d=\"M9.5 12.5v5M12.5 12.5v5\"/>","bericht":"<rect x=\"4.5\" y=\"4.5\" width=\"15\" height=\"16.5\" rx=\"2.5\"/><path d=\"M9 3h6v3.5H9z\"/><path d=\"M8.5 17v-3M12 17v-6M15.5 17v-4.5\"/>","zahnrad":"<path d=\"M19.11 10.36L21.51 10.66L21.51 13.34L19.11 13.64L18.19 15.87L19.67 17.78L17.78 19.67L15.87 18.19L13.64 19.11L13.34 21.51L10.66 21.51L10.36 19.11L8.13 18.19L6.22 19.67L4.33 17.78L5.81 15.87L4.89 13.64L2.49 13.34L2.49 10.66L4.89 10.36L5.81 8.13L4.33 6.22L6.22 4.33L8.13 5.81L10.36 4.89L10.66 2.49L13.34 2.49L13.64 4.89L15.87 5.81L17.78 4.33L19.67 6.22L18.19 8.13z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","haken":"<path d=\"M5 12.5L9.5 17L19 7.5\"/>","kreuz":"<path d=\"M6.5 6.5l11 11M17.5 6.5l-11 11\"/>","plus":"<path d=\"M12 5v14M5 12h14\"/>","stift":"<path d=\"M4 20l1-4.5L15.5 5a2.1 2.1 0 013 3L8 18.5z\"/><path d=\"M13.5 7l3.5 3.5\"/>","muell":"<path d=\"M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 10.5v6M14 10.5v6\"/>","senden":"<path d=\"M20.5 3.5l-17 7 6.5 3 3 6.5z\"/><path d=\"M10 13.5l10.5-10\"/>","kopie":"<rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2.5\"/><path d=\"M5.5 15H5a1.5 1.5 0 01-1.5-1.5V5A1.5 1.5 0 015 3.5h8.5A1.5 1.5 0 0115 5v.5\"/>","laden":"<path d=\"M12 4v10.5M7.5 10.5L12 15l4.500-4.5\"/><path d=\"M4.5 16.5v2A1.500 1.5 0 006 20h12a1.500 1.5 0 001.5-1.5v-2\"/>","tausch":"<path d=\"M4 8.500h15l-4-4M20 15.500H5l4 4\"/>","auge":"<path d=\"M2.500 12s3.500-6.500 9.500-6.500S21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","links":"<path d=\"M14.500 5.500L8 12l6.500 6.500\"/>","rechts":"<path d=\"M9.500 5.500L16 12l-6.500 6.500\"/>","rueck":"<path d=\"M9 7l-4.500 4.500L9 16\"/><path d=\"M4.500 11.500H15a4.500 4.500 0 010 9h-3\"/>","muenzeplus":"<circle cx=\"10\" cy=\"13.5\" r=\"7\"/><path d=\"M18.5 2.5v7M15 6h7\"/><path d=\"M12 11.2a2.7 2.7 0 100 4.4M7.3 12.6h3M7.3 14.3h3\"/>","fest":"<path d=\"M12 3v2M3 12l9-7 9 7\"/><path d=\"M5 11v10M19 11v10M3 21h18\"/><path d=\"M9 21v-5a3 3 0 016 0v5\"/><path d=\"M5 12q1.75 2 3.5 0t3.5 0t3.5 0t3.5 0\"/>","abstimmung":"<rect x=\"4\" y=\"11.5\" width=\"16\" height=\"9\" rx=\"2\"/><path d=\"M8 11.5V4.5h8v7\"/><path d=\"M10 8.2l1.5 1.5 2.6-2.8\"/><path d=\"M8 16h8\"/>","kuchen":"<path d=\"M4 20.5h16M5.500 20.500v-8h13v8\"/><path d=\"M5.500 15q1.600 1.800 3.250 0t3.250 0t3.250 0t3.250 0\"/><path d=\"M12 12.500v-3.500\"/><path d=\"M12 3.500q-1.700 2 0 3.200 1.700-1.200 0-3.200z\"/>"};
 /* nur feste Zeichnungen aus dieser Datei, nie Daten */
 function ico(name){const el=document.createElement("span");el.className="ico";el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[name]+'</svg>';return el}
 const KNOPF_ICON=[[/^sn-ok/,"haken"],[/^pdf|^sicherung|^off-/,"laden"],[/^wh-wahl/,"rueck"],[/^wh-ok/,"haken"],[/^wh-ab/,"kreuz"],[/^(da-|alleda|alles-|t-ok|e-ok|p-ok|k-ok|s-ok|x-add)/,"haken"],[/^(weg-|t-ab|e-ab|s-ab|k-ab|x-ab)/,"kreuz"],
@@ -5888,14 +5910,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="27.12.2026, 10:40 Uhr";
+const APP_STAND="27.12.2026, 12:25 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.18.0";
+const APP_VERSION="3.19.0";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -5981,7 +6003,7 @@ function funkEinstKarte(){
 }
 /* ---------- Benachrichtigungen (nur Online-App) ----------
    Jeder schaltet sie für sein Gerät selbst ein. Was kommt, bestimmt die Datenbank: keine Namen, keine Beträge. */
-const PUSH_LISTE=["Termine: neu, verschoben oder abgesagt","Neue Mitteilungen und Abstimmungen",
+const PUSH_LISTE=["Termine: neu, verschoben oder abgesagt","Neue Mitteilungen und Abstimmungen","Neue Nachrichten im Chat (höchstens alle 30 Minuten)",
  "Erinnerungen vor Ausflug, Arbeitseinsatz und Mithilfe","Abstimmung endet bald und du hast noch nicht abgestimmt","Geburtstage: in der Früh ein Hinweis"];
 const pushInhalt=()=>h("div",{class:"small",id:"push-inhalt"},h("div",{},"Das kommt:"),h("ul",{class:"push-liste"},PUSH_LISTE.map(t=>h("li",{},t))),
  h("div",{},"Nie Beträge oder Namen. Zwischen 22 und 7 Uhr kommt nichts."));
@@ -6014,9 +6036,12 @@ function pushKarte(){
  else if(st==="an"){
   if(api.thema&&p.geb===undefined&&!p.gebFragt){p.gebFragt=true; api.thema("geburtstage").then(x=>{p.geb=x!==false;render()},()=>{p.geb=true})}
   const gebSetzen=an=>{p.geb=an; render(); api.thema("geburtstage",an).then(x=>{p.geb=x!==false;render();toast(an?"Geburtstage werden gemeldet.":"Geburtstage werden auf diesem Gerät nicht mehr gemeldet.")},()=>{p.geb=!an;render();toast("Das ging gerade nicht. Bitte später nochmal.")})};
+  if(api.thema&&p.chat===undefined&&!p.chatFragt){p.chatFragt=true; api.thema("chat").then(x=>{p.chat=x!==false;render()},()=>{p.chat=true})}
+  const chatSetzen=an=>{p.chat=an; render(); api.thema("chat",an).then(x=>{p.chat=x!==false;render();toast(an?"Neue Chat-Nachrichten werden gemeldet.":"Chat-Nachrichten werden auf diesem Gerät nicht mehr gemeldet.")},()=>{p.chat=!an;render();toast("Das ging gerade nicht. Bitte später nochmal.")})};
   const probe=art=>api.probeArt(art).then(()=>toast("Gleich kommt die Probe."),()=>toast("Das ging gerade nicht."));
   inhalt.push(h("div",{id:"push-stand"},h("b",{},"Eingeschaltet")," auf diesem Gerät."),
    api.thema?h("label",{class:"check"},h("input",{type:"checkbox",id:"push-geb",checked:p.geb!==false,onchange:e=>gebSetzen(e.target.checked)}),h("span",{},"Geburtstage melden (ohne Namen)")):null,
+   api.thema&&chatGeht()?h("label",{class:"check"},h("input",{type:"checkbox",id:"push-chat",checked:p.chat!==false,onchange:e=>chatSetzen(e.target.checked)}),h("span",{},"Chat-Nachrichten melden (ohne Namen und Text)")):null,
    btn("push-aus","Ausschalten",()=>schalte(false)),
    window.STK_TEST&&api.probeArt&&binKassier()?h("div",{class:"chips",style:"margin:0"},btn("push-probe-geb","Probe: Geburtstag",()=>probe("geburtstag"),"chip"),btn("push-probe-abst","Probe: Abstimmung",()=>probe("abstimmung"),"chip")):null);
  }
@@ -7063,7 +7088,8 @@ function funkMitteilung(){
   btn("msg-kopie","Text kopieren",()=>kopiere(f.text)),
   h("div",{class:"small"},"In der App sehen alle Mitglieder den Text"+(mitgliedSchreibt()?" mit deinem Namen. Löschen kannst nur du und der Kassier.":".")+" In WhatsApp wählst du die Gruppe selbst.")));
 }
-function viewMitteilungen(){
+function viewMitteilungen(){const r=viewMitteilungen0(), z=mittReiter("mitteilungen"); return z?[z].concat(r):r}
+function viewMitteilungen0(){
  const alle=mitteilungen(), out=[];
  if(!chef()){
   if(alsFunk()||mitgliedSchreibt()) out.push(funkMitteilung());
@@ -8602,13 +8628,13 @@ const ORDNUNG_KEY="karpfen-ordnung";
 const rolle=()=>chef()?"kassier":alsFunk()?"funk":"mitglied";
 const ordnungAlle=()=>{try{return JSON.parse(localStorage.getItem(ORDNUNG_KEY))||{}}catch(e){return {}}};
 const KNOEPFE={
- kassier:[["k-anwesenheit","Anwesenheit"],["k-offen","Kassieren"],["k-buchungen","Kassabuch"],["k-kassa","Abschluss"],["k-termine","Termine"],["k-mitteilungen","Mitteilungen"],["k-abstimmungen","Abstimmungen"],["k-versorger","Versorger"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-dorffest","Dorffest"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["bericht","Bericht des Kassiers"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
- funk:[["k-anwesenheit","Anwesenheit"],["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-abstimmungen","Abstimmungen"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
- mitglied:[["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-abstimmungen","Abstimmungen"],["k-anwesenheit","Anwesenheit"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]]};
+ kassier:[["k-anwesenheit","Anwesenheit"],["k-offen","Kassieren"],["k-buchungen","Kassabuch"],["k-kassa","Abschluss"],["k-termine","Termine"],["k-mitteilungen","Mitteilungen"],["k-chat","Chat"],["k-abstimmungen","Abstimmungen"],["k-versorger","Versorger"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-dorffest","Dorffest"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["bericht","Bericht des Kassiers"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
+ funk:[["k-anwesenheit","Anwesenheit"],["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-chat","Chat"],["k-abstimmungen","Abstimmungen"],["k-mitglieder","Mitglieder"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]],
+ mitglied:[["k-termine","Termine"],["k-konto","Was muss ich zahlen?"],["k-mitteilungen","Mitteilungen"],["k-chat","Chat"],["k-abstimmungen","Abstimmungen"],["k-anwesenheit","Anwesenheit"],["k-geburtstage","Geburtstage"],["k-versorger","Versorger"],["k-ausflug","Ausflug"],["k-unterwegs","Unterwegs"],["k-strich","Strichliste"],["k-angeln","Angeln"],["k-lfv","Fischereiverband OÖ"]]};
 const KACHEL_GRUPPEN=[["Am Abend",["k-anwesenheit","k-offen","k-strich"]],["Geld",["k-buchungen","k-kassa","bericht","k-dorffest"]],
- ["Verein",["k-termine","k-mitteilungen","k-abstimmungen","k-mitglieder","k-geburtstage","k-versorger","k-ausflug","k-unterwegs"]],["Freizeit",["k-angeln","k-lfv"]]];
+ ["Verein",["k-termine","k-mitteilungen","k-chat","k-abstimmungen","k-mitglieder","k-geburtstage","k-versorger","k-ausflug","k-unterwegs"]],["Freizeit",["k-angeln","k-lfv"]]];
 /* Die Kachel „Geburtstage“ haben nur Funktionäre (mit Funktionärs-Code) und der Kassier */
-const knoepfeListe=r=>KNOEPFE[r].filter(x=>(x[0]!=="k-geburtstage"||r!=="mitglied"||!HANDY&&!state.vorschau&&istAmt())&&(x[0]!=="k-abstimmungen"||abstGeht()));
+const knoepfeListe=r=>KNOEPFE[r].filter(x=>(x[0]!=="k-geburtstage"||r!=="mitglied"||!HANDY&&!state.vorschau&&istAmt())&&(x[0]!=="k-abstimmungen"||abstGeht())&&(x[0]!=="k-chat"||chatGeht()));
 const BEREICHE_START={
  kassier:[["termin","Nächster Termin"],["abstimmung","Abstimmungen"],["knoepfe","Große Knöpfe"]],
  funk:[["termin","Nächster Termin"],["abstimmung","Abstimmungen"],["knoepfe","Große Knöpfe"],["mitteilungen","Neueste Mitteilungen"]],
@@ -8674,13 +8700,14 @@ function hilfeKarte(ort){
    "Wer nicht auf „Da“ steht, gilt ab dem nächsten Tag als gefehlt.",
    "Der Stammtisch steht schon unter „Termine“. Anderer Ort oder Absage: beim Termin auf „Ändern“.",
    "Neues Mitglied oder neue Nummer: „Mitglieder“.",
-   "Nachricht an alle: „Mitteilungen“.",
+   "Nachricht an alle: „Mitteilungen“."+(chatGeht()?" Mit allen schreiben: „Chat“.":""),
    "Das Geld macht der Kassier. Er ist der Administrator der App. Beträge kannst du nicht ändern."]
   :[
    "„Was muss ich zahlen?“ zeigt deinen offenen Betrag. Bezahlt wird beim Kassier.",
    "„Termine“: wann und wo wir uns treffen.",
    funkSchreibt()?"Als Funktionär: bei „Anwesenheit“ alle Anwesenden auf „Da“. Wird sofort gespeichert.":"„Anwesenheit“ zeigt, wer da war.",
    ...(abstGeht()?["„Abstimmungen“: Antwort antippen, geheim.","Termine, Mitteilungen und Abstimmungen trägst du selbst ein, mit deinem Namen."]:[]),
+   ...(chatGeht()?["„Chat“: mit allen schreiben. Nur für Mitglieder, Nachrichten bleiben 90 Tage."]:[]),
    ...(mitgliedSchreibt()?["Handynummer, E-Mail, Geburtstag: Zahnrad, „Meine Daten ändern“."]:[]),
    "Geld und Einstellungen macht nur der Kassier, der Administrator der App. Du kannst nichts kaputt machen."];
  const aufStart=ort!=="einstellungen";
@@ -8716,6 +8743,7 @@ function viewStart(c){
   "k-offen":()=>{const offen=total(Object.values(konto()),"offen"); return kachel("k-offen","offen","f-rot","Kassieren",offen?eur(offen)+" offen":"Alles bezahlt",nach("offen"))},
   "k-buchungen":()=>{const bar=kassaStand(), g=giroStand(); return kachel("k-buchungen","buchungen","f-gruen","Kassabuch",bar===null?"Handkassa und Girokonto":zuVielBar()?eur(bar)+" bar – bitte einzahlen":g===null?eur(bar)+" in der Handkassa":"Bar "+eur(bar)+" · Konto "+eur(g),nach("kassabuch"))},
   "k-termine":()=>kachel("k-termine","termine","f-blau","Termine",wann,nach("termine")),
+  "k-chat":()=>kachel("k-chat","chat","f-gruen","Chat",chatNeu()?"Neue Nachrichten":"Mit allen schreiben",nach("chat")),
   "k-mitteilungen":()=>{const n=ungelesen(), el=kachel("k-mitteilungen","megafon","f-violett","Mitteilungen",n?(n===1?"1 neue":n+" neue"):k?"An alle oder einen":f?"Senden und lesen":"Neuigkeiten",nach("mitteilungen"));
    if(n){el.classList.add("hat-neu"); el.appendChild(neuPunkt()); el.setAttribute("aria-label","Mitteilungen, "+n+" neu")} return el},
   "k-abstimmungen":()=>{const w=abstWartet().length, o=abstimmungen().filter(abstOffen).length, el=kachel("k-abstimmungen","abstimmung","f-gelb","Abstimmungen",w?(w===1?"1 wartet auf dich":w+" warten auf dich"):o?(o===1?"1 läuft":o+" laufen"):k?"Neue anlegen":"Keine offen",zurStart("abstimmungen"));
@@ -9060,6 +9088,8 @@ function agFang(f){
    ein Barsch mit 22 cm etwa 38. Ganz kleine Fische nicht unter 28 Pixel, ganz große Waller höchstens drei Viertel der Breite. */
 const agMassstab=()=>(AG.basis||250)/220;
 const agBildB=(f,l)=>agKlemm(1.08*l*agMassstab(),28,AG.w*.75);
+/* Alles andere am Teich im selben Maßstab: Zentimeter in Pixel */
+const agCm=cm=>cm*agMassstab();
 /* Einzelne Fische unter 1 kg in Gramm, sonst in kg */
 const agGew=k=>Math.round(k*100)<100?Math.max(10,Math.round(k*100)*10)+" g":agKg(k);
 /* ---- Feste im Jahr: dann zählen bestimmte Fische doppelt und beißen öfter ---- */
@@ -9418,8 +9448,8 @@ function agGroesse(){
  AG.sk=null;
  AG.bg=agHintergrund(w,hh,dpr);
  AG.strahl=agStrahlen(w,dpr);
- const mo=new Date().getMonth()+1, bluete=mo>=6&&mo<=9;   /* Seerosen: Blätter Mai bis Oktober, Blüten Juni bis September, im Winter keine */
- AG.rosen=(mo>=5&&mo<=10?[[.83,Math.max(22,w*.07),bluete],[.955,Math.max(15,w*.045),false],[.22,Math.max(13,w*.04),false]]:mo===4||mo===11?[[.83,Math.max(15,w*.045),false]]:[]).map(a=>({x:w*a[0],s:a[1],b:agRosenBild(a[1],a[2],dpr)}));
+ const mo=new Date().getMonth()+1, bluete=mo>=6&&mo<=9;   /* Seerosen: Blätter Mai bis Oktober, Blüten Juni bis September, im Winter keine. Blätter 17 bis 27 cm wie bei der Weißen Seerose */
+ AG.rosen=(mo>=5&&mo<=10?[[.83,agCm(13.5),bluete],[.955,agCm(9.5),false],[.22,agCm(8.5),false]]:mo===4||mo===11?[[.83,agCm(9),false]]:[]).map(a=>({x:w*a[0],s:a[1],b:agRosenBild(a[1],a[2],dpr)}));
 }
 /* weiche Lichtkreise für das Schweben im Wasser */
 function agBokehBilder(){
@@ -9577,7 +9607,89 @@ function agGrund(g,w,hh,gy,P,L,rr){
   g.strokeStyle="rgba(230,220,190,.16)"; g.lineWidth=1; g.beginPath(); g.moveTo(x0,y0-1.6); g.quadraticCurveTo(x0+len*.5,y0-7.6,x0+len,y0+1.4); g.stroke()}
  l=g.createLinearGradient(0,gy+4,0,hh); l.addColorStop(0,"rgba(0,0,0,0)"); l.addColorStop(1,"rgba(10,16,12,.42)"); g.fillStyle=l; g.fillRect(0,gy,w,hh-gy);
 }
-/* Stimmung am Teich: Himmel mit Sonne oder Mond, gegenüberliegendes Ufer, Schilf, grünes Wasser, Grund. Wird einmal vorgerechnet. */
+/* ---------- Unsere Hütte über dem Wasser (3.19) ----------
+   Dasselbe Foto wie auf der Startseite (im Winter das verschneite). Es steht schon im Stil der Seite und wird von dort gelesen,
+   damit es nicht ein zweites Mal mitgeliefert werden muss. Bis es geladen ist, bleibt der gezeichnete Waldrand.
+   Echte Maße (Angaben des Vereins): die Hütte steht 2,5 m über dem Ufer, ihr Giebel ist 3 m hoch. Die Drohne war 25,2 m entfernt
+   (in der Karte gemessen, am Rand des Teichs) und 3 m hoch, also nur 0,5 m über dem Sockel der Hütte: Hütte und Wald sieht sie fast
+   so wie jemand am Teich. Nur Wasserfläche und Uferhang sieht sie von oben; vom Wasser aus liegt die Uferkante genau auf der
+   Wasserlinie und der Hang darüber ist niedriger (Uferkante unter der Hütte etwa 20 m entfernt, Hang rund 5 m lang).
+   Im Spiel schaut man vom selben Standpunkt knapp über dem Wasser hinüber. Die Fische schwimmen bei der Pose, etwa 2,4 m vor einem;
+   ihr Maßstab gilt dort (das ergibt den Bildwinkel einer Handykamera im Hochformat, rund 54°). In 25,2 m Entfernung ist alles
+   10,5-mal kleiner: der Sockel der Hütte liegt 2,5 m über der Wasserlinie, der Giebel 5,5 m. Auf einem Handy (360 Pixel breit)
+   ist die Hütte so etwa 76 Pixel breit und 42 Pixel hoch und bleibt unter den Anzeigen der Kopfzeile.
+   Bildpunkte im Foto: Giebel 141 hoch (Zeile 283 bis 424), Hütte Mitte bei 734; ufer = Uferkante je Spalte. */
+const AG_HUETTE={b:1152,sockel:424,mitte:734,giebelPx:141,giebel:3,ueberUfer:2.5,weite:25.2,fisch:240,
+ ufer:[[0,535],[150,530],[400,526],[520,525],[600,530],[700,545],[800,562],[860,578],[920,595],[1152,600]],
+ fenster:[[632,345,45,35],[696,344,62,36],[813,344,14,43]],bilder:{}};
+function agHuetteUrl(winter){
+ const sel=winter?"#hintergrund.winter .foto":"#hintergrund .foto";
+ try{for(const sh of Array.from(document.styleSheets)){let rs=null; try{rs=sh.cssRules}catch(e){} if(!rs) continue;
+  for(const r of Array.from(rs)) if(r.selectorText===sel){const m=/url\(\s*["']?(data:[^"')\s]+)/.exec((r.style&&r.style.backgroundImage)||""); if(m) return m[1]}}}catch(e){}
+ return null;
+}
+function agHuetteBild(winter){
+ const k=winter?"winter":"sommer", B=AG_HUETTE.bilder;
+ if(!B[k]){
+  const e=B[k]={ok:false}, u=agHuetteUrl(winter)||(winter?agHuetteUrl(false):null);
+  if(u){const i=new Image(); i.onload=()=>{e.ok=true; if(AG&&AG.cv&&AG.w) AG.bg=agHintergrund(AG.w,AG.h,AG.dpr)}; i.src=u; e.img=i}
+ }
+ return B[k].ok?B[k].img:null;
+}
+const agUferZeile=x=>{const U=AG_HUETTE.ufer; for(let i=1;i<U.length;i++) if(x<=U[i][0]){const a=U[i-1], b=U[i]; return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])} return U[U.length-1][1]};
+/* Streifen aus dem Foto: bis zum Sockel der Hütte im Maßstab s; darunter je Spalte der Hang bis zur Uferkante, auf die Höhe vom Wasser aus gebracht */
+function agHuetteStreifen(img,s,hb,yb,dpr){
+ const H=AG_HUETTE, pw=H.b*s, c=leinwand(Math.ceil(pw*dpr),Math.ceil(hb*dpr)), g=c.getContext("2d"); g.scale(dpr,dpr);
+ g.drawImage(img,0,0,H.b,H.sockel,0,yb-H.sockel*s,pw,H.sockel*s);
+ const n=48, d=H.b/n;
+ for(let i=0;i<n;i++){const x=i*d; g.drawImage(img,x,H.sockel,d,agUferZeile(x+d/2)-H.sockel,x*s,yb,d*s+.6,hb-yb)}
+ return c;
+}
+function agHuette(g,w,sy,img,dpr){
+ const H=AG_HUETTE, s=agCm(H.fisch)/(H.giebelPx*H.weite/H.giebel), hb=sy+1, yb=sy-H.ueberUfer/H.giebel*H.giebelPx*s;
+ const st=agHuetteStreifen(img,s,hb,yb,dpr), pw=st.width/dpr, ph=st.height/dpr;
+ let x0=w*.67-H.mitte*s;
+ g.save(); g.beginPath(); g.rect(0,0,w,hb); g.clip();
+ if(pw>=w){x0=agKlemm(x0,w-pw,0); g.drawImage(st,x0,0,pw,ph)}
+ else{
+  /* breiter Bildschirm: die Hütte bleibt in echter Größe, links und rechts geht der Wald unscharf weiter (wie auf der Startseite) */
+  x0=agKlemm(x0,0,w-pw);
+  const kl=leinwand(Math.max(8,Math.round(w/6)),Math.max(4,Math.round(hb/6))), kg=kl.getContext("2d");
+  if("filter" in kg) kg.filter="blur(2px)";
+  kg.drawImage(st,-4,-4,kl.width+8,kl.height+8);
+  g.imageSmoothingEnabled=true; g.drawImage(kl,0,0,w,hb);
+  g.fillStyle="rgba(12,22,16,.22)"; g.fillRect(0,0,w,hb);
+  const r=Math.min(64,pw*.14)*dpr/st.width, sg=st.getContext("2d");
+  sg.setTransform(1,0,0,1,0,0); sg.globalCompositeOperation="destination-in";
+  const l=sg.createLinearGradient(0,0,st.width,0);
+  l.addColorStop(0,x0>.5?"rgba(0,0,0,0)":"#000"); l.addColorStop(r,"#000"); l.addColorStop(1-r,"#000"); l.addColorStop(1,x0+pw<w-.5?"rgba(0,0,0,0)":"#000");
+  sg.fillStyle=l; sg.fillRect(0,0,st.width,st.height);
+  g.drawImage(st,x0,0,pw,ph);
+ }
+ /* Licht je Tageszeit wie beim übrigen Bild: morgens Dunst über dem Teich, abends warm, nachts dunkel */
+ const T=AG_TON[AG.tz]||AG_TON.tag;
+ if(AG.tz==="morgen"){const m=g.createLinearGradient(0,hb*.3,0,hb); m.addColorStop(0,"rgba(232,234,242,0)"); m.addColorStop(1,"rgba(232,234,242,.36)"); g.fillStyle=m; g.fillRect(0,0,w,hb)}
+ if(T.k>0){g.fillStyle=agRgb(T.f,T.k); g.fillRect(0,0,w,hb)}
+ if(AG.tz==="abend"){const a=g.createLinearGradient(0,0,0,hb); a.addColorStop(0,"rgba(255,168,104,.22)"); a.addColorStop(1,"rgba(255,168,104,.04)"); g.fillStyle=a; g.fillRect(0,0,w,hb)}
+ /* abends und nachts brennt in der Hütte Licht */
+ if(AG.tz==="abend"||AG.tz==="nacht"){
+  const k=AG.tz==="nacht"?1:.75, X=fx=>x0+fx*s, Y=fy=>yb-(H.sockel-fy)*s;
+  g.save(); g.globalCompositeOperation="lighter";
+  for(const [fx,fy,fb,fh] of H.fenster){const cx=X(fx+fb/2), cy=Y(fy+fh/2), R=Math.max(fb,fh)*s*1.4+3, r=g.createRadialGradient(cx,cy,0,cx,cy,R);
+   r.addColorStop(0,"rgba(255,160,70,"+(.3*k)+")"); r.addColorStop(1,"rgba(255,160,70,0)"); g.fillStyle=r; g.fillRect(cx-R,cy-R,R*2,R*2)}
+  g.restore();
+  for(const [fx,fy,fb,fh] of H.fenster){const x=X(fx), y=Y(fy), l=g.createLinearGradient(0,y,0,y+fh*s);
+   l.addColorStop(0,"rgba(255,220,150,"+(.9*k)+")"); l.addColorStop(1,"rgba(244,164,80,"+(.9*k)+")"); g.fillStyle=l; g.fillRect(x,y,fb*s,fh*s)}
+  const [fx,fy,fb,fh]=H.fenster[2], x=X(fx), y=Y(fy), b=fb*s, hh=fh*s;
+  g.strokeStyle="rgba(52,34,22,"+(.8*k)+")"; g.lineWidth=Math.max(.45,1.5*s); g.beginPath();
+  g.moveTo(x+b/2,y); g.lineTo(x+b/2,y+hh); g.moveTo(x,y+hh/3); g.lineTo(x+b,y+hh/3); g.moveTo(x,y+hh*2/3); g.lineTo(x+b,y+hh*2/3); g.stroke();
+ }
+ /* oben etwas dunkler, damit die Anzeigen der Kopfzeile gut lesbar bleiben */
+ const o=g.createLinearGradient(0,0,0,hb*.5); o.addColorStop(0,"rgba(6,12,8,.26)"); o.addColorStop(1,"rgba(6,12,8,0)"); g.fillStyle=o; g.fillRect(0,0,w,hb);
+ g.restore();
+}
+/* Stimmung am Teich: Himmel mit Sonne oder Mond, gegenüberliegendes Ufer, Schilf, grünes Wasser, Grund. Wird einmal vorgerechnet.
+   Über dem Wasser kommt darüber das Foto unserer Hütte, sobald es geladen ist. */
 function agHintergrund(w,hh,dpr){
  const c=leinwand(w*dpr,hh*dpr), g=c.getContext("2d"); g.scale(dpr,dpr);
  const P=AG_FARBEN[AG.tz]||AG_FARBEN.abend, L=agLaub(), sy=AG.sy, gy=AG.gy, sx=w*P.sx, sonY=sy*P.sh*.8;
@@ -9600,6 +9712,7 @@ function agHintergrund(w,hh,dpr){
   }
  }
  agUfer(g,w,sy,P,L,rr);
+ {const foto=agHuetteBild(AG.sz==="winter"); if(foto) agHuette(g,w,sy,foto,dpr)}
  for(const a of [[.0,.9,11],[.07,.62,7],[.9,.7,8],[.97,.95,12]]) agSchilf(g,w*a[0],sy,sy*a[1],a[2],P,L,rr);
  const WF=agWasser(P);
  l=g.createLinearGradient(0,sy,0,hh); [0,.12,.45,.8,1].forEach((q,i)=>l.addColorStop(q,WF[i]));
@@ -9761,13 +9874,13 @@ function agVorbeiSchritt(dt){
  const A=AG, ruhig=A.phase==="warten"||A.phase==="anschwimmen"||A.phase==="biss";
  if(ruhig){A.vorbeiIn-=dt; if(A.vorbeiIn<=0&&(A.vorbei.length<5||A.bereit&&!A.vorbei.some(q=>q.beisser))){agVorbeiNeu(); A.vorbeiIn=.9+agZ()*1.8}}
  for(let i=A.vorbei.length-1;i>=0;i--){
-  const s=A.vorbei[i], b=s.b, ty=A.hy+7-b*s.f.my, kopf=s.x+s.dir*b*s.f.mx, nah=Math.abs(A.bx-kopf), tx=A.bx-s.dir*b*s.f.mx;
+  const s=A.vorbei[i], b=s.b, KP=agKoederPunkt(), ty=KP.y-b*s.f.my, kopf=s.x+s.dir*b*s.f.mx, nah=Math.abs(KP.x-kopf), tx=KP.x-s.dir*b*s.f.mx;
   let v=s.v, yz=s.yz, ky=1.4, amMaul=false;
   if(!ruhig){v=b*1.6; s.schnupper=false; s.amK=false}   /* im Drill flüchten die anderen */
-  else if(s.schnupper&&s.stand<=0&&(s.amK||nah<b*1.4&&(A.bx-kopf)*s.dir>0)&&!A.vorbei.some(q=>q!==s&&q.stand>0)){
+  else if(s.schnupper&&s.stand<=0&&(s.amK||nah<b*1.4&&(KP.x-kopf)*s.dir>0)&&!A.vorbei.some(q=>q!==s&&q.stand>0)){
    /* zum Köder: langsamer werden, auf Köderhöhe gehen und mit dem Maul genau am Köder anhalten */
    s.amK=true; yz=ty; ky=3; v=s.v*agKlemm(nah/(b*1.4),.12,1);
-   if(nah<4||(A.bx-kopf)*s.dir<=0){
+   if(nah<4||(KP.x-kopf)*s.dir<=0){
     s.x=tx; v=0;
     if(Math.abs(s.y-ty)<6){
      s.amK=false;
@@ -9787,7 +9900,7 @@ function agVorbeiSchritt(dt){
   if(amMaul){
    /* das Maul bleibt am Köder; beim Zupfen zieht der Fisch ihn ein Stück zurück und nach unten */
    const q=A.zupfF===s&&A.zupf>0?Math.sin(A.zupf/.34*Math.PI):0, m=agMund(s,b), k=Math.min(1,dt*12);
-   s.x+=(A.bx-s.dir*6*q-m.x)*k; s.y+=(A.hy+7+3*q-m.y)*k; s.vy=0;
+   const KP=agKoederPunkt(); s.x+=(KP.x-s.dir*6*q-m.x)*k; s.y+=(KP.y+3*q-m.y)*k; s.vy=0;
   }
   if((s.dir>0&&s.x>A.w+b*.7)||(s.dir<0&&s.x<-b*.7)) A.vorbei.splice(i,1);
  }
@@ -10128,7 +10241,7 @@ function agSchritt(dt){
    }
   }
  }else if(A.phase==="anschwimmen"||A.phase==="biss"){
-  const b=F.b, tx=A.bx-F.dir*b*F.f.mx, ty=A.hy+7-b*F.f.my;
+  const b=F.b, KP=agKoederPunkt(), tx=KP.x-F.dir*b*F.f.mx, ty=KP.y-b*F.f.my;
   if(A.phase==="biss"){
    /* der Fisch zieht mit dem Kopf nach unten an der Pose */
    A.timer-=dt; F.ampF=2.2; agBewegen(F,dt,0,ty,3,b*.5); F.nick+=(.42-F.nick)*Math.min(1,dt*8);
@@ -10238,7 +10351,7 @@ function agDrillSicht(dt){
 }
 function agSpritzer(x,n){
  const A=AG; A.wellen.push({x,r:2,a:.9}); AGT.platsch(Math.min(1,n/26)); if(ruhig()) return;
- for(let i=0;i<n;i++) A.spritzer.push({x:x+(agZ()-.5)*20,y:A.sy+2,vx:(agZ()-.5)*170,vy:-90-agZ()*170,a:1});
+ const k=agKlemm(n/26,.35,1); for(let i=0;i<n;i++) A.spritzer.push({x:x+(agZ()-.5)*20*k,y:A.sy+2,vx:(agZ()-.5)*170*k,vy:(-90-agZ()*170)*(.45+.55*k),a:1});
 }
 function agDrill(dt){
  const A=AG, D=A.d;
@@ -10342,9 +10455,17 @@ function agRuteSchritt(dt){
  R.p=agRuteForm(R.a,R.b,G);
 }
 const agRutenSpitze=()=>{const A=AG; if(!A.rute||!A.rute.p){const G=agRuteGeo(); A.rute={a:G.a0,av:0,b:.04,bv:0,schlag:0,p:agRuteForm(G.a0,.04,G)}} return A.rute.p[A.rute.p.length-1]};
-/* Pose: Ursprung = Stelle, die beim aufrecht schwimmenden Schwimmer an der Wasserlinie liegt. Öse 22 px darunter, Antenne 9 px darüber. */
-const agPoseAuge=(ox,oy,rot)=>({x:ox-22*Math.sin(rot),y:oy+22*Math.cos(rot)});
-const agPoseAusAuge=(ex,ey,rot)=>({x:ex+22*Math.sin(rot),y:ey-22*Math.cos(rot)});
+/* Angelzeug im Maßstab der Fische (auf einem üblichen Handy rund 1,6 Pixel je cm): die Pose ist 18 cm lang und 2 cm dick,
+   ein Haken Größe 6 knapp 2 cm, ein Maiskorn knapp 1 cm, ein Boilie 18 mm, die Schnur 0,2 mm (eine feine Linie).
+   Zum Köderfisch gehören eine größere Raubfischpose und ein größerer Haken. */
+const agZeugQ=()=>agKlemm(agMassstab()/1.6,.6,2.4);
+const agPoseQ=()=>agZeugQ()*(AG&&AG.koeder==="fisch"?1.3:1);
+/* Pose: Ursprung = Stelle, die beim aufrecht schwimmenden Schwimmer an der Wasserlinie liegt. Öse 13,5 mm darunter, Antenne knapp 5 cm darüber. */
+const agPoseL=()=>21.6*agPoseQ();
+const agPoseAuge=(ox,oy,rot)=>{const l=agPoseL(); return {x:ox-l*Math.sin(rot),y:oy+l*Math.cos(rot)}};
+const agPoseAusAuge=(ex,ey,rot)=>{const l=agPoseL(); return {x:ex+l*Math.sin(rot),y:ey-l*Math.cos(rot)}};
+const agKoederPunkt=()=>{const M=agHakenMass(); return {x:AG.bx-M.bogen,y:AG.hy+M.schaft}};
+function agHakenMass(){const q=agZeugQ(), raub=AG&&AG.koeder==="fisch"; return {q,schaft:(raub?5:3)*q,bogen:(raub?1.5:.8)*q}}
 /* Montage beim Wurf rechnen */
 function agMontageSchritt(dt){
  const A=AG, W=A.wurfA, G=agRuteGeo(), tip=agRutenSpitze(), g=1100*A.h/820;
@@ -10421,7 +10542,7 @@ function agMontage(){
  else if(A.zupf>0){const q=A.zupf/.34; tauch+=Math.sin(q*Math.PI)*3.2+Math.sin(A.t*40)*q}
  /* der Köder hängt im Maul: Haken und Vorfach folgen dem Fisch, der gerade am Köder ist */
  let hx=A.bx, hy=A.hy;
- const maul=(s,u)=>{if(!s||s.yaw===undefined||u<=0) return; const m=agMund(s,s.b); hx=agMisch(hx,m.x,u); hy=agMisch(hy,m.y-7,u)};
+ const HM=agHakenMass(), maul=(s,u)=>{if(!s||s.yaw===undefined||u<=0) return; const m=agMund(s,s.b); hx=agMisch(hx,m.x+HM.bogen,u); hy=agMisch(hy,m.y-HM.schaft,u)};
  if(A.phase==="biss") maul(F,1);
  else if(A.phase==="anschwimmen"&&F.nippen>0) maul(F,Math.min(1,F.t2*6));
  else if(A.zupf>0&&A.zupfF&&A.vorbei.indexOf(A.zupfF)>=0){const zq=Math.sin(A.zupf/.34*Math.PI); maul(A.zupfF,zq); rot-=(A.zupfF.dir||1)*.1*zq}
@@ -10437,71 +10558,76 @@ function agMontage(){
  r.eye=agPoseAuge(r.ox,r.oy,r.rot);
  return r;
 }
-/* Schnur: hängt durch, wenn sie locker ist (Schwerkraft), unter Wasser blasser. Wo sie durchs Wasser schneidet, kräuselt es leicht. */
+/* Schnur: hängt durch, wenn sie locker ist (Schwerkraft), unter Wasser blasser. Wo sie durchs Wasser schneidet, kräuselt es leicht.
+   Sie ist nur 0,2 mm dick: eine feine, halb durchsichtige Linie. */
 function agSchnurZeichnen(c,x1,y1,x2,y2,lose,al){
  const A=AG, sy=A.sy, len=Math.hypot(x2-x1,y2-y1), sag=(lose||0)*len*.22+.5, cx=(x1+x2)/2, cy=(y1+y2)/2+sag, k=al===undefined?1:al;
  const pfad=()=>{c.beginPath(); c.moveTo(x1,y1); c.quadraticCurveTo(cx,cy,x2,y2)};
  c.save(); c.lineCap="round";
- c.beginPath(); c.rect(-50,-200,A.w+100,sy+200); c.clip(); c.strokeStyle="rgba(250,248,240,"+(.88*k)+")"; c.lineWidth=1.15; pfad(); c.stroke(); c.restore();
- c.save(); c.beginPath(); c.rect(-50,sy,A.w+100,A.h); c.clip(); c.strokeStyle="rgba(214,236,236,"+(.42*k)+")"; c.lineWidth=1; pfad(); c.stroke(); c.restore();
+ c.beginPath(); c.rect(-50,-200,A.w+100,sy+200); c.clip(); c.strokeStyle="rgba(250,248,240,"+(.72*k)+")"; c.lineWidth=.6; pfad(); c.stroke(); c.restore();
+ c.save(); c.beginPath(); c.rect(-50,sy,A.w+100,A.h); c.clip(); c.strokeStyle="rgba(214,236,236,"+(.3*k)+")"; c.lineWidth=.5; pfad(); c.stroke(); c.restore();
  if((y1-sy)*(y2-sy)<0&&k>.3){
   let px=x1, py=y1;
-  for(let i=1;i<=24;i++){const u=i/24, m=1-u, x=m*m*x1+2*m*u*cx+u*u*x2, y=m*m*y1+2*m*u*cy+u*u*y2; if((py-sy)*(y-sy)<=0){const xs=px+(x-px)*(sy-py)/((y-py)||1); c.strokeStyle="rgba(255,255,255,.38)"; c.lineWidth=.9; c.beginPath(); c.ellipse(xs,sy+.5,3.2,.9,0,0,6.3); c.stroke(); break} px=x; py=y}
+  for(let i=1;i<=24;i++){const u=i/24, m=1-u, x=m*m*x1+2*m*u*cx+u*u*x2, y=m*m*y1+2*m*u*cy+u*u*y2; if((py-sy)*(y-sy)<=0){const xs=px+(x-px)*(sy-py)/((y-py)||1); c.strokeStyle="rgba(255,255,255,.34)"; c.lineWidth=.6; c.beginPath(); c.ellipse(xs,sy+.5,2.2,.6,0,0,6.3); c.stroke(); break} px=x; py=y}
  }
 }
-/* Pose zeichnen: über Wasser kräftig, unter Wasser blasser (man sieht sie durchs Wasser) */
+/* Pose zeichnen: über Wasser kräftig, unter Wasser blasser (man sieht sie durchs Wasser).
+   Schlanker Körper (2 cm), dünner Kiel mit Öse, Antenne 8 mm dick mit leuchtend oranger Spitze. */
 function agPoseZeichnen(c,ox,oy,rot){
- const A=AG, sy=A.sy;
+ const A=AG, sy=A.sy, q=agPoseQ();
  const form=(al)=>{
-  c.save(); c.translate(ox,oy); c.rotate(rot); c.globalAlpha*=al;
-  /* Körper (Spindel) */
-  const gk=c.createLinearGradient(-3.6,0,3.6,0); gk.addColorStop(0,"#2c3f2a"); gk.addColorStop(.45,"#6f8f5e"); gk.addColorStop(1,"#22301f");
-  c.fillStyle=gk; c.beginPath(); c.moveTo(0,2.5); c.quadraticCurveTo(4.2,8,3.2,13); c.quadraticCurveTo(2,17.5,0,18.5); c.quadraticCurveTo(-2,17.5,-3.2,13); c.quadraticCurveTo(-4.2,8,0,2.5); c.fill();
-  c.fillStyle="#1d1d1d"; c.fillRect(-.6,18,1.2,3); c.strokeStyle="#bfc6c8"; c.lineWidth=.8; c.beginPath(); c.arc(0,22,1.3,0,6.3); c.stroke();
-  /* Antenne: leuchtend orange Spitze, schwarzer Ring, weißer Schaft */
-  c.fillStyle="#f4f1e8"; c.fillRect(-1.25,-2.6,2.5,5.6);
-  c.fillStyle="#151515"; c.fillRect(-1.3,-4.2,2.6,1.7);
-  const ga=c.createLinearGradient(0,-9.5,0,-4); ga.addColorStop(0,"#ffd0a0"); ga.addColorStop(.25,"#ff6a1a"); ga.addColorStop(1,"#e0400c");
-  c.fillStyle=ga; c.beginPath(); c.moveTo(-1.3,-4.2); c.lineTo(-1.3,-8.6); c.quadraticCurveTo(0,-10.2,1.3,-8.6); c.lineTo(1.3,-4.2); c.fill();
+  c.save(); c.translate(ox,oy); c.rotate(rot); c.scale(q,q); c.globalAlpha*=al;
+  const gk=c.createLinearGradient(-1.7,0,1.7,0); gk.addColorStop(0,"#26361f"); gk.addColorStop(.42,"#71905a"); gk.addColorStop(1,"#1e2a18");
+  c.fillStyle=gk; c.beginPath(); c.moveTo(0,1.6); c.quadraticCurveTo(1.9,6.5,1.6,11); c.quadraticCurveTo(1.1,15.2,0,16.4); c.quadraticCurveTo(-1.1,15.2,-1.6,11); c.quadraticCurveTo(-1.9,6.5,0,1.6); c.fill();
+  c.fillStyle="rgba(230,240,220,.35)"; c.beginPath(); c.ellipse(-.55,8.5,.32,3.8,0,0,6.3); c.fill();
+  c.fillStyle="#1d1d1d"; c.fillRect(-.3,16.2,.6,4.6); c.strokeStyle="#bfc6c8"; c.lineWidth=.45; c.beginPath(); c.arc(0,21.4,.62,0,6.3); c.stroke();
+  c.fillStyle="#f4f1e8"; c.fillRect(-.62,-2.6,1.24,4.6);
+  c.fillStyle="#151515"; c.fillRect(-.66,-3.5,1.32,1);
+  const ga=c.createLinearGradient(0,-7.6,0,-3.5); ga.addColorStop(0,"#ffd0a0"); ga.addColorStop(.25,"#ff6a1a"); ga.addColorStop(1,"#e0400c");
+  c.fillStyle=ga; c.beginPath(); c.moveTo(-.66,-3.5); c.lineTo(-.66,-6.8); c.quadraticCurveTo(0,-7.7,.66,-6.8); c.lineTo(.66,-3.5); c.fill();
   c.restore();
  };
  c.save(); c.beginPath(); c.rect(-50,sy,A.w+100,A.h); c.clip(); form(.5); c.restore();
  c.save(); c.beginPath(); c.rect(-50,-200,A.w+100,sy+200); c.clip(); form(1); c.restore();
  /* Wasserrand an der Antenne */
  const auf=Math.abs(Math.cos(rot))>.85&&oy>sy-12&&oy<sy+4;
- if(auf){c.strokeStyle="rgba(255,255,255,.45)"; c.lineWidth=.8; c.beginPath(); c.ellipse(ox-Math.sin(rot)*(oy-sy),sy,3.4,.9,0,0,6.3); c.stroke()}
+ if(auf){c.strokeStyle="rgba(255,255,255,.42)"; c.lineWidth=.6; c.beginPath(); c.ellipse(ox-Math.sin(rot)*(oy-sy),sy,2.4*q,.7*q,0,0,6.3); c.stroke()}
 }
-/* Vorfach: von der Öse über die Bleischrote zum Haken mit Köder */
+/* Vorfach: von der Öse über die Bebleiung (eine Olive, knapp 20 cm über dem Haken ein kleines Schrot) zum Haken mit Köder */
 function agVorfachZeichnen(c,eye,H,t,o){
- const A=AG, ab=o&&o.abgerissen, ex=ab?agMisch(eye.x,H.x,.86):H.x, ey=ab?agMisch(eye.y,H.y,.86):H.y;
+ const A=AG, ab=o&&o.abgerissen, ex=ab?agMisch(eye.x,H.x,.86):H.x, ey=ab?agMisch(eye.y,H.y,.86):H.y, M=agHakenMass(), q=M.q;
  c.save(); c.lineCap="round";
- c.strokeStyle=H.y>A.sy?"rgba(225,240,240,.5)":"rgba(250,248,240,.8)"; c.lineWidth=1; c.beginPath(); c.moveTo(eye.x,eye.y); c.lineTo(ex,ey);
- if(ab) c.quadraticCurveTo(ex+4,ey+3,ex+1,ey+6);   /* abgerissenes Ende kräuselt sich */
+ c.strokeStyle=H.y>A.sy?"rgba(225,240,240,.3)":"rgba(250,248,240,.6)"; c.lineWidth=.5; c.beginPath(); c.moveTo(eye.x,eye.y); c.lineTo(ex,ey);
+ if(ab) c.quadraticCurveTo(ex+3*q,ey+2*q,ex+q,ey+4.5*q);   /* abgerissenes Ende kräuselt sich */
  c.stroke();
- c.fillStyle="#4a4f52";
- for(const [u,r] of [[.42,1.9],[.6,1.6],[.78,1.35]]){c.beginPath(); c.arc(agMisch(eye.x,H.x,u),agMisch(eye.y,H.y,u),r,0,6.3); c.fill()}
- if(!ab){c.strokeStyle="#d8dede"; c.lineWidth=1.5; c.beginPath(); c.moveTo(H.x,H.y); c.lineTo(H.x,H.y+7); c.arc(H.x-3.5,H.y+7,3.5,0,Math.PI*.95); c.stroke()}
+ const d=Math.hypot(H.x-eye.x,H.y-eye.y)||1, wk=Math.atan2(H.y-eye.y,H.x-eye.x);
+ c.fillStyle="#565c60";
+ c.beginPath(); c.ellipse(agMisch(eye.x,H.x,.62),agMisch(eye.y,H.y,.62),1.5*q,.8*q,wk,0,6.3); c.fill();
+ const ut=agKlemm(1-agCm(18)/d,.7,.93);
+ if(!ab||ut<.84){c.beginPath(); c.arc(agMisch(eye.x,H.x,ut),agMisch(eye.y,H.y,ut),.55*q,0,6.3); c.fill()}
+ if(!ab){c.strokeStyle="#c9d0d2"; c.lineWidth=Math.max(.4,.45*q); c.beginPath(); c.moveTo(H.x,H.y); c.lineTo(H.x,H.y+M.schaft); c.arc(H.x-M.bogen,H.y+M.schaft,M.bogen,0,Math.PI*.95); c.lineTo(H.x-M.bogen*2.05,H.y+M.schaft-M.bogen*1.3); c.stroke()}
  c.restore();
- if(!(o&&o.leer)) agKoederZeichnen(c,H.x-3,H.y+6,A.koeder,t);
+ if(!(o&&o.leer)) agKoederZeichnen(c,H.x-M.bogen,H.y+M.schaft,A.koeder,t,q);
 }
-/* Rute zeichnen: Kohlefaser, verjüngt, Ringe an der Unterseite, Schnur läuft durch die Ringe */
+/* Rute zeichnen: Kohlefaser, verjüngt, Ringe an der Unterseite, Schnur läuft durch die Ringe.
+   Stärke im Maßstab der Fische: am Bildrand etwa 2 cm, an der Spitze 5 mm (dünner sähe man sie nicht mehr). */
 function agRuteZeichnen(c,p){
- const N=p.length-1, br=u=>agMisch(5.4,1.3,u);
+ const N=p.length-1, q=agKlemm(agZeugQ(),.8,1.6), br=u=>agMisch(4.2,.8,u)*q;
  c.save(); c.lineCap="round"; c.lineJoin="round";
- const ringe=[.42,.53,.63,.72,.8,.87,.93,.97].map(u=>{const k=Math.min(N,Math.round(u*N)), q=p[k], nx=-Math.sin(q.th), ny=Math.cos(q.th), r=agMisch(2.7,1.2,u); return {x:q.x+nx*(br(u)*.5+r),y:q.y+ny*(br(u)*.5+r),r}});
+ const ringe=[.42,.53,.63,.72,.8,.87,.93,.97].map(u=>{const k=Math.min(N,Math.round(u*N)), Q=p[k], nx=-Math.sin(Q.th), ny=Math.cos(Q.th), r=agMisch(1.9,.75,u)*q; return {x:Q.x+nx*(br(u)*.5+r),y:Q.y+ny*(br(u)*.5+r),r}});
  /* Schnur entlang der Ringe */
- c.strokeStyle="rgba(250,248,240,.55)"; c.lineWidth=.8; c.beginPath(); c.moveTo(ringe[0].x-30,ringe[0].y+4); for(const g of ringe) c.lineTo(g.x,g.y); c.lineTo(p[N].x,p[N].y); c.stroke();
- for(let i=0;i<N;i++){const u=i/N; c.strokeStyle="rgba(0,0,0,.3)"; c.lineWidth=br(u)+1.8; c.beginPath(); c.moveTo(p[i].x,p[i].y); c.lineTo(p[i+1].x,p[i+1].y); c.stroke()}
+ c.strokeStyle="rgba(250,248,240,.5)"; c.lineWidth=.5; c.beginPath(); c.moveTo(ringe[0].x-30,ringe[0].y+4); for(const g of ringe) c.lineTo(g.x,g.y); c.lineTo(p[N].x,p[N].y); c.stroke();
+ for(let i=0;i<N;i++){const u=i/N; c.strokeStyle="rgba(0,0,0,.3)"; c.lineWidth=br(u)+1.2; c.beginPath(); c.moveTo(p[i].x,p[i].y); c.lineTo(p[i+1].x,p[i+1].y); c.stroke()}
  for(let i=0;i<N;i++){const u=i/N; c.strokeStyle=u<.2?"#5a3e26":"#25292c"; c.lineWidth=br(u); c.beginPath(); c.moveTo(p[i].x,p[i].y); c.lineTo(p[i+1].x,p[i+1].y); c.stroke()}
- c.strokeStyle="rgba(205,222,232,.4)"; c.lineWidth=.9; c.beginPath();
+ c.strokeStyle="rgba(205,222,232,.4)"; c.lineWidth=.7; c.beginPath();
  for(let i=0;i<=N;i++){const u=i/N, d=br(u)*.28, x=p[i].x+Math.sin(p[i].th)*d, y=p[i].y-Math.cos(p[i].th)*d; i?c.lineTo(x,y):c.moveTo(x,y)} c.stroke();
- for(const g of ringe){c.strokeStyle="#a8b0b4"; c.lineWidth=.9; c.beginPath(); c.arc(g.x,g.y,g.r,0,6.3); c.stroke(); c.strokeStyle="#3b3f42"; c.lineWidth=.8; c.beginPath(); c.moveTo(g.x,g.y-g.r); c.lineTo(g.x,g.y-g.r-1.4); c.stroke()}
- c.fillStyle="#dfe5e8"; c.beginPath(); c.arc(p[N].x,p[N].y,1.6,0,6.3); c.fill();
+ for(const g of ringe){c.strokeStyle="#a8b0b4"; c.lineWidth=.6; c.beginPath(); c.arc(g.x,g.y,g.r,0,6.3); c.stroke(); c.strokeStyle="#3b3f42"; c.lineWidth=.55; c.beginPath(); c.moveTo(g.x,g.y-g.r); c.lineTo(g.x,g.y-g.r-q); c.stroke()}
+ c.fillStyle="#dfe5e8"; c.beginPath(); c.arc(p[N].x,p[N].y,q,0,6.3); c.fill();
  c.restore();
 }
 /* Kescher: kommt vom Ufer, taucht unter den Fisch, hebt ihn heraus */
 function agKescherLage(F,u){
- const A=AG, b=F.b, kw=Math.max(64,b*1.25), nx0=Math.max(kw*.7,A.w*.2), sy=A.sy, e=q=>{q=agKlemm(q,0,1); return q*q*(3-2*q)}, k=(a,z,q)=>agMisch(a,z,e(q));
+ const A=AG, b=F.b, kw=Math.max(agCm(42),b*1.25), nx0=Math.max(kw*.7,A.w*.2), sy=A.sy, e=q=>{q=agKlemm(q,0,1); return q*q*(3-2*q)}, k=(a,z,q)=>agMisch(a,z,e(q));
  /* 1. Der Angler führt den Fisch an die Oberfläche, etwas rechts vom Ufer (0–40 %).
     2. Der Kescher taucht tief ins Wasser, links unter die Stelle (20–48 %).
     3. Der Fisch wird über den Kescher gezogen (45–62 %), der Bügel kommt hoch, der Fisch liegt im Netz (62–72 %).
@@ -10521,14 +10647,14 @@ function agKescherZeichnen(c,K,teil){
  const L={x:K.nx-rx*co,y:K.ny-rx*si}, R={x:K.nx+rx*co,y:K.ny+rx*si}, bo=agKescherBoden(K), nx=-si, ny=co;
  const sack=()=>{c.beginPath(); c.moveTo(L.x,L.y); c.quadraticCurveTo(L.x+nx*K.tiefe*1.05,L.y+ny*K.tiefe*1.05,bo.x,bo.y); c.quadraticCurveTo(R.x+nx*K.tiefe*.8,R.y+ny*K.tiefe*.8,R.x,R.y); c.closePath()};
  /* feines, geknotetes Netz in Rautenmaschen; zum Grund hin dichter, weil es sich bauscht */
- const maschen=al=>{c.save(); sack(); c.clip(); c.strokeStyle="rgba(26,34,28,"+al+")"; c.lineWidth=.7; const s=5.2, x0=K.nx-K.kw, y0=K.ny-K.kw;
+ const maschen=al=>{c.save(); sack(); c.clip(); c.strokeStyle="rgba(26,34,28,"+al+")"; c.lineWidth=.6; const s=4.2, x0=K.nx-K.kw, y0=K.ny-K.kw;
   c.beginPath(); for(let d=-K.kw*2;d<K.kw*2;d+=s){c.moveTo(x0+d,y0); c.lineTo(x0+d+K.kw*2,y0+K.kw*2); c.moveTo(x0+d+K.kw*2,y0); c.lineTo(x0+d,y0+K.kw*2)} c.stroke();
   const gr=c.createLinearGradient(K.nx,K.ny,bo.x,bo.y); gr.addColorStop(0,"rgba(20,28,22,0)"); gr.addColorStop(1,"rgba(20,28,22,"+(al*.5)+")"); c.fillStyle=gr; sack(); c.fill(); c.restore()};
  const zeichne=al=>{
   c.save(); c.globalAlpha*=al;
-  if(teil==="hinten"){sack(); c.fillStyle="rgba(24,36,28,.12)"; c.fill(); maschen(.2)}
+  if(teil==="hinten"){sack(); c.fillStyle="rgba(24,36,28,.12)"; c.fill(); maschen(.17)}
   else{
-   maschen(.46); sack(); c.strokeStyle="rgba(24,32,26,.5)"; c.lineWidth=.9; c.stroke();
+   maschen(.4); sack(); c.strokeStyle="rgba(24,32,26,.5)"; c.lineWidth=.9; c.stroke();
    /* Teleskopstiel aus dunklem Kohlefaser-Rohr mit Verbindungsring, Bügel aus Metall */
    const ex=L.x-Math.cos(.62)*A.w, ey=L.y-Math.sin(.62)*A.w, jx=agMisch(L.x,ex,.42), jy=agMisch(L.y,ey,.42);
    c.lineCap="round"; c.strokeStyle="#262a2e"; c.lineWidth=3.4; c.beginPath(); c.moveTo(L.x,L.y); c.lineTo(jx,jy); c.stroke();
@@ -10544,7 +10670,7 @@ function agKescherZeichnen(c,K,teil){
  c.save(); c.beginPath(); c.rect(-50,-400,A.w+100,sy+400); c.clip(); zeichne(1); c.restore();
 }
 function agSchnur(c,x1,y1,x2,y2){
- c.strokeStyle="rgba(252,248,238,.88)"; c.lineWidth=1.3; c.beginPath(); c.moveTo(x1,y1);
+ c.strokeStyle="rgba(252,248,238,.75)"; c.lineWidth=.65; c.beginPath(); c.moveTo(x1,y1);
  c.quadraticCurveTo((x1+x2)/2,(y1+y2)/2-(Math.hypot(x2-x1,y2-y1)*.03+2),x2,y2); c.stroke();
 }
 function agSeerose(c,x,y,s,t,blume,fest){
@@ -10557,7 +10683,7 @@ function agSeerose(c,x,y,s,t,blume,fest){
  c.strokeStyle=tn([196,218,156]); c.globalAlpha=.55; c.lineWidth=.9; c.beginPath(); c.ellipse(0,0,s*.97,s*.17,0,Math.PI+.15,Math.PI*2-.15); c.stroke(); c.globalAlpha=1;
  c.strokeStyle="rgba(20,60,40,.25)"; c.lineWidth=.6; c.beginPath(); for(let i=0;i<7;i++){const a=Math.PI/2+.4+i*(Math.PI*2-.8)/6; c.moveTo(0,0); c.lineTo(Math.cos(a)*s*.92,Math.sin(a)*s*.17)} c.stroke();
  if(blume){
-  const bx=s*.12, by=-1, bs=s*.36;
+  const bx=s*.12, by=-1, bs=s*.42;
   const blatt=(a,l,b,farbe)=>{c.save(); c.translate(bx,by); c.rotate(a); c.fillStyle=farbe; c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(b,-l*.5,0,-l); c.quadraticCurveTo(-b,-l*.5,0,0); c.fill(); c.restore()};
   for(const a of [-1.3,1.3]) blatt(a,bs*.95,bs*.22,tn([142,160,110]));
   for(const a of [-1.05,-.6,-.2,.2,.6,1.05]) blatt(a,bs,bs*.24,tn([232,234,224]));
@@ -10567,12 +10693,28 @@ function agSeerose(c,x,y,s,t,blume,fest){
  }
  c.restore();
 }
-function agKoederZeichnen(c,x,y,k,t){
- if(k==="mais"){c.fillStyle="#f6cf4a"; c.strokeStyle="rgba(120,80,0,.5)"; c.lineWidth=.6; [[-1.5,-1],[2,1.5]].forEach(([dx,dy])=>{c.beginPath(); c.ellipse(x+dx,y+dy,2.6,2.1,.3,0,6.3); c.fill(); c.stroke()})}
- else if(k==="boilie"){const g=c.createRadialGradient(x-1.4,y-1.4,.5,x,y,4.6); g.addColorStop(0,"#e2a979"); g.addColorStop(1,"#8a4f2c"); c.fillStyle=g; c.beginPath(); c.arc(x,y+1,4.4,0,6.3); c.fill()}
- else if(k==="fisch"){c.save(); c.translate(x+1,y+2); c.rotate(.15+Math.sin(t*5)*.12); const g=c.createLinearGradient(0,-2.6,0,2.6); g.addColorStop(0,"#7f8f94"); g.addColorStop(.5,"#e9f0f1"); g.addColorStop(1,"#c3cdd0");
-  c.fillStyle=g; c.beginPath(); c.ellipse(0,0,7,2.4,0,0,6.3); c.fill(); c.beginPath(); c.moveTo(6,0); c.lineTo(10,-2.6); c.lineTo(10,2.6); c.closePath(); c.fill(); c.fillStyle="#111"; c.beginPath(); c.arc(-4.6,-.5,.7,0,6.3); c.fill(); c.restore()}
- else{c.fillStyle="#d98a72"; c.beginPath(); c.ellipse(x,y,4.5,2.3,.5+Math.sin(t*3)*.15,0,6.3); c.fill()}
+/* Köder in echter Größe, (x,y) = Hakenbogen: ein Wurm windet sich am Haken (etwa 7 cm zu sehen, 7 mm dick), zwei Maiskörner,
+   ein Boilie (18 mm) am Haar unter dem Haken, ein kleiner Köderfisch (etwa 9 cm) am Rücken angehakt */
+function agKoederZeichnen(c,x,y,k,t,q){
+ c.save(); c.translate(x,y); c.scale(q||1,q||1);
+ if(k==="mais"){
+  for(const [dx,dy] of [[-.2,-.9],[.4,.6]]){c.fillStyle="#f2c94c"; c.beginPath(); c.ellipse(dx,dy,.8,.66,.4,0,6.3); c.fill(); c.fillStyle="rgba(255,250,210,.7)"; c.beginPath(); c.ellipse(dx-.25,dy-.2,.28,.2,.4,0,6.3); c.fill()}
+ }else if(k==="boilie"){
+  c.strokeStyle="rgba(230,236,236,.5)"; c.lineWidth=.3; c.beginPath(); c.moveTo(.6,0); c.lineTo(.6,1.1); c.stroke();
+  const g=c.createRadialGradient(.1,1.9,.2,.6,2.5,1.5); g.addColorStop(0,"#e8b080"); g.addColorStop(1,"#8a4f2c"); c.fillStyle=g; c.beginPath(); c.arc(.6,2.5,1.45,0,6.3); c.fill();
+ }else if(k==="fisch"){
+  c.rotate(.12+Math.sin(t*5)*.1);
+  const g=c.createLinearGradient(0,.1,0,4.3); g.addColorStop(0,"#6f7f84"); g.addColorStop(.5,"#e9f0f1"); g.addColorStop(1,"#c3cdd0");
+  c.fillStyle=g; c.beginPath(); c.ellipse(1,2.2,6.2,2.05,0,0,6.3); c.fill();
+  c.beginPath(); c.moveTo(6.6,2.2); c.lineTo(9.4,.4); c.lineTo(9.4,4); c.closePath(); c.fill();
+  c.fillStyle="#111"; c.beginPath(); c.arc(-3.6,1.8,.55,0,6.3); c.fill();
+ }else{
+  const a=Math.sin(t*3.1), b=Math.sin(t*2.3+1);
+  c.strokeStyle="#b8665a"; c.lineWidth=1.15; c.lineCap="round"; c.beginPath();
+  c.moveTo(1.4,-2.6); c.quadraticCurveTo(-1.6,-1.6,-.2,.2); c.quadraticCurveTo(1.8,2,.2,3.6); c.quadraticCurveTo(-1.4+a*1.2,5.4,-.6+b*1.8,7.6+a*.4);
+  c.stroke(); c.strokeStyle="rgba(255,206,196,.45)"; c.lineWidth=.35; c.stroke();
+ }
+ c.restore();
 }
 function agZeichnen(){
  const A=AG, c=A.ctx, w=A.w, hh=A.h, sy=A.sy, t=A.t, F=A.fisch, P=AG_FARBEN[A.tz]||AG_FARBEN.abend, sx=w*P.sx; c.setTransform(A.dpr,0,0,A.dpr,0,0);
@@ -10635,7 +10777,7 @@ function agZeichnen(){
   const S=A.schnur;
   if(S&&S.t<1){
    const e=S.t*S.t, px=agMisch(S.x,rx,e), py=agMisch(S.y,ry,e), wob=Math.sin(S.t*11)*16*(1-S.t);
-   c.strokeStyle="rgba(252,248,238,"+(1-S.t*.8)+")"; c.lineWidth=1.3; c.beginPath(); c.moveTo(rx,ry); c.quadraticCurveTo((rx+px)/2+wob,(ry+py)/2-wob*.5,px,py); c.stroke();
+   c.strokeStyle="rgba(252,248,238,"+(.8-S.t*.65)+")"; c.lineWidth=.65; c.beginPath(); c.moveTo(rx,ry); c.quadraticCurveTo((rx+px)/2+wob,(ry+py)/2-wob*.5,px,py); c.stroke();
   }
  }else{
   const M=agMontage();
@@ -10674,8 +10816,8 @@ function agZeichnen(){
  }
  c.globalAlpha=1;
  if(!rosenFrueh) rosen();
- for(const wl of A.wellen){c.strokeStyle="rgba(255,244,226,"+Math.max(0,wl.a)+")"; c.lineWidth=1.3; c.beginPath(); c.ellipse(wl.x,sy+1,wl.r,wl.r*.2,0,0,6.3); c.stroke()}
- c.fillStyle="rgba(240,255,250,.85)"; for(const s of A.spritzer){c.globalAlpha=Math.max(0,s.a); c.beginPath(); c.arc(s.x,s.y,1.9,0,6.3); c.fill()}
+ for(const wl of A.wellen){c.strokeStyle="rgba(255,244,226,"+Math.max(0,wl.a)+")"; c.lineWidth=.9; c.beginPath(); c.ellipse(wl.x,sy+1,wl.r,wl.r*.2,0,0,6.3); c.stroke()}
+ c.fillStyle="rgba(240,255,250,.85)"; for(const s of A.spritzer){c.globalAlpha=Math.max(0,s.a); c.beginPath(); c.arc(s.x,s.y,1.3,0,6.3); c.fill()}
  c.globalAlpha=1;
  if(A.phase==="drill") agLeiste(c);
 }
@@ -11180,7 +11322,121 @@ function viewUebernehmen(){
  return out;
 }
 
-const ANSICHT={abstimmungen:viewAbstimmungen,fischerei:viewFischerei,unterwegs:viewUnterwegs,geburtstage:viewGeburtstage,konto:viewKonto,strichliste:viewStrichliste,meldung:viewMeldung,uebernehmen:viewUebernehmen,start:viewStart,ausflug:viewAusflug,abend:viewAbend,monat:viewMonat,termine:viewTermine,mitteilungen:viewMitteilungen,offen:viewOffen,kassabuch:viewKassabuch,dorffest:viewDorffest,buchungen:viewBuchungen,versorger:viewVersorger,kassa:viewKassa,bericht:viewBericht,uebergabe:viewUebergabe,abgleich:viewAbgleich,einstellungen:viewEinstellungen,mitglieder:viewMitglieder};
+/* ---------- Stammtisch-Chat (3.19): ein Gruppenchat für alle Mitglieder ----------
+   Die Nachrichten liegen in der Datenbank (90 Tage), nicht auf dem Handy. Ist der Chat offen, holt die App alle 4 Sekunden,
+   was seit dem letzten Stand neu oder geändert ist. Am Dokument chat/stand (nur die Nummer der neuesten Nachricht) sieht sie,
+   ob es Neues gibt. Keine Fotos, keine Privatnachrichten. Löschen: die eigene Nachricht, der Kassier jede. */
+const CHAT_GELESEN_KEY="karpfen-chat-gelesen", CHAT_ZEICHEN=["👍","❤️","😂","🍺"];
+const CHAT={nachr:{},stand:0,gelesen:{},ich:null,laeuft:false,geladen:false,fehler:"",offen:0,sendet:false,entwurf:"",zumEnde:true,gemeldet:0,standDoc:-1};
+const chatApi=()=>ONLINE&&window.STK_ONLINE_API&&window.STK_ONLINE_API.chat||null;
+const chatGeht=()=>!!chatApi()&&!state.vorschau;
+const chatLetzte=()=>{const x=(docs("chat")||{}).stand; return x&&+x.letzte||0};
+function chatGelesenBis(){let l=0; try{l=+localStorage.getItem(CHAT_GELESEN_KEY)||0}catch(e){} return Math.max(l,CHAT.ich&&+CHAT.gelesen[CHAT.ich]||0)}
+const chatNeu=()=>chatGeht()&&chatLetzte()>chatGelesenBis();
+const chatUnten=()=>window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-180;
+function chatAlsGelesen(){
+ if(document.hidden||state.tab!=="chat") return;
+ const ids=Object.keys(CHAT.nachr).map(Number); if(!ids.length) return;
+ const bis=Math.max.apply(null,ids);
+ if(bis>chatGelesenBis()){try{localStorage.setItem(CHAT_GELESEN_KEY,String(bis))}catch(e){}}
+ if(CHAT.ich) CHAT.gelesen[CHAT.ich]=Math.max(bis,+CHAT.gelesen[CHAT.ich]||0);
+ if(bis>CHAT.gemeldet){CHAT.gemeldet=bis; const api=chatApi(); if(api) api.gelesen(bis).catch(()=>{CHAT.gemeldet=0})}
+}
+function chatLaden(){
+ const api=chatApi(); if(!api||CHAT.laeuft) return;
+ CHAT.laeuft=true;
+ const unten=chatUnten();
+ api.lesen(CHAT.stand).then(r=>{
+  let neu=false;
+  for(const n of (r&&r.nachrichten)||[]){const alt=CHAT.nachr[n.id]; if(!alt||alt.stand!==n.stand){CHAT.nachr[n.id]=n; neu=true}}
+  CHAT.stand=Math.max(CHAT.stand,+(r&&r.stand)||0); CHAT.gelesen=(r&&r.gelesen)||{}; CHAT.ich=(r&&r.ich)||CHAT.ich;
+  const erst=!CHAT.geladen||!!CHAT.fehler; CHAT.geladen=true; CHAT.fehler="";
+  if(state.tab!=="chat") return;
+  if(neu&&unten) CHAT.zumEnde=true;
+  chatAlsGelesen();
+  if(neu||erst) render();
+ },e=>{const f=e&&e.code==="unavailable"?"offline":e&&e.code==="permission_denied"?"zugang":"fehler"; const anders=f!==CHAT.fehler; CHAT.fehler=f; if(state.tab==="chat"&&anders) render()})
+ .then(()=>{CHAT.laeuft=false});
+}
+setInterval(()=>{if(state.tab==="chat"&&!document.hidden&&chatGeht()) chatLaden()},4000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.tab==="chat"&&chatGeht()) chatLaden()});
+function chatSenden(){
+ const api=chatApi(), t=String(CHAT.entwurf||"").trim();
+ if(!api||CHAT.sendet) return;
+ if(!t) return toast("Bitte zuerst etwas schreiben.");
+ if(t.length>1000) return toast("Höchstens 1000 Zeichen.");
+ if(navigator.onLine===false) return toast("Der Chat braucht Internet.");
+ CHAT.sendet=true; render();
+ api.senden(t).then(r=>{
+  CHAT.entwurf=""; const ta=$("chat-text"); if(ta){ta.value=""; ta.style.height=""}
+  if(r&&r.id){try{localStorage.setItem(CHAT_GELESEN_KEY,String(Math.max(+r.id,chatGelesenBis())))}catch(e){}}
+  CHAT.zumEnde=true; CHAT.sendet=false; render(); chatLaden();
+ },e=>{CHAT.sendet=false; render();
+  toast(e&&e.code==="resource_exhausted"?"Zu viele Nachrichten in kurzer Zeit. Bitte kurz warten.":e&&e.code==="unavailable"?"Keine Verbindung. Die Nachricht ist noch nicht gesendet.":"Senden hat nicht geklappt. Bitte nochmal versuchen.")});
+}
+function chatReagieren(m,z){
+ const api=chatApi(); if(!api) return;
+ api.reaktion(m.id,z).then(r=>{const n=CHAT.nachr[m.id]; if(n) n.r=r||{}; CHAT.offen=0; render(); chatLaden()},()=>toast("Das ging gerade nicht. Bitte nochmal versuchen."));
+}
+function chatLoeschen(m){
+ const api=chatApi(); if(!api) return;
+ api.loeschen(m.id).then(()=>{const n=CHAT.nachr[m.id]; if(n){n.weg=true; n.text=""; n.r={}} CHAT.offen=0; render(); chatLaden()},()=>toast("Löschen hat nicht geklappt. Bitte nochmal versuchen."));
+}
+const chatName=id=>{const m=oeffMitglieder().find(x=>x.id===id); return m?m.name:"Ehemaliges Mitglied"};
+const CHAT_FARBEN=["#1d6fb8","#b0691c","#7a3fa0","#1b6b3f","#a82a3c","#0f7a7a","#8a6d00"];
+const chatFarbe=id=>{let x=0; for(const c of String(id)) x=(x*31+c.charCodeAt(0))%997; return CHAT_FARBEN[x%CHAT_FARBEN.length]};
+const chatDatum=ms=>{const d=new Date(ms); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const chatUhr=ms=>{const d=new Date(ms); return pad(d.getHours())+":"+pad(d.getMinutes())};
+const chatTagText=t=>t===chatDatum(Date.now())?"Heute":t===chatDatum(Date.now()-864e5)?"Gestern":tagText(t);
+const chatHoehe=t=>{t.style.height="auto"; t.style.height=Math.min(140,t.scrollHeight)+"px"};
+/* Umschalter oben bei Mitteilungen und Chat */
+function mittReiter(akt){
+ if(!chatGeht()) return null;
+ const neuM=akt!=="mitteilungen"&&ungelesen(), neuC=akt!=="chat"&&chatNeu();
+ return h("div",{class:"chips reiter",id:"mitt-reiter"},
+  btn("rt-mitteilungen","Mitteilungen"+(neuM?" •":""),()=>geheZu("mitteilungen"),akt==="mitteilungen"?"primary":"chip"),
+  btn("rt-chat","Chat"+(neuC?" •":""),()=>geheZu("chat"),akt==="chat"?"primary":"chip"));
+}
+function viewChat(){
+ const out=[];
+ if(!chatGeht()) return out.concat(card("Stammtisch-Chat",leer("Den Chat gibt es nur in der Online-App mit deinem eigenen Zugang.")));
+ out.push(mittReiter("chat"));
+ if(!CHAT.geladen&&!CHAT.laeuft) setTimeout(chatLaden,0);
+ {const sd=+(((docs("chat")||{}).stand||{}).stand)||0; if(sd!==CHAT.standDoc){CHAT.standDoc=sd; if(CHAT.geladen&&sd>CHAT.stand) setTimeout(chatLaden,0)}}
+ const k=chef(), ich=CHAT.ich, liste=Object.keys(CHAT.nachr).map(i=>CHAT.nachr[i]).sort((a,b)=>a.id-b.id), zeilen=[];
+ let tag="", vorher=null;
+ for(const m of liste){
+  const t=chatDatum(m.zeit); if(t!==tag){tag=t; zeilen.push(h("div",{class:"chat-tag"},chatTagText(t))); vorher=null}
+  const eigen=m.von===ich, folge=!!vorher&&vorher.von===m.von&&!vorher.weg&&m.zeit-vorher.zeit<5*60000; vorher=m;
+  const r=m.r||{}, offen=CHAT.offen===m.id&&!m.weg;
+  const chips=CHAT_ZEICHEN.filter(z=>Array.isArray(r[z])&&r[z].length).map(z=>h("button",{type:"button",class:r[z].indexOf(ich)>=0?"mein":"",id:"cm-r-"+m.id+"-"+CHAT_ZEICHEN.indexOf(z),
+   title:r[z].map(chatName).join(", "),"aria-label":z+" von "+r[z].map(chatName).join(", "),onclick:e=>{e.stopPropagation(); chatReagieren(m,z)}},z+" "+r[z].length));
+  const leser=eigen&&!m.weg?Object.keys(CHAT.gelesen).filter(x=>x!==ich&&+CHAT.gelesen[x]>=m.id):[];
+  zeilen.push(h("div",{class:"cm"+(eigen?" ich":"")+(m.weg?" weg":"")+(folge?" folge":""),id:"cm-"+m.id,onclick:()=>{if(m.weg) return; CHAT.offen=offen?0:m.id; render()}},
+   !eigen&&!folge?h("div",{class:"cm-von",style:"color:"+chatFarbe(m.von)},chatName(m.von)):null,
+   h("div",{class:"cm-text"},m.weg?"Nachricht gelöscht":m.text),
+   h("div",{class:"cm-zeit"},chatUhr(m.zeit)+(leser.length?" · gelesen von "+leser.length:"")),
+   chips.length?h("div",{class:"cm-reakt"},chips):null,
+   offen?h("div",{class:"cm-aktion",onclick:e=>e.stopPropagation()},
+    CHAT_ZEICHEN.map((z,i)=>h("button",{type:"button",class:"emo",id:"cm-z-"+m.id+"-"+i,"aria-label":"Mit "+z+" reagieren",onclick:()=>chatReagieren(m,z)},z)),
+    eigen||k?confirmButton("cm-weg-"+m.id,eigen?"Löschen":"Entfernen",eigen?"Deine Nachricht für alle löschen?":"Diese Nachricht für alle entfernen?",()=>chatLoeschen(m)):null,
+    eigen?h("div",{class:"small cm-leser",id:"cm-leser-"+m.id},leser.length?"Gelesen von: "+leser.map(chatName).join(", "):"Noch von niemandem gelesen."):null):null));
+ }
+ const offline=navigator.onLine===false||CHAT.fehler==="offline";
+ const hinweis=CHAT.fehler==="zugang"?(k?"Im Chat schreibst du als dein Mitglied. Trag dich unter Verwaltung als Kassier bei den Mitgliedern ein.":"Bitte melde dich neu mit deinem Code an.")
+  :CHAT.fehler==="fehler"?"Der Chat konnte gerade nicht geladen werden. Es wird gleich nochmal versucht.":offline?"Keine Verbindung. Der Chat braucht Internet.":"";
+ out.push(h("section",{class:"card chat",id:"chat"},
+  h("h2",{},"Stammtisch-Chat"),
+  h("div",{class:"pad small",id:"chat-info",style:"padding-top:0"},"Für alle Mitglieder. Nachrichten bleiben 90 Tage. Tipp auf eine Nachricht: Reaktion"+(k?", Entfernen":"")+"."),
+  hinweis?h("div",{class:"pad small bad",id:"chat-hinweis",style:"padding-top:0"},hinweis):null,
+  h("div",{class:"chat-liste",id:"chat-liste"},!CHAT.geladen?h("div",{class:"pad small"},"Einen Moment …"):zeilen.length?zeilen:h("div",{class:"pad small",id:"chat-leer"},"Noch keine Nachrichten. Schreib die erste!")),
+  h("div",{class:"chat-eingabe"},
+   h("textarea",{id:"chat-text",rows:1,maxlength:1000,placeholder:"Nachricht an alle","aria-label":"Nachricht an alle",value:CHAT.entwurf,disabled:offline,oninput:e=>{CHAT.entwurf=e.target.value; chatHoehe(e.target)}}),
+   h("button",{type:"button",id:"chat-senden",class:"btn primary",disabled:CHAT.sendet||offline,onclick:chatSenden},"Senden"))));
+ if(CHAT.zumEnde&&CHAT.geladen){CHAT.zumEnde=false; setTimeout(()=>{window.scrollTo(0,document.documentElement.scrollHeight)},40)}
+ return out;
+}
+const ANSICHT={chat:viewChat,abstimmungen:viewAbstimmungen,fischerei:viewFischerei,unterwegs:viewUnterwegs,geburtstage:viewGeburtstage,konto:viewKonto,strichliste:viewStrichliste,meldung:viewMeldung,uebernehmen:viewUebernehmen,start:viewStart,ausflug:viewAusflug,abend:viewAbend,monat:viewMonat,termine:viewTermine,mitteilungen:viewMitteilungen,offen:viewOffen,kassabuch:viewKassabuch,dorffest:viewDorffest,buchungen:viewBuchungen,versorger:viewVersorger,kassa:viewKassa,bericht:viewBericht,uebergabe:viewUebergabe,abgleich:viewAbgleich,einstellungen:viewEinstellungen,mitglieder:viewMitglieder};
 /* Countdown links oben: Tage bis zum Dorffest und bis zum Ausflug */
 function zeigeCountdown(sichtbar){
  const naechst=art=>termine().find(t=>terminEnde(t)>=today()&&terminArtVon(t)===art);
@@ -11307,9 +11563,9 @@ function render(){
   if(n) b.setAttribute("aria-label","Abstimmungen, "+n+" offen"); else b.removeAttribute("aria-label");}
  /* Punkt für neue Mitteilungen; wer die Seite offen hat, hat sie gelesen */
  {if(tab==="mitteilungen"&&ready()&&loaded.mitteilungen) merkeGesehen(neuesteMitteilung());
-  const n=ungelesen(), b=$("nav-mitteilungen"), p=b.querySelector(".neu-punkt");
-  if(n&&!p) b.appendChild(neuPunkt()); if(!n&&p) p.remove();
-  if(n) b.setAttribute("aria-label","Mitteilungen, "+n+" neu"); else b.removeAttribute("aria-label");}
+  const n=ungelesen(), c=tab!=="chat"&&chatNeu(), b=$("nav-mitteilungen"), p=b.querySelector(".neu-punkt");
+  if((n||c)&&!p) b.appendChild(neuPunkt()); if(!n&&!c&&p) p.remove();
+  if(n||c) b.setAttribute("aria-label","Mitteilungen"+(n?", "+n+" neu":"")+(c?", neue Nachrichten im Chat":"")); else b.removeAttribute("aria-label");}
  $("gear").hidden=!ready()||gesperrt||leerApp;
  if(ready()&&!gesperrt&&!leerApp) wetterLaden(); wetterKnopf();
  $("vorschau-hinweis").hidden=!state.vorschau;
@@ -11951,7 +12207,10 @@ async function start(saved){
  $("home").addEventListener("click",()=>oeffne("start"));
  if(!HANDY){window.addEventListener("popstate",zurTaste);setInterval(zurSync,400)}
  for(const [n,seite] of [["start","start"],["anwesenheit","abend"],["termine","termine"],["mitteilungen","mitteilungen"],["abstimmungen","abstimmungen"],["versorger","versorger"],["kassa","offen"]])
-  $("nav-"+n).addEventListener("click",()=>{if(seite==="abstimmungen") state.zurueck="start"; oeffne(seite)});
+  $("nav-"+n).addEventListener("click",()=>{if(seite==="abstimmungen") state.zurueck="start"; oeffne(seite==="mitteilungen"&&chatNeu()&&!ungelesen()?"chat":seite)});
+ /* aus einer Benachrichtigung „Neue Nachrichten im Stammtisch-Chat“ */
+ if(location.hash==="#chat"){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){} state.tab="chat"}
+ try{if(navigator.serviceWorker) navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.stk==="chat") oeffne("chat")})}catch(e){}
  $("wetter").addEventListener("click",wetterZeigen);
  $("gear").addEventListener("click",()=>{if(!["einstellungen","uebergabe"].includes(state.tab)) state.zurueck=state.tab||"start";geheZu("einstellungen")});
  $("umfrage-datei").addEventListener("change",e=>{const datei=e.target.files[0];e.target.value="";bildUmfrage(datei)});

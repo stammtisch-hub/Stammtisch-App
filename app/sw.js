@@ -57,8 +57,12 @@ function zahlAmSymbol() {
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
   zahlAmSymbol();
+  var chat = e.notification.tag === "chat";   /* Chat-Nachrichten: gleich den Chat öffnen */
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (fenster) {
-    for (var i = 0; i < fenster.length; i++) if (fenster[i].url.indexOf(SEITE) === 0 && "focus" in fenster[i]) return fenster[i].focus();
-    return self.clients.openWindow ? self.clients.openWindow(SEITE) : null;
+    for (var i = 0; i < fenster.length; i++) if (fenster[i].url.indexOf(SEITE) === 0 && "focus" in fenster[i]) {
+      if (chat) try { fenster[i].postMessage({ stk: "chat" }); } catch (x) {}
+      return fenster[i].focus();
+    }
+    return self.clients.openWindow ? self.clients.openWindow(SEITE + (chat ? "#chat" : "")) : null;
   }));
 });
