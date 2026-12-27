@@ -6669,14 +6669,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="27.12.2026, 12:25 Uhr";
+const APP_STAND="27.12.2026, 12:39 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.19.0";
+const APP_VERSION="3.19.1";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -10396,12 +10396,55 @@ function agHuetteBild(winter){
  return B[k].ok?B[k].img:null;
 }
 const agUferZeile=x=>{const U=AG_HUETTE.ufer; for(let i=1;i<U.length;i++) if(x<=U[i][0]){const a=U[i-1], b=U[i]; return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])} return U[U.length-1][1]};
-/* Streifen aus dem Foto: bis zum Sockel der Hütte im Maßstab s; darunter je Spalte der Hang bis zur Uferkante, auf die Höhe vom Wasser aus gebracht */
+/* Blick von unten (3.19.1). Die Drohne war mindestens 5 m hoch (2,5 m über dem Sockel der Hütte; dazu passt der knapp 5 m tiefe
+   Kiesplatz im Bild), vom Wasser aus liegt das Auge also 5 m tiefer. Was weiter weg ist, steigt dabei im Bild weniger als die Hütte
+   (25,2 m): der Wald hinter ihr (gut 30 m) sinkt ihr gegenüber um 5 m × 1184 × (1/25,2 − 1/32) ≈ 50 Bildpunkte des Fotos, der First
+   hinten am Dach um knapp 20, man sieht also weniger Dachfläche. Den Kiesplatz sieht man von unten nicht; seine Kante (gut 20 m entfernt,
+   2,5 m hoch) verdeckt den untersten halben Meter der Hütte und den Fuß des Geländers. Hütte, Tanne davor und Geländer bleiben
+   zueinander, wie sie sind; am linken und rechten Rand (nahe Bäume) bleibt das Bild, wie es ist.
+   wald: Absinken in Bildpunkten, waldX: Anteil je Spalte; vorne: Umriss von Hütte, Tanne und Geländer mit dem neuen Dach;
+   dach: Oberkante des Daches (x, Zeile, Absinken); kies: weg = Zeilen Kies ab dem Sockel, deckt = Zeilen der Hütte, die die Kante verdeckt. */
+const AG_UNTEN={wald:50,waldX:[[0,0],[360,0],[520,1],[960,1],[1100,0],[1152,0]],
+ vorne:[[470,300],[560,278],[612,292],[622,306],[665,282],[790,305],[886,329],[892,446],[470,446]],
+ dach:[[665,284,0],[790,287,18],[880,331,0]],unterDach:[[665,284],[770,336],[880,331]],
+ kies:{weg:28,deckt:25,a:590,b:680,c:860,d:950}};
+const agLinie=(P,x,k)=>{if(x<=P[0][0]) return P[0][k]; for(let i=1;i<P.length;i++) if(x<=P[i][0]){const a=P[i-1], b=P[i]; return a[k]+(b[k]-a[k])*(x-a[0])/(b[0]-a[0])} return P[P.length-1][k]};
+/* Streifen aus dem Foto: bis zum Sockel der Hütte im Maßstab s, vom Wasser aus gesehen; darunter je Spalte der Hang bis zur Uferkante */
 function agHuetteStreifen(img,s,hb,yb,dpr){
- const H=AG_HUETTE, pw=H.b*s, c=leinwand(Math.ceil(pw*dpr),Math.ceil(hb*dpr)), g=c.getContext("2d"); g.scale(dpr,dpr);
- g.drawImage(img,0,0,H.b,H.sockel,0,yb-H.sockel*s,pw,H.sockel*s);
- const n=48, d=H.b/n;
- for(let i=0;i<n;i++){const x=i*d; g.drawImage(img,x,H.sockel,d,agUferZeile(x+d/2)-H.sockel,x*s,yb,d*s+.6,hb-yb)}
+ const H=AG_HUETTE, U=AG_UNTEN, pw=H.b*s, W=Math.ceil(pw*dpr), Hh=Math.ceil(hb*dpr), Y=r=>yb-(H.sockel-r)*s;
+ const c=leinwand(W,Hh), g=c.getContext("2d"); g.scale(dpr,dpr);
+ const r0=Math.max(0,Math.floor(H.sockel-yb/s)-2);
+ g.drawImage(img,0,0,H.b,H.sockel+14,0,Y(0),pw,(H.sockel+14)*s);
+ /* Wald hinter der Hütte sinkt ab: Spalten mit Anteil, Zeilen in Stücken; zum Sockel hin läuft es aus */
+ const senk=(x,r)=>U.wald*agLinie(U.waldX,x,1)*agKlemm((430-r)/130,0,1);
+ for(let x=344;x<1116;x+=16) for(let r=r0;r<430;r+=8){
+  const a=r-senk(x+8,r), b=r+8-senk(x+8,r+8);
+  if(a!==r||b!==r+8) g.drawImage(img,x,Math.max(0,a),16,Math.max(.5,b-Math.max(0,a)),x*s,Y(r),16*s+.4,8*s+.4);
+ }
+ /* Hütte, Tanne und Geländer bleiben; das Dach wird flacher (First sinkt), weich in den Wald übergeblendet */
+ const v=leinwand(W,Hh), vg=v.getContext("2d"); vg.scale(dpr,dpr);
+ vg.drawImage(img,0,0,H.b,H.sockel,0,Y(0),pw,H.sockel*s);
+ for(let x=665;x<880;x+=5){
+  const xm=x+2.5, o=agLinie(U.dach,xm,1), u=agLinie(U.unterDach,xm,1), d=agLinie(U.dach,xm,2);
+  if(u-o>1&&d>0) vg.drawImage(img,x,o,5,u-o,x*s,Y(o+d),5*s+.3,(u-o-d)*s);
+ }
+ const m=leinwand(W,Hh), mg=m.getContext("2d"); mg.scale(dpr,dpr);
+ mg.fillStyle="#fff"; mg.beginPath(); U.vorne.forEach((q,i)=>{const X=q[0]*s, Yq=Y(q[1]); i?mg.lineTo(X,Yq):mg.moveTo(X,Yq)}); mg.closePath(); mg.fill();
+ const weich=leinwand(W,Hh), wg=weich.getContext("2d"), br=Math.max(1,3*s*dpr);
+ if("filter" in wg){wg.filter="blur("+br.toFixed(1)+"px)"; wg.drawImage(m,0,0)}
+ else{const k=leinwand(Math.max(1,W/3),Math.max(1,Hh/3)); k.getContext("2d").drawImage(m,0,0,k.width,k.height); wg.drawImage(k,0,0,W,Hh)}
+ vg.setTransform(1,0,0,1,0,0); vg.globalCompositeOperation="destination-in"; vg.drawImage(weich,0,0);
+ g.setTransform(1,0,0,1,0,0); g.drawImage(v,0,0); g.scale(dpr,dpr);
+ /* Hang bis zur Uferkante, je Spalte; vor der Hütte fällt der Kies weg und die Kante rückt etwas hinauf */
+ const K=U.kies, n=64, dx=H.b/n, kies=x=>x<K.a||x>K.d?0:x<K.b?(x-K.a)/(K.b-K.a):x>K.c?(K.d-x)/(K.d-K.c):1;
+ const B=leinwand(W,Hh), bg=B.getContext("2d"), BM=leinwand(W,Hh), bm=BM.getContext("2d"), fe=Math.max(1.5,5*s);
+ bg.scale(dpr,dpr); bm.scale(dpr,dpr);
+ for(let i=0;i<n;i++){const x=i*dx, q=kies(x+dx/2), oben=H.sockel+K.weg*q, yo=yb-K.deckt*q*s;
+  bg.drawImage(img,x,oben,dx,agUferZeile(x+dx/2)-oben,x*s,yo,dx*s+.6,hb-yo);
+  const l=bm.createLinearGradient(0,yo,0,yo+fe); l.addColorStop(0,"rgba(0,0,0,0)"); l.addColorStop(1,"#000"); bm.fillStyle=l; bm.fillRect(x*s,yo,dx*s+.6,hb-yo);
+ }
+ bg.setTransform(1,0,0,1,0,0); bg.globalCompositeOperation="destination-in"; bg.drawImage(BM,0,0);
+ g.setTransform(1,0,0,1,0,0); g.drawImage(B,0,0);
  return c;
 }
 function agHuette(g,w,sy,img,dpr){
