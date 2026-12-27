@@ -5927,14 +5927,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="27.12.2026, 14:57 Uhr";
+const APP_STAND="27.12.2026, 16:43 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.20.0";
+const APP_VERSION="3.20.1";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -9113,6 +9113,8 @@ const agBildB=(f,l)=>agKlemm(1.08*l*agMassstab(),28,AG.w*.75);
 /* Alles andere am Teich im selben Maßstab: Zentimeter in Pixel */
 const agCm=cm=>cm*agMassstab();
 const AG_TIEFE_CM=280;   /* Tiefe unseres Teichs */
+const AG_ABSTAND_M=4;    /* so weit vor einem schwimmen die Fische an der Pose */
+const AG_SICHT_M=2.5;    /* Sichtweite im Teichwasser: was weiter hinten schwimmt, verschwindet im Grün */
 /* Einzelne Fische unter 1 kg in Gramm, sonst in kg */
 const agGew=k=>Math.round(k*100)<100?Math.max(10,Math.round(k*100)*10)+" g":agKg(k);
 /* ---- Feste im Jahr: dann zählen bestimmte Fische doppelt und beißen öfter ---- */
@@ -9456,11 +9458,20 @@ function agLage(){try{const l=localStorage.getItem(AG_LAGE_KEY); if(l==="quer"||
 function agGroesse(){
  const w=window.innerWidth, hh=window.innerHeight, dpr=Math.min(2,window.devicePixelRatio||1);
  AG.w=w; AG.h=hh; AG.dpr=dpr; AG.cv.width=Math.round(w*dpr); AG.cv.height=Math.round(hh*dpr);
- /* Handy quer: mehr Platz über dem Wasser, sonst bleibt nur ein schmaler Streifen für Hütte, Rute und Anzeigen */
- AG.basis=Math.min(w*.9,hh*.5); AG.sy=Math.round(hh*(w>hh&&hh<520?.26:.17));
- /* Unser Teich ist 2,8 m tief: der Grund liegt im Maßstab der Fische 2,8 m unter der Wasserlinie (höchstens bei 90 % der Höhe);
-    darunter sieht man den Teichboden näher heran */
- AG.gy=Math.round(Math.min(hh*.9,AG.sy+agCm(AG_TIEFE_CM))); AG.bx=Math.round(w*.42); AG.hy=Math.round(agMisch(AG.sy,AG.gy,agTiefe().y));
+ /* Aufteilung (3.20.1): oben gut ein Drittel Landschaft mit unserer Hütte, darunter der Teich. Die 2,8 m Wasser reichen bis knapp
+    über den unteren Rand, danach richtet sich der Maßstab der Fische (nie größer als bisher: ein 2,2-m-Fisch passt in die Breite).
+    Darunter ein Streifen Teichboden, der näher liegt. */
+ const quer=w>hh, unten=Math.round(hh*(quer&&hh<520?.93:.88));
+ AG.sy=Math.round(hh*(quer?(hh<520?.3:.33):.39));
+ AG.basis=Math.min(w*.9,(unten-AG.sy)/AG_TIEFE_CM*220);
+ AG.gy=Math.round(Math.min(unten,AG.sy+agCm(AG_TIEFE_CM))); AG.bx=Math.round(w*.42); AG.hy=Math.round(agMisch(AG.sy,AG.gy,agTiefe().y));
+ /* Höheneinheit fürs Wasser (früher die Bildhöhe): so bleiben die Schwimmtiefen der Fische im selben Verhältnis zum Wasser */
+ AG.hw=(AG.gy-AG.sy)/.73;
+ /* Blick übers Wasser zur Hütte: die Fische an der Pose schwimmen 4 m vor einem, die Hütte steht 25,2 m entfernt.
+    fok = Brennweite in Pixeln, vpx = Fluchtpunkt (die Hütte), mh = Pixel je Meter bei der Hütte (der First bleibt unter den Anzeigen) */
+ AG.fok=agCm(100*AG_ABSTAND_M); AG.vpx=Math.round(w*.67); AG.mh=Math.min(AG.fok/25.2,Math.max(4,(AG.sy-40)/5.5));
+ /* große Ansagen („Anbiss!“) im Wasser knapp unter der Wasserlinie, nicht über der Hütte */
+ const an=$("ag-ansage"); if(an) an.style.top=Math.round(AG.sy+(AG.gy-AG.sy)*.12)+"px";
  /* Lage der Anzeigen: Schnur immer oben unter der Kopfzeile. Drill quer oben, senkrecht links oder senkrecht rechts oben. */
  const lage=agLage(), kz=document.querySelector("#angeln .ag-top"), oben=Math.round(Math.max(54,kz?kz.getBoundingClientRect().bottom+8:0)), qb=Math.min(w-32,440), qx=Math.round((w-qb)/2);
  /* Schnur-Anzeige rechts neben der Rute, damit Rute und Anschlag sichtbar bleiben */
@@ -9565,7 +9576,7 @@ function agKahl(g,x,y,hb,bb,farbe,reif,rr){
 }
 /* Gegenüberliegendes Ufer: Waldrand in zwei Reihen, die hintere im Dunst; davor Wiese oder Schnee */
 function agUfer(g,w,sy,P,L,rr){
- const H=Math.min(64,sy*.5), hu=P.himmel[3];
+ const H=Math.min(sy*.6,Math.max(40,(AG.mh||10)*6.1)), hu=P.himmel[3];
  for(const [hoch,ferne,dicht] of [[.62,.55,1.25],[1,.16,1]]){
   let x=-12;
   while(x<w+12){
@@ -9637,11 +9648,11 @@ function agGrund(g,w,hh,gy,P,L,rr){
    Im selben Stil wie Ufer, Bäume und Schilf. Maße wie in echt (Angaben des Vereins): die Hütte steht 25,2 m entfernt auf dem Hang,
    ihr Sockel 2,5 m über dem Wasser, der Giebel 3 m hoch; Giebelseite gut 3 m breit mit zwei Fenstern, daneben die Längsseite mit Tür
    und kleinem Sprossenfenster. Man sieht sie von der Wasserlinie aus, also von unten: die Hangkante (gut 20 m entfernt) verdeckt den
-   untersten halben Meter der Hütte und den Fuß des Geländers, vom Dach sieht man die Ränder und wenig Fläche. Im Maßstab der Fische
-   (sie schwimmen bei der Pose, 2,4 m vor einem) sind das auf einem Handy rund 14 Pixel je Meter. Hinter der Hütte hoher Wald, links
+   untersten halben Meter der Hütte und den Fuß des Geländers, vom Dach sieht man die Ränder und wenig Fläche. Die Fische
+   schwimmen bei der Pose 4 m vor einem, die Hütte ist gut sechsmal so weit weg: auf einem Handy rund 20 Pixel je Meter. Hinter der Hütte hoher Wald, links
    vorne eine Tanne wie auf dem Foto. Abends und nachts brennt Licht, im Winter liegt Schnee. */
 function agHuetteMalen(g,w,sy,P,L){
- const m=agMassstab()*240/25.2, cx=w*.67, hu=P.himmel[3], winter=!!L.schnee, licht=AG.tz==="abend"||AG.tz==="nacht", rechts=P.sx>.5?1:-1;
+ const m=AG.mh||agMassstab()*240/25.2, cx=w*.67, hu=P.himmel[3], winter=!!L.schnee, licht=AG.tz==="abend"||AG.tz==="nacht", rechts=P.sx>.5?1:-1;
  const X=x=>cx+x*m, Y=h=>sy-h*m, Yk=h=>sy-h*m*25.2/20.3, Yg=h=>sy-h*m*25.2/23.5, Xg=x=>cx+x*m*25.2/23.5;
  const ton=(hex,f)=>agTon(hex,f===undefined?.1:f,hu);
  let z=91; const zr=()=>{z=(z*16807)%2147483647; return z/2147483647};
@@ -9756,7 +9767,7 @@ function agHintergrund(w,hh,dpr){
  }
  agUfer(g,w,sy,P,L,rr);
  agHuetteMalen(g,w,sy,P,L);
- for(const a of [[.0,.9,11],[.07,.62,7],[.9,.7,8],[.97,.95,12]]) agSchilf(g,w*a[0],sy,sy*a[1],a[2],P,L,rr);
+ for(const a of [[.0,.9,11],[.07,.62,7],[.9,.7,8],[.97,.95,12]]) agSchilf(g,w*a[0],sy,Math.min(sy*a[1],sy*.55+a[1]*60),a[2],P,L,rr);
  const WF=agWasser(P);
  l=g.createLinearGradient(0,sy,0,hh); [0,.12,.45,.8,1].forEach((q,i)=>l.addColorStop(q,WF[i]));
  g.fillStyle=l; g.fillRect(0,sy,w,hh-sy);
@@ -9778,7 +9789,7 @@ function agSchwimmer(f,x,y,dir,b){
  return {f,b,x,y,vy:0,dir,yaw:dir>0?0:Math.PI,yawT:dir>0?0:Math.PI,face:dir,nick:0,ph:agZ()*6.28,amp:.3,ampF:1,fq:0,dreh:Math.PI/.55,takt:forelle?agZ()*.8:undefined,schlag:true};
 }
 function agBewegen(s,dt,v,yz,ky,vymax){
- const ziel=s.dir>0?0:Math.PI, d=ziel-s.yaw, st=s.dreh*dt;
+ const ziel=s.yawZ!==undefined?s.yawZ:(s.dir>0?0:Math.PI), d=ziel-s.yaw, st=s.dreh*dt;
  s.yaw+=Math.abs(d)<=st?d:Math.sign(d)*st; s.face=Math.cos(s.yaw);
  /* der Körper folgt dem Kopf etwas verzögert: beim Wenden biegt er sich wie ein C */
  if(s.yawT===undefined) s.yawT=s.yaw; s.yawT+=(s.yaw-s.yawT)*Math.min(1,dt*5.5);
@@ -9804,7 +9815,7 @@ function agBewegen(s,dt,v,yz,ky,vymax){
  const bl=Math.min(2,Math.hypot(vx,s.vy)/s.b);
  s.ph+=dt*6.283*(s.fq||(.7+1.5*bl))*(s.f.fq||1);
  const turn=Math.sin(s.yaw);
- const zielAmp=(.26+.3*Math.min(1,bl))*(1+.9*turn)*s.ampF*(s.f.amp||1)*(s.takt!==undefined&&!s.schlag&&v>0?.3:1);
+ const zielAmp=(.26+.3*Math.min(1,bl))*(1+.9*Math.abs(turn)*(s.tiefe?.3:1))*s.ampF*(s.f.amp||1)*(s.takt!==undefined&&!s.schlag&&v>0?.3:1);
  s.amp+=(zielAmp-s.amp)*Math.min(1,dt*4);
 }
 const agDrehung=s=>s.nick*agKlemm(s.face*4,-1,1);
@@ -9886,14 +9897,54 @@ function agFischZeichnen(c,s,x,y,b,rot,alpha,dunst){
 }
 /* Fische im Hintergrund: ziehen gemächlich ihre Bahn, ändern Tiefe und Richtung mit Kurven. Der Waller kommt selten und zieht einmal durch. */
 function agGeist(zufaellig,art){
- const f=art||(function(){const a=ANGELFISCHE.filter(q=>q.id!=="waller"); return a[Math.floor(agZ()*a.length)]})(), z=art?.55:agZ();
- const b=agBildB(f,f.L[1])*(art?.9:(.55+.4*z)), dir=agZ()<.5?-1:1;
- const s=agSchwimmer(f,zufaellig?agZ()*AG.w:(dir>0?-b*.6:AG.w+b*.6),0,dir,b);
- const y0=art?agMisch(AG.gy-AG.h*.30,AG.gy-AG.h*.14,agZ()):agMisch(AG.sy+AG.h*.12,AG.gy-AG.h*.12,agKlemm(agLieblingsTiefe(f)+(agZ()-.5)*.5,0,1));
- s.y=y0; s.yz=y0; s.z=z; s.v=b*(art?.26:.3+agZ()*.3); s.wechsel=1.5+agZ()*3.5; s.einmal=!!art;
- s.alpha=art?.7:.22+.34*z; s.dunst=art?.22:(1-z)*.5; s.dreh=Math.PI/(.8+agZ()*.6);
+ const A=AG, f=art||(function(){const a=ANGELFISCHE.filter(q=>q.id!=="waller"); return a[Math.floor(agZ()*a.length)]})(), z=art?.55:agZ();
+ /* fe = Abstand im Verhältnis zur Pose (1 = bei der Pose). Hintergrundfische schwimmen weiter hinten, Richtung Hütte:
+    so groß wie bisher auf dem Bild, aber jetzt richtig in der Tiefe. x und y gelten wie bei der Pose, gezeichnet wird verkleinert zur Hütte hin. */
+ const fe=art?1/.9:1/(.55+.4*z), b=agBildB(f,f.L[1]), dir=agZ()<.5?-1:1;
+ const xs=zufaellig?agZ()*A.w:(dir>0?-b/fe*.6:A.w+b/fe*.6);
+ const s=agSchwimmer(f,A.vpx+(xs-A.vpx)*fe,0,dir,b);
+ const y0=art?agMisch(A.gy-A.hw*.30,A.gy-A.hw*.14,agZ()):agMisch(A.sy+A.hw*.12,A.gy-A.hw*.12,agKlemm(agLieblingsTiefe(f)+(agZ()-.5)*.5,0,1));
+ s.y=y0; s.yz=y0; s.fe=fe; s.geist=true; s.v=b*(art?.26:.3+agZ()*.3); s.wechsel=1.5+agZ()*3.5; s.einmal=!!art;
+ if(art){s.alpha=.7; s.dunst=.22}
+ s.dreh=Math.PI/(.8+agZ()*.6);
  if(art) s.fq=.75;
  return s;
+}
+/* In die Tiefe schwimmen: "weg" = Richtung Hütte davon, "her" = aus der Tiefe heran. Davon schwimmt er schräg auf die Hütte zu
+   (55 bis 66° zur Bildebene, so erkennt man ihn noch als Fisch), ist er auf Höhe der Hütte, fast gerade weg (78°). Heran kommt er
+   schräg (62°). Dabei wird er kleiner, rückt im Bild zur Wasserlinie hin und verschwindet im Grün. */
+const AG_HER_W=1.08, AG_HER_FE=2.6;
+function agTiefeLos(s,art,bleib){
+ const A=AG, xs=A.vpx+(s.x-A.vpx)/(s.fe||1);
+ s.tiefe=art; s.schnupper=false; s.amK=false; s.stand=0;
+ if(!bleib) s.dir=art==="weg"?(xs<A.vpx?1:-1):(xs<A.w*.5?1:-1);
+}
+function agTiefeSchritt(s,dt,nah,fern){
+ const A=AG, fe=s.fe||1, weg=s.tiefe==="weg";
+ let w=AG_HER_W;
+ if(weg){const vor=(A.vpx-s.x)*s.dir; w=vor<=0?1.36:agKlemm(Math.atan2(Math.max(.05,2.4-fe)*A.fok,vor),.96,1.15)}
+ /* Blickrichtung fürs Bild (siehe agScheiben, der Schwanz liegt vorn, wenn er davonschwimmt):
+    rechts davon w, links davon π+w, rechts heran -w, links heran π-w */
+ s.yawZ=weg?(s.dir>0?w:Math.PI+w):(s.dir>0?-w:Math.PI-w);
+ const sp=s.face>=0?Math.sin(s.yaw):-Math.sin(s.yaw);   /* Anteil der Bewegung in die Tiefe (+ = davon) */
+ s.fe=agKlemm(fe+(s.vi||0)*sp/A.fok*dt,nah,fern);
+}
+/* Vorbeischwimmer in der Tiefe: gibt true zurück, wenn er verschwunden ist */
+function agVorbeiTief(s,dt,ruhig){
+ const A=AG, b=s.b;
+ agBewegen(s,dt,ruhig?Math.max(b*1.1,agCm(35)):b*1.6,s.yz,1.4,b*.35);
+ agTiefeSchritt(s,dt,1,2.7);
+ if(s.tiefe==="her"&&s.fe<=1.001){s.fe=1; s.tiefe=null; s.yawZ=undefined}
+ const fe=s.fe||1, xs=A.vpx+(s.x-A.vpx)/fe, bs=b/fe;
+ return s.tiefe==="weg"&&fe>=2.6||(s.dir>0&&xs>A.w+bs*.7)||(s.dir<0&&xs<-bs*.7);
+}
+/* Zeichnen mit Abstand: verkleinert zum Fluchtpunkt (Hütte an der Wasserlinie), mit der Entfernung blasser und grüner;
+   ganz hinten blenden die Vorbeischwimmer sanft aus und ein */
+function agFernZeichnen(c,s){
+ const A=AG, fe=s.fe||1, T=Math.exp(-(fe-1)*AG_ABSTAND_M/AG_SICHT_M);
+ const al=s.einmal?s.alpha:s.geist?.62*Math.sqrt(T):Math.pow(T,.55)*agKlemm((2.7-fe)/.6,0,1), du=s.einmal?s.dunst:(1-T)*.55;
+ if(al<.01) return;
+ agFischZeichnen(c,s,A.vpx+(s.x-A.vpx)/fe,A.sy+(s.y-A.sy)/fe,s.b/fe,agDrehung(s),al,du);
 }
 /* Fische, die vorne vorbeiziehen: manche schauen sich den Köder an und drehen wieder ab. So weiß man nie, welcher beißt. */
 function agVorbeiNeu(){
@@ -9904,12 +9955,20 @@ function agVorbeiNeu(){
  const beisser=brauche&&agZ()<.85, f=beisser?A.fisch.f:zufall();
  const b=beisser?agBildB(f,A.fisch.f2.l):agBildB(f,agLaengeZiehen(f,1,agZ)), dir=agZ()<.5?1:-1;
  const tief=agKlemm(agLieblingsTiefe(f)+(agZ()-.5)*.4,0,1);
- const s=agSchwimmer(f,dir>0?-b*.6:A.w+b*.6,agMisch(A.sy+A.h*.16,A.gy-A.h*.12,tief),dir,b);
+ const s=agSchwimmer(f,dir>0?-b*.6:A.w+b*.6,agMisch(A.sy+A.hw*.16,A.gy-A.hw*.12,tief),dir,b);
  s.v=b*(.32+agZ()*.25); s.yz=s.y; s.schnupper=agZ()<.65||beisser; s.beisser=beisser; s.stand=0; s.wechsel=1.5+agZ()*2;
+ /* manche kommen von hinten, aus Richtung Hütte, und schwenken vor der Pose zur Seite (nicht der Beißer, keine Schwärme) */
+ if(!beisser&&!f.schwarm&&agZ()<.35){
+  /* xe: hier kommt er vorn an; er startet ganz hinten so weit seitlich, wie er auf dem schrägen Weg nach vorn zieht */
+  const xe=A.w*(.15+agZ()*.7), d=xe<A.vpx?-1:1;
+  s.dir=d; s.fe=AG_HER_FE; s.tiefe="her"; s.x=xe-d*(AG_HER_FE-1)*A.fok/Math.tan(AG_HER_W);
+  s.yaw=s.yawT=s.yawZ=d>0?-AG_HER_W:Math.PI-AG_HER_W; s.face=Math.cos(s.yaw);
+  A.vorbei.push(s); return;
+ }
  A.vorbei.push(s);
  /* Weißfische und Barsche kommen selten allein: ein paar Begleiter ziehen im Abstand mit */
  if(f.schwarm&&A.vorbei.length<7) for(let i=1;i<f.schwarm;i++){
-  const q=agSchwimmer(f,s.x-dir*b*(.55+agZ()*.6)*i,agKlemm(s.y+(agZ()-.5)*b*.45,A.sy+A.h*.1,A.gy-A.h*.08),dir,b*(.8+agZ()*.3));
+  const q=agSchwimmer(f,s.x-dir*b*(.55+agZ()*.6)*i,agKlemm(s.y+(agZ()-.5)*b*.45,A.sy+A.hw*.1,A.gy-A.hw*.08),dir,b*(.8+agZ()*.3));
   q.v=s.v*(.95+agZ()*.1); q.yz=q.y; q.schnupper=false; q.stand=0; q.wechsel=1.5+agZ()*2; q.ph=s.ph+i*1.3; A.vorbei.push(q);
  }
 }
@@ -9917,6 +9976,7 @@ function agVorbeiSchritt(dt){
  const A=AG, ruhig=A.phase==="warten"||A.phase==="anschwimmen"||A.phase==="biss";
  if(ruhig){A.vorbeiIn-=dt; if(A.vorbeiIn<=0&&(A.vorbei.length<5||A.bereit&&!A.vorbei.some(q=>q.beisser))){agVorbeiNeu(); A.vorbeiIn=.9+agZ()*1.8}}
  for(let i=A.vorbei.length-1;i>=0;i--){
+  if(A.vorbei[i].tiefe){if(agVorbeiTief(A.vorbei[i],dt,ruhig)) A.vorbei.splice(i,1); continue}
   const s=A.vorbei[i], b=s.b, KP=agKoederPunkt(), ty=KP.y-b*s.f.my, kopf=s.x+s.dir*b*s.f.mx, nah=Math.abs(KP.x-kopf), tx=KP.x-s.dir*b*s.f.mx;
   let v=s.v, yz=s.yz, ky=1.4, amMaul=false;
   if(!ruhig){v=b*1.6; s.schnupper=false; s.amK=false}   /* im Drill flüchten die anderen */
@@ -9937,8 +9997,8 @@ function agVorbeiSchritt(dt){
   }
   else if(s.stand>0){s.stand-=dt; v=0; yz=ty; ky=3; s.ampF=1.3; amMaul=true;
    if(s.zupfN>0&&s.stand>.45&&A.phase==="warten"&&agZ()<dt*2.6){s.zupfN--; A.zupf=.34; A.zupfT=A.t; A.zupfF=s; s.nick=.24; A.wellen.push({x:A.bx,r:2,a:.35}); AGT.zupf()}
-   if(s.stand<=0){s.schnupper=false; amMaul=false; if(A.zupfF===s) A.zupfF=null; if(agZ()<.5) s.dir=-s.dir; s.v=b*(.45+agZ()*.3); s.yz=agMisch(A.sy+A.h*.16,A.gy-A.h*.12,agZ())}}
-  else{s.amK=false; s.wechsel-=dt; if(s.wechsel<=0){s.wechsel=2+agZ()*3; s.yz=agKlemm(s.y+(agZ()-.5)*A.h*.12,A.sy+A.h*.14,A.gy-A.h*.1)} s.ampF=1}
+   if(s.stand<=0){s.schnupper=false; amMaul=false; if(A.zupfF===s) A.zupfF=null; if(agZ()<.5) s.dir=-s.dir; s.v=b*(.45+agZ()*.3); s.yz=agMisch(A.sy+A.hw*.16,A.gy-A.hw*.12,agZ()); if(agZ()<.4) agTiefeLos(s,"weg")}}
+  else{s.amK=false; s.wechsel-=dt; if(s.wechsel<=0){s.wechsel=2+agZ()*3; s.yz=agKlemm(s.y+(agZ()-.5)*A.hw*.12,A.sy+A.hw*.14,A.gy-A.hw*.1); if(!s.schnupper&&ruhig&&agZ()<.12) agTiefeLos(s,"weg")} s.ampF=1}
   agBewegen(s,dt,v,yz,ky,b*(ky>2?.5:.35));
   if(amMaul){
    /* das Maul bleibt am Köder; beim Zupfen zieht der Fisch ihn ein Stück zurück und nach unten */
@@ -9951,20 +10011,29 @@ function agVorbeiSchritt(dt){
 function agGeisterSchritt(dt){
  const A=AG;
  for(let i=A.geister.length-1;i>=0;i--){
-  const g=A.geister[i];
+  const g=A.geister[i], fe=g.fe||1, xs=A.vpx+(g.x-A.vpx)/fe, bs=g.b/fe;
   g.wechsel-=dt;
   if(g.wechsel<=0){
    g.wechsel=2+agZ()*4;
-   g.yz=g.einmal?agMisch(A.gy-A.h*.30,A.gy-A.h*.14,agZ()):agMisch(A.sy+A.h*.12,A.gy-A.h*.12,agZ());
-   /* gewendet wird nur am Rand, nicht mitten im Bild */
-   if(!g.einmal) g.v=g.b*(.3+agZ()*.3);
+   g.yz=g.einmal?agMisch(A.gy-A.hw*.30,A.gy-A.hw*.14,agZ()):agMisch(A.sy+A.hw*.12,A.gy-A.hw*.12,agZ());
+   if(!g.einmal){
+    g.v=g.b*(.3+agZ()*.3);
+    /* ab und zu ziehen sie Richtung Hütte davon oder kommen aus der Tiefe wieder näher */
+    if(!g.tiefe&&agZ()<.4){if(fe<1.5) agTiefeLos(g,"weg"); else agTiefeLos(g,"her",true)}
+   }
   }
   if(!g.einmal){
-   if(g.x<-g.b*.15&&g.dir<0) g.dir=1;
-   else if(g.x>A.w+g.b*.15&&g.dir>0) g.dir=-1;
+   /* gewendet wird nur am Rand, nicht mitten im Bild */
+   if(xs<-bs*.15&&g.dir<0) g.dir=1;
+   else if(xs>A.w+bs*.15&&g.dir>0) g.dir=-1;
   }
-  agBewegen(g,dt,g.v,g.yz,1.2,g.v*.5);
-  if(g.einmal&&((g.dir>0&&g.x>A.w+g.b*.7)||(g.dir<0&&g.x<-g.b*.7))) A.geister.splice(i,1);
+  agBewegen(g,dt,g.tiefe?Math.max(g.v*1.5,agCm(25)):g.v,g.yz,1.2,g.v*.5);
+  if(g.tiefe){
+   agTiefeSchritt(g,dt,1.05,2.4);
+   if(g.tiefe==="weg"&&g.fe>=2.35) g.tiefe="her";   /* hinten angekommen: in einem Bogen wieder nach vorn */
+   else if(g.tiefe==="her"&&g.fe<=1.08){g.tiefe=null; g.yawZ=undefined}
+  }
+  if(g.einmal&&((g.dir>0&&xs>A.w+bs*.7)||(g.dir<0&&xs<-bs*.7))) A.geister.splice(i,1);
  }
  A.wallerIn-=dt;
  if(A.wallerIn<=0){
@@ -10165,7 +10234,7 @@ function agFehl(grund,art,riss){
   agSpritzer(A.schnur.ex,6);
  }else if(art==="schreck"){F.dir=-F.dir; F.dreh=Math.PI/.2; F.fliehV=F.b*3.6}
  else{F.dir=-F.dir; F.dreh=Math.PI/.7; F.fliehV=F.b*1.1}
- F.fliehY=F.y+(art==="lust"?A.h*.05:A.h*.12); F.ampF=art==="lust"?1:1.8; F.fq=0;
+ F.fliehY=F.y+(art==="lust"?A.hw*.05:A.hw*.12); F.ampF=art==="lust"?1:1.8; F.fq=0;
 }
 function agHinweisWeg(){const hn=$("ag-hinweis"); if(hn) hn.textContent=""}
 const AG_BONUS=.5;
@@ -10280,7 +10349,7 @@ function agSchritt(dt){
    A.bereitT+=dt;
    if(A.bereitT>14){
     const f=F.f, b=agBildB(f,F.f2.l), von=agRnd()<.5?1:-1;
-    Object.assign(F,agSchwimmer(f,von>0?-b*.6:A.w+b*.6,agMisch(A.sy+A.h*.2,A.gy-A.h*.14,agRnd()),von,b)); F.y0=undefined;
+    Object.assign(F,agSchwimmer(f,von>0?-b*.6:A.w+b*.6,agMisch(A.sy+A.hw*.2,A.gy-A.hw*.14,agRnd()),von,b)); F.y0=undefined;
     F.t2=0; F.nippen=0; F.versteckt=false; A.phase="anschwimmen"; A.bereit=false;
    }
   }
@@ -10379,7 +10448,7 @@ function agDrillSicht(dt){
  }
  const flucht=agKlemm(Math.abs(D.ft-D.fy)/.45,0,1);
  const v=Math.min(b*(.5+1.7*flucht),raum/.8);
- const yb=agMisch(A.gy-A.h*.16,A.sy+A.h*.17,D.prog), yT=agKlemm(yb+(D.fy-.5)*A.h*.16,A.sy+A.h*.07,A.gy-A.h*.05);
+ const yb=agMisch(A.gy-A.hw*.16,A.sy+A.hw*.17,D.prog), yT=agKlemm(yb+(D.fy-.5)*A.hw*.16,A.sy+A.hw*.07,A.gy-A.hw*.05);
  const y0=F.y; F.y+=(yT-F.y)*Math.min(1,dt*7); F.vy=(F.y-y0)/Math.max(dt,.001);
  F.fq=2+2.6*flucht; F.ampF=1+.9*flucht+(D.drin?0:.4); F.dreh=Math.PI/(.55-.2*flucht);
  agBewegen(F,dt,v,null);
@@ -10767,12 +10836,12 @@ function agZeichnen(){
  c.setTransform(1,0,0,1,0,0); c.drawImage(A.strahl,Math.round((-w*.06+Math.sin(t*.3)*w*.035)*A.dpr),Math.round(sy*A.dpr)); c.setTransform(A.dpr,0,0,A.dpr,0,0);
  /* Lichtnetz auf dem Grund: zwei Lagen, die gegeneinander wandern */
  agKaustik(c,w,hh,t);
+ /* Fische nach Abstand, die hintersten zuerst; wer weiter hinten (Richtung Hütte) schwimmt, ist hinter den Pflanzen */
+ const alle=A.geister.concat(A.vorbei).sort((p,q)=>(q.fe||1)-(p.fe||1)), hinten=s=>(s.fe||1)>=1.15;
+ for(const s of alle) if(hinten(s)) agFernZeichnen(c,s);
  /* Wasserpflanzen wiegen sich: Stängel mit Blättern, die Welle läuft von unten nach oben */
- for(let i=0;i<10;i++) agPflanze(c,w*(.04+i*.105)+((i*37)%13),A.gy+4,hh*(.12+((i*53)%10)/100),t,i,i%2?1:0);
- /* Fische im Hintergrund, die hintersten zuerst */
- const gs=A.geister.slice().sort((a,b)=>a.z-b.z);
- for(const g of gs) agFischZeichnen(c,g,g.x,g.y,g.b,agDrehung(g),g.alpha,g.dunst);
- for(const s of A.vorbei) agFischZeichnen(c,s,s.x,s.y,s.b,agDrehung(s),1,0);
+ for(let i=0;i<10;i++) agPflanze(c,w*(.04+i*.105)+((i*37)%13),A.gy+4,A.hw*(.12+((i*53)%10)/100),t,i,i%2?1:0);
+ for(const s of alle) if(!hinten(s)) agFernZeichnen(c,s);
  /* Schnur, Pose, Haken, Fisch; die Rute zuletzt, sie ist vorne */
  const RP=(A.rute&&A.rute.p)||(agRutenSpitze(),A.rute.p), RT=RP[RP.length-1], rx=RT.x, ry=RT.y;
  c.lineCap="round";
