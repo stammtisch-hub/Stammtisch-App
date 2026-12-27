@@ -1188,7 +1188,9 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:18px 3px 10px;paddi
 nav .wrap{display:flex;flex-wrap:wrap}
 nav .lbl{display:block;white-space:nowrap}
 .mfa-qr{max-width:220px;margin:4px 0}.mfa-qr svg{display:block;width:100%;height:auto;border-radius:8px}
-#nav-mitteilungen,.kachel.hat-neu{position:relative}
+#nav-mitteilungen,#nav-chat,.kachel.hat-neu{position:relative}
+.neu-zahl{position:absolute;top:2px;right:calc(50% - 25px);min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#d0342c;color:#fff;font:800 11px/18px system-ui,sans-serif;letter-spacing:0;text-align:center;box-shadow:0 0 0 2px #fff;pointer-events:none}
+nav .wrap.eng button{font-size:clamp(.55rem,2.65vw,.7rem);letter-spacing:-.025em}
 .neu-punkt{position:absolute;top:5px;right:7px;width:11px;height:11px;border-radius:50%;background:#d0342c;box-shadow:0 0 0 2px #fff;pointer-events:none}
 .card h3.code-wert{font-size:1.8rem;font-weight:700;letter-spacing:.12em;margin:4px 0 8px;font-variant-numeric:tabular-nums}
 .einst-teil{padding:12px 0 0;margin-top:4px;color:var(--muted);font-size:.95rem}
@@ -1447,6 +1449,7 @@ body{padding-top:56px}nav{top:56px}html{scroll-padding-top:64px}
  <button id="nav-anwesenheit"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.6 2.7-6 6-6 1.5 0 2.8.5 3.8 1.3"/><path d="M13.5 17.5L16 20l5-5.5"/></svg></span><span class="lbl">Anwesenheit</span></button>
  <button id="nav-termine"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.200h.01M12 17.200h.01"/></svg></span><span class="lbl">Termine</span></button>
  <button id="nav-mitteilungen"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 001 1h3l9 4.5v-15L8 9H5a1 1 0 00-1 1z"/><path d="M20 9.5a3.5 3.5 0 010 5"/><path d="M7.5 15L9 20h2.5L10.5 16"/></svg></span><span class="lbl">Mitteilungen</span></button>
+ <button id="nav-chat" hidden><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h10.5a2 2 0 012 2V13a2 2 0 01-2 2H9l-3.5 3v-3H4a2 2 0 01-2-2V7.5a2 2 0 012-2z"/><path d="M16.5 9h3.5a2 2 0 012 2v5.5a2 2 0 01-2 2h-1.5v3l-3.5-3h-4a2 2 0 01-2-2V15"/></svg></span><span class="lbl">Chat</span></button>
  <button id="nav-abstimmungen" hidden><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11.5" width="16" height="9" rx="2"/><path d="M8 11.5V4.5h8v7"/><path d="M10 8.2l1.5 1.5 2.6-2.8"/><path d="M8 16h8"/></svg></span><span class="lbl">Abstimmungen</span></button>
  <button id="nav-versorger" hidden><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h10v10a2 2 0 01-2 2H8a2 2 0 01-2-2z"/><path d="M16 11.5h1.5a2.5 2.5 0 012.5 2.5v1a2.5 2.5 0 01-2.5 2.5H16"/><path d="M6.5 9C3.5 9 3.5 5 6.8 5.5 7 2.5 11 2 12 4.5c2-1.5 5 0 4 2 2 .3 1.5 2.5 0 2.5"/><path d="M9.5 12.5v5M12.5 12.5v5"/></svg></span><span class="lbl">Versorger</span></button>
  <button id="nav-kassa" hidden><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="11" rx="2.5"/><circle cx="12" cy="14.5" r="2.8"/><path d="M4 9l2.5-4.5h11L20 9"/></svg></span><span class="lbl">Kassa</span></button>
@@ -4065,7 +4068,7 @@ const kjZusatz=m=>{const l=zusatzListe(m); return l.length?" ("+l.join(", ")+")"
 const vollName=m=>(spitzAnzeige&&spitzVon(m)||amtlich(m))+kjZusatz(m);
 const MONATE=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 
-const NAV={start:["start","unterwegs","ausflug","mitglieder","meldung","uebernehmen","strichliste","konto","geburtstage","fischerei"],abstimmungen:["abstimmungen"],anwesenheit:["abend","monat"],termine:["termine"],mitteilungen:["mitteilungen","chat"],kassa:["offen","kassabuch","dorffest","buchungen","versorger","kassa","bericht"]};
+const NAV={start:["start","unterwegs","ausflug","mitglieder","meldung","uebernehmen","strichliste","konto","geburtstage","fischerei"],abstimmungen:["abstimmungen"],anwesenheit:["abend","monat"],termine:["termine"],mitteilungen:["mitteilungen"],chat:["chat"],kassa:["offen","kassabuch","dorffest","buchungen","versorger","kassa","bericht"]};
 const SEITEN_MITGLIED=["meldung","start","ausflug","abend","termine","mitteilungen","chat","versorger","einstellungen","mitglieder","strichliste","konto","geburtstage","fischerei","unterwegs","abstimmungen"];
 const TEILE={abend:[["abend","Abend"],["monat","Monatsliste"]],kassa:[["offen","Kassieren"],["kassabuch","Kassabuch"],["dorffest","Dorffest"],["buchungen","Buchen"],["versorger","Versorger"],["kassa","Abschluss"]]};
 const MIT_MONAT=["abend","monat","kassabuch","buchungen","versorger","kassa","bericht"];
@@ -6669,14 +6672,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="27.12.2026, 12:39 Uhr";
+const APP_STAND="27.12.2026, 13:10 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.19.1";
+const APP_VERSION="3.19.2";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -7847,7 +7850,7 @@ function funkMitteilung(){
   btn("msg-kopie","Text kopieren",()=>kopiere(f.text)),
   h("div",{class:"small"},"In der App sehen alle Mitglieder den Text"+(mitgliedSchreibt()?" mit deinem Namen. Löschen kannst nur du und der Kassier.":".")+" In WhatsApp wählst du die Gruppe selbst.")));
 }
-function viewMitteilungen(){const r=viewMitteilungen0(), z=mittReiter("mitteilungen"); return z?[z].concat(r):r}
+function viewMitteilungen(){return viewMitteilungen0()}
 function viewMitteilungen0(){
  const alle=mitteilungen(), out=[];
  if(!chef()){
@@ -9400,8 +9403,8 @@ const BEREICHE_START={
  mitglied:[["termin","Nächster Termin"],["abstimmung","Abstimmungen"],["mitteilungen","Neueste Mitteilungen"],["knoepfe","Große Knöpfe"]]};
 const startBloecke=r=>BEREICHE_START[r].filter(x=>x[0]!=="abstimmung"||abstGeht());
 /* Untere Leiste: Start bleibt immer, der Rest lässt sich sortieren und ausblenden */
-const navListe=r=>r==="kassier"?[["anwesenheit","Anwesenheit"],["termine","Termine"],["mitteilungen","Mitteilungen"],["kassa","Kassa"]]
- :[["termine","Termine"],["mitteilungen","Mitteilungen"],...(abstGeht()?[["abstimmungen","Abstimmungen"]]:[]),["anwesenheit","Anwesenheit"],["versorger","Versorger"]];
+const navListe=r=>r==="kassier"?[["anwesenheit","Anwesenheit"],["termine","Termine"],["mitteilungen","Mitteilungen"],...(chatGeht()?[["chat","Chat"]]:[]),["kassa","Kassa"]]
+ :[["termine","Termine"],["mitteilungen","Mitteilungen"],...(chatGeht()?[["chat","Chat"]]:[]),...(abstGeht()?[["abstimmungen","Abstimmungen"]]:[]),["anwesenheit","Anwesenheit"],["versorger","Versorger"]];
 const STANDARD_AUS={kassier:{knoepfe:["k-buchungen","k-kassa","bericht","k-dorffest"]},mitglied:{knoepfe:["k-termine","k-mitteilungen","k-anwesenheit","k-versorger","k-abstimmungen"],nav:["anwesenheit"]},funk:{knoepfe:["k-termine","k-mitteilungen","k-anwesenheit","k-versorger","k-abstimmungen"],nav:["abstimmungen"]}};
 const ausgeblendet=art=>{const a=((ordnungAlle()[rolle()]||{}).aus||{})[art]; if(Array.isArray(a)) return a;
  const std=((STANDARD_AUS[rolle()]||{})[art])||[]; if(art!=="knoepfe"||!std.length) return std;
@@ -10271,11 +10274,11 @@ function agFichte(g,x,y,hb,bb,farbe,schnee){
  if(schnee){g.fillStyle=schnee; g.beginPath(); for(let i=0;i<st;i++){const a=ast(i), hm=(a.y1-a.y0)*.42; g.moveTo(x,a.y0+.6); g.lineTo(x+a.b*.62,a.y0+hm); g.lineTo(x,a.y0+hm*.7); g.lineTo(x-a.b*.62,a.y0+hm); g.closePath()} g.globalAlpha=.75; g.fill(); g.globalAlpha=1}
 }
 /* Laubbaum: Krone aus vielen kleinen Laubtupfen, zur Sonne hin heller, unten und innen dunkler */
-function agKrone(g,x,y,hb,bb,farbe,ferne,hu,rr,lr){
+function agKrone(g,x,y,hb,bb,farbe,ferne,hu,rr,lr,rk){
  g.fillStyle=agTon("#3b3028",ferne,hu); g.fillRect(x-.9,y-hb*.45,1.8,hb*.45);
  const f=agHex(farbe), dunkel=agMischF(f,[0,0,0],.34), hell=agMischF(f,[255,255,225],.24), cx=x, cy=y-hb*.6, rx=bb*.6, ry=hb*.4;
  g.fillStyle=agTonA(dunkel,ferne,hu); g.beginPath(); g.ellipse(cx,cy+ry*.08,rx*.82,ry*.82,0,0,6.2832); g.fill();
- const n=Math.round(26+rx*ry*.32), rmax=Math.max(1.6,Math.min(rx,ry)*.2);
+ const rmax=Math.min(rk||99,Math.max(1.6,Math.min(rx,ry)*.2)), n=Math.round((26+rx*ry*.32)*Math.max(1,Math.pow(Math.max(1.6,Math.min(rx,ry)*.2)/rmax,1.6)));
  for(let i=0;i<n;i++){
   const a=rr()*6.2832, d=Math.sqrt(rr()), px=cx+Math.cos(a)*rx*d, py=cy+Math.sin(a)*ry*d*(1+(Math.sin(a)<0?.08:0)), r=1+rr()*rmax;
   const licht=agKlemm(.5+lr*(px-cx)/rx*.32-(py-cy)/ry*.46+(rr()-.5)*.45,0,1);
@@ -10366,132 +10369,106 @@ function agGrund(g,w,hh,gy,P,L,rr){
   g.strokeStyle="rgba(230,220,190,.16)"; g.lineWidth=1; g.beginPath(); g.moveTo(x0,y0-1.6); g.quadraticCurveTo(x0+len*.5,y0-7.6,x0+len,y0+1.4); g.stroke()}
  l=g.createLinearGradient(0,gy+4,0,hh); l.addColorStop(0,"rgba(0,0,0,0)"); l.addColorStop(1,"rgba(10,16,12,.42)"); g.fillStyle=l; g.fillRect(0,gy,w,hh-gy);
 }
-/* ---------- Unsere Hütte über dem Wasser (3.19) ----------
-   Dasselbe Foto wie auf der Startseite (im Winter das verschneite). Es steht schon im Stil der Seite und wird von dort gelesen,
-   damit es nicht ein zweites Mal mitgeliefert werden muss. Bis es geladen ist, bleibt der gezeichnete Waldrand.
-   Echte Maße (Angaben des Vereins): die Hütte steht 2,5 m über dem Ufer, ihr Giebel ist 3 m hoch. Die Drohne war 25,2 m entfernt
-   (in der Karte gemessen, am Rand des Teichs) und 3 m hoch, also nur 0,5 m über dem Sockel der Hütte: Hütte und Wald sieht sie fast
-   so wie jemand am Teich. Nur Wasserfläche und Uferhang sieht sie von oben; vom Wasser aus liegt die Uferkante genau auf der
-   Wasserlinie und der Hang darüber ist niedriger (Uferkante unter der Hütte etwa 20 m entfernt, Hang rund 5 m lang).
-   Im Spiel schaut man vom selben Standpunkt knapp über dem Wasser hinüber. Die Fische schwimmen bei der Pose, etwa 2,4 m vor einem;
-   ihr Maßstab gilt dort (das ergibt den Bildwinkel einer Handykamera im Hochformat, rund 54°). In 25,2 m Entfernung ist alles
-   10,5-mal kleiner: der Sockel der Hütte liegt 2,5 m über der Wasserlinie, der Giebel 5,5 m. Auf einem Handy (360 Pixel breit)
-   ist die Hütte so etwa 76 Pixel breit und 42 Pixel hoch und bleibt unter den Anzeigen der Kopfzeile.
-   Bildpunkte im Foto: Giebel 141 hoch (Zeile 283 bis 424), Hütte Mitte bei 734; ufer = Uferkante je Spalte. */
-const AG_HUETTE={b:1152,sockel:424,mitte:734,giebelPx:141,giebel:3,ueberUfer:2.5,weite:25.2,fisch:240,
- ufer:[[0,535],[150,530],[400,526],[520,525],[600,530],[700,545],[800,562],[860,578],[920,595],[1152,600]],
- fenster:[[632,345,45,35],[696,344,62,36],[813,344,14,43]],bilder:{}};
-function agHuetteUrl(winter){
- const sel=winter?"#hintergrund.winter .foto":"#hintergrund .foto";
- try{for(const sh of Array.from(document.styleSheets)){let rs=null; try{rs=sh.cssRules}catch(e){} if(!rs) continue;
-  for(const r of Array.from(rs)) if(r.selectorText===sel){const m=/url\(\s*["']?(data:[^"')\s]+)/.exec((r.style&&r.style.backgroundImage)||""); if(m) return m[1]}}}catch(e){}
- return null;
-}
-function agHuetteBild(winter){
- const k=winter?"winter":"sommer", B=AG_HUETTE.bilder;
- if(!B[k]){
-  const e=B[k]={ok:false}, u=agHuetteUrl(winter)||(winter?agHuetteUrl(false):null);
-  if(u){const i=new Image(); i.onload=()=>{e.ok=true; if(AG&&AG.cv&&AG.w) AG.bg=agHintergrund(AG.w,AG.h,AG.dpr)}; i.src=u; e.img=i}
+/* ---------- Unsere Hütte am Teich, gezeichnet (3.19.2) ----------
+   Im selben Stil wie Ufer, Bäume und Schilf. Maße wie in echt (Angaben des Vereins): die Hütte steht 25,2 m entfernt auf dem Hang,
+   ihr Sockel 2,5 m über dem Wasser, der Giebel 3 m hoch; Giebelseite gut 3 m breit mit zwei Fenstern, daneben die Längsseite mit Tür
+   und kleinem Sprossenfenster. Man sieht sie von der Wasserlinie aus, also von unten: die Hangkante (gut 20 m entfernt) verdeckt den
+   untersten halben Meter der Hütte und den Fuß des Geländers, vom Dach sieht man die Ränder und wenig Fläche. Im Maßstab der Fische
+   (sie schwimmen bei der Pose, 2,4 m vor einem) sind das auf einem Handy rund 14 Pixel je Meter. Hinter der Hütte hoher Wald, links
+   vorne eine Tanne wie auf dem Foto. Abends und nachts brennt Licht, im Winter liegt Schnee. */
+function agHuetteMalen(g,w,sy,P,L){
+ const m=agMassstab()*240/25.2, cx=w*.67, hu=P.himmel[3], winter=!!L.schnee, licht=AG.tz==="abend"||AG.tz==="nacht", rechts=P.sx>.5?1:-1;
+ const X=x=>cx+x*m, Y=h=>sy-h*m, Yk=h=>sy-h*m*25.2/20.3, Yg=h=>sy-h*m*25.2/23.5, Xg=x=>cx+x*m*25.2/23.5;
+ const ton=(hex,f)=>agTon(hex,f===undefined?.1:f,hu);
+ let z=91; const zr=()=>{z=(z*16807)%2147483647; return z/2147483647};
+ const flaeche=(pts,fill)=>{g.fillStyle=fill; g.beginPath(); pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.closePath(); g.fill()};
+ /* hoher Wald hinter der Hütte (gut 30 m), damit sie im Wald steht und nicht über ihn hinausragt */
+ const mb=m*25.2/31, Xb=x=>cx+x*mb, Yb=h=>sy-h*mb;
+ for(const [x,hb,art] of [[-6.2,12,1],[-4.4,13,0],[-2.4,14,1],[-.4,13,0],[1.7,15,1],[3.6,12,0],[5.6,14,1],[7.4,12,0]]){
+  const bx=Xb(x), by=Yb(3), hh=hb*mb, bb=hh*(art?.28:.42);
+  if(art) agFichte(g,bx,by,hh,bb,ton(L.nadel[0],.3),winter?ton("#eef2f5",.28):null);
+  else if(!L.krone) agKahl(g,bx,by,hh,bb,ton("#5c5048",.3),ton("#f2f6f8",.25),zr);
+  else agKrone(g,bx,by,hh,bb,L.krone[Math.floor(zr()*L.krone.length)],.3,hu,zr,rechts,Math.max(1.6,.32*mb));
  }
- return B[k].ok?B[k].img:null;
-}
-const agUferZeile=x=>{const U=AG_HUETTE.ufer; for(let i=1;i<U.length;i++) if(x<=U[i][0]){const a=U[i-1], b=U[i]; return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])} return U[U.length-1][1]};
-/* Blick von unten (3.19.1). Die Drohne war mindestens 5 m hoch (2,5 m über dem Sockel der Hütte; dazu passt der knapp 5 m tiefe
-   Kiesplatz im Bild), vom Wasser aus liegt das Auge also 5 m tiefer. Was weiter weg ist, steigt dabei im Bild weniger als die Hütte
-   (25,2 m): der Wald hinter ihr (gut 30 m) sinkt ihr gegenüber um 5 m × 1184 × (1/25,2 − 1/32) ≈ 50 Bildpunkte des Fotos, der First
-   hinten am Dach um knapp 20, man sieht also weniger Dachfläche. Den Kiesplatz sieht man von unten nicht; seine Kante (gut 20 m entfernt,
-   2,5 m hoch) verdeckt den untersten halben Meter der Hütte und den Fuß des Geländers. Hütte, Tanne davor und Geländer bleiben
-   zueinander, wie sie sind; am linken und rechten Rand (nahe Bäume) bleibt das Bild, wie es ist.
-   wald: Absinken in Bildpunkten, waldX: Anteil je Spalte; vorne: Umriss von Hütte, Tanne und Geländer mit dem neuen Dach;
-   dach: Oberkante des Daches (x, Zeile, Absinken); kies: weg = Zeilen Kies ab dem Sockel, deckt = Zeilen der Hütte, die die Kante verdeckt. */
-const AG_UNTEN={wald:50,waldX:[[0,0],[360,0],[520,1],[960,1],[1100,0],[1152,0]],
- vorne:[[470,300],[560,278],[612,292],[622,306],[665,282],[790,305],[886,329],[892,446],[470,446]],
- dach:[[665,284,0],[790,287,18],[880,331,0]],unterDach:[[665,284],[770,336],[880,331]],
- kies:{weg:28,deckt:25,a:590,b:680,c:860,d:950}};
-const agLinie=(P,x,k)=>{if(x<=P[0][0]) return P[0][k]; for(let i=1;i<P.length;i++) if(x<=P[i][0]){const a=P[i-1], b=P[i]; return a[k]+(b[k]-a[k])*(x-a[0])/(b[0]-a[0])} return P[P.length-1][k]};
-/* Streifen aus dem Foto: bis zum Sockel der Hütte im Maßstab s, vom Wasser aus gesehen; darunter je Spalte der Hang bis zur Uferkante */
-function agHuetteStreifen(img,s,hb,yb,dpr){
- const H=AG_HUETTE, U=AG_UNTEN, pw=H.b*s, W=Math.ceil(pw*dpr), Hh=Math.ceil(hb*dpr), Y=r=>yb-(H.sockel-r)*s;
- const c=leinwand(W,Hh), g=c.getContext("2d"); g.scale(dpr,dpr);
- const r0=Math.max(0,Math.floor(H.sockel-yb/s)-2);
- g.drawImage(img,0,0,H.b,H.sockel+14,0,Y(0),pw,(H.sockel+14)*s);
- /* Wald hinter der Hütte sinkt ab: Spalten mit Anteil, Zeilen in Stücken; zum Sockel hin läuft es aus */
- const senk=(x,r)=>U.wald*agLinie(U.waldX,x,1)*agKlemm((430-r)/130,0,1);
- for(let x=344;x<1116;x+=16) for(let r=r0;r<430;r+=8){
-  const a=r-senk(x+8,r), b=r+8-senk(x+8,r+8);
-  if(a!==r||b!==r+8) g.drawImage(img,x,Math.max(0,a),16,Math.max(.5,b-Math.max(0,a)),x*s,Y(r),16*s+.4,8*s+.4);
+ /* Hütte: Giebelseite (vorne) und Längsseite (nach rechts hinten, von unten etwas abfallend) */
+ const gL=-2.45, gR=.55, sR=2.45, mitte=(gL+gR)/2, wand=ton("#4a3527"), wandS=ton(rechts>0?"#57402f":"#3c2b20"), fuge=ton("#33251b");
+ flaeche([[X(gL),Y(2.3)],[X(gR),Y(2.3)],[X(gR),Y(4.5)],[X(mitte),Y(5.5)],[X(gL),Y(4.5)]],wand);
+ flaeche([[X(gR),Y(2.3)],[X(sR),Y(2.2)],[X(sR),Y(4.32)],[X(gR),Y(4.5)]],wandS);
+ g.strokeStyle=fuge; g.lineWidth=Math.max(.5,.05*m); g.beginPath();
+ for(let x=gL+.28;x<gR-.05;x+=.28){const top=4.5+Math.max(0,1-Math.abs(x-mitte)/(mitte-gL))*1; g.moveTo(X(x),Y(2.3)); g.lineTo(X(x),Y(top-.05))}
+ for(let x=gR+.24;x<sR-.05;x+=.24){const q=(x-gR)/(sR-gR); g.moveTo(X(x),Y(2.3-.1*q)); g.lineTo(X(x),Y(4.5-.18*q))}
+ g.stroke();
+ /* Fenster, Tür; abends und nachts brennt Licht */
+ const glas=(x0,x1,h0,h1,q0,q1)=>{const p=[[X(x0),Y(h0-q0)],[X(x1),Y(h0-q1)],[X(x1),Y(h1-q1)],[X(x0),Y(h1-q0)]];
+  if(licht){const k=AG.tz==="nacht"?1:.8, l=g.createLinearGradient(0,p[3][1],0,p[0][1]); l.addColorStop(0,"rgba(255,222,150,"+k+")"); l.addColorStop(1,"rgba(244,162,78,"+k+")"); flaeche(p,l)}
+  else{flaeche(p,ton("#2b3a40")); g.fillStyle=ton("#8fa7ae",.05); g.globalAlpha=.35; g.beginPath(); g.moveTo(p[3][0],p[3][1]); g.lineTo(p[3][0]+(p[2][0]-p[3][0])*.35,p[3][1]); g.lineTo(p[0][0],p[0][1]-(p[0][1]-p[3][1])*.25); g.closePath(); g.fill(); g.globalAlpha=1}
+  g.strokeStyle=ton("#6b4c33"); g.lineWidth=Math.max(.6,.07*m); g.beginPath(); p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.closePath(); g.stroke(); return p};
+ glas(-2.1,-1.35,3.25,3.95,0,0); glas(-1.1,.3,3.2,3.95,0,0);
+ const q=x=>(x-gR)/(sR-gR);
+ {const x0=.85, x1=1.3, p=[[X(x0),Y(2.3-.1*q(x0))],[X(x1),Y(2.3-.1*q(x1))],[X(x1),Y(4.15-.18*q(x1))],[X(x0),Y(4.15-.18*q(x0))]];
+  flaeche(p,ton("#a7683a")); g.fillStyle=ton("#5a3a22"); g.beginPath(); g.arc(X(1.22),Y(3.2-.1*q(1.22)),Math.max(.6,.06*m),0,6.2832); g.fill()}
+ {const x0=1.75, x1=2.05, p=glas(x0,x1,3.2,4.05,.15*q(x0),.15*q(x1)); g.strokeStyle=ton("#c8743c"); g.lineWidth=Math.max(.5,.05*m); g.beginPath();
+  const mx=(p[0][0]+p[1][0])/2; g.moveTo(mx,(p[0][1]+p[1][1])/2); g.lineTo(mx,(p[2][1]+p[3][1])/2);
+  for(const t of [1/3,2/3]){g.moveTo(p[0][0],p[0][1]+(p[3][1]-p[0][1])*t); g.lineTo(p[1][0],p[1][1]+(p[2][1]-p[1][1])*t)} g.stroke()}
+ if(licht){g.save(); g.globalCompositeOperation="lighter"; const k=AG.tz==="nacht"?1:.7;
+  for(const [x,h] of [[-1.72,3.6],[-.4,3.58],[1.9,3.62]]){const R=1.6*m, r=g.createRadialGradient(X(x),Y(h),0,X(x),Y(h),R); r.addColorStop(0,"rgba(255,160,70,"+(.28*k)+")"); r.addColorStop(1,"rgba(255,160,70,0)"); g.fillStyle=r; g.fillRect(X(x)-R,Y(h)-R,R*2,R*2)}
+  g.restore()}
+ /* Dach: von unten sieht man die Ränder und wenig von der Fläche über der Längsseite; im Winter Schnee */
+ const dachF=winter?ton("#e9eff3"):ton("#3a3f46"), brett=ton("#6a4b33"), ue=.4;
+ flaeche([[X(mitte),Y(5.55)],[X(sR+.15),Y(5.05)],[X(sR+.35),Y(4.22)],[X(gR+ue),Y(4.38)]],dachF);
+ if(winter){g.fillStyle=ton("#c9d4dc"); g.beginPath(); g.moveTo(X(gR+ue),Y(4.38)); g.lineTo(X(sR+.35),Y(4.22)); g.lineTo(X(sR+.35),Y(4.3)); g.lineTo(X(gR+ue),Y(4.47)); g.closePath(); g.fill()}
+ else{g.strokeStyle=ton("#4a5058"); g.lineWidth=Math.max(.4,.035*m); g.beginPath(); for(let t=.2;t<1;t+=.2){g.moveTo(X(mitte+(gR+ue-mitte)*t),Y(5.55-(5.55-4.38)*t)); g.lineTo(X(sR+.15+.2*t),Y(5.05-(5.05-4.22)*t))} g.stroke()}
+ g.strokeStyle=brett; g.lineCap="round"; g.lineWidth=Math.max(1,.2*m); g.beginPath(); g.moveTo(X(gL-ue),Y(4.32)); g.lineTo(X(mitte),Y(5.6)); g.lineTo(X(gR+ue),Y(4.32)); g.stroke();
+ if(winter){g.strokeStyle=ton("#f4f7f9"); g.lineWidth=Math.max(.8,.12*m); g.beginPath(); g.moveTo(X(gL-ue),Y(4.42)); g.lineTo(X(mitte),Y(5.7)); g.lineTo(X(gR+ue),Y(4.42)); g.stroke()}
+ g.strokeStyle=ton("#8c949a"); g.lineWidth=Math.max(.6,.08*m); g.beginPath(); g.moveTo(X(gR+ue),Y(4.3)); g.lineTo(X(sR+.35),Y(4.14)); g.stroke();   /* Dachrinne */
+ /* Geländer vor der Hütte (23,5 m), der Fuß verschwindet hinter der Hangkante */
+ const holz=ton(winter?"#8f8576":"#9a8a74");
+ g.strokeStyle=holz; g.lineCap="butt"; g.lineWidth=Math.max(.8,.11*m);
+ g.beginPath(); for(let x=-2.6;x<=2.75;x+=1.07){g.moveTo(Xg(x),Yg(3.32)); g.lineTo(Xg(x),Yg(2.6))} g.stroke();
+ g.lineWidth=Math.max(.8,.1*m); g.beginPath(); g.moveTo(Xg(-2.7),Yg(3.3)); g.lineTo(Xg(2.85),Yg(3.3)); g.moveTo(Xg(-2.7),Yg(2.95)); g.lineTo(Xg(2.85),Yg(2.95)); g.stroke();
+ if(winter){g.strokeStyle=ton("#f4f7f9"); g.lineWidth=Math.max(.6,.06*m); g.beginPath(); g.moveTo(Xg(-2.7),Yg(3.36)); g.lineTo(Xg(2.85),Yg(3.36)); g.stroke()}
+ /* Tanne links vorne (22 m), steht etwas vor der Ecke der Hütte */
+ {const mt=m*25.2/22, tx=cx-3.3*mt; agFichte(g,tx,sy-2.1*mt,7.5*mt,2.2*mt,ton(L.nadel[1]||L.nadel[0],.06),winter?ton("#eef2f5",.05):null)}
+ /* Hang mit Kante: steigt seitlich aus dem Wasser, vor der Hütte bis zur Kante (2,5 m hoch, gut 20 m entfernt) */
+ const ke=Yk(2.5), pts=[[cx-6.2*m,sy+2],[cx-5.1*m,sy-.9*m],[cx-4.1*m,ke+.3*m],[cx-3.4*m,ke]];
+ for(let x=-3.4;x<=3.6;x+=.4) pts.push([cx+x*m,ke+(zr()-.5)*.14*m]);
+ pts.push([cx+4.3*m,ke+.3*m],[cx+5.4*m,sy-1*m],[cx+6.6*m,sy+2]);
+ const farben=winter?["#e4eaee","#c4ced5"]:AG.sz==="herbst"?["#86663a","#54412a"]:AG.sz==="fruehling"?["#76904a","#4c5a30"]:["#6a693c","#454128"];
+ const lh=g.createLinearGradient(0,ke,0,sy); lh.addColorStop(0,ton(farben[0],0)); lh.addColorStop(1,ton(farben[1],0));
+ g.fillStyle=lh; g.beginPath(); pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.closePath(); g.fill();
+ /* Laub, Gras und Steine am Hang; im Winter dunkle Stellen im Schnee */
+ g.save(); g.clip();
+ if(winter){
+  /* Schnee: weiche bläuliche Mulden, hier und da schauen Zweige und Halme heraus */
+  for(let i=0;i<Math.round(3*m);i++){const x=cx+(zr()-.5)*12*m, y=ke+zr()*(sy-ke), r=(.3+zr()*.6)*m; g.fillStyle=ton("#9fb2c0",0); g.globalAlpha=.16; g.beginPath(); g.ellipse(x,y,r*1.8,r*.5,0,0,6.2832); g.fill()}
+  g.globalAlpha=.7; g.strokeStyle=ton("#4f4a40",0); g.lineWidth=Math.max(.5,.035*m); g.beginPath();
+  for(let i=0;i<Math.round(2.4*m);i++){const x=cx+(zr()-.5)*11*m, y=ke+(.15+zr()*.8)*(sy-ke), l=(.12+zr()*.3)*m; g.moveTo(x,y); g.lineTo(x+(zr()-.5)*l*.8,y-l)} g.stroke();
+ }else{
+  /* Laub und Erde: kurze Striche in Braun und Grün, Farne und Halme, unten ein paar Steine */
+  const tf=AG.sz==="herbst"?["#a4702c","#7a4f24","#c08a3a","#5a4a26"]:AG.sz==="fruehling"?["#5f7f34","#7f9a48","#6a5a34","#4a6a2c"]:["#5a5a2c","#7a6a3a","#4a5a2a","#6e5a34"];
+  g.lineCap="round";
+  for(let i=0;i<Math.round(16*m);i++){const x=cx+(zr()-.5)*12*m, y=ke+zr()*(sy-ke), l=(.08+zr()*.16)*m, a=(zr()-.5)*1.2;
+   g.strokeStyle=ton(tf[Math.floor(zr()*tf.length)],0); g.globalAlpha=.55; g.lineWidth=Math.max(.6,.06*m); g.beginPath(); g.moveTo(x-Math.cos(a)*l,y-Math.sin(a)*l*.4); g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l*.4); g.stroke()}
+  g.globalAlpha=.8; g.strokeStyle=ton(L.pflanze?L.pflanze[0]:"#4f7a3a",0); g.lineWidth=Math.max(.5,.04*m); g.beginPath();
+  for(let i=0;i<Math.round(1.6*m);i++){const x=cx+(zr()-.5)*10*m, y=ke+(.1+zr()*.75)*(sy-ke), hh=(.18+zr()*.3)*m; for(const d of [-.5,-.15,.2,.55]){g.moveTo(x,y); g.quadraticCurveTo(x+d*hh*.5,y-hh*.6,x+d*hh,y-hh*(.75+Math.abs(d)*.2))}} g.stroke();
+  for(let i=0;i<Math.round(.8*m);i++){const x=cx+(zr()-.5)*10*m, y=sy-(zr()*.35)*m-1, r=(.08+zr()*.14)*m; g.globalAlpha=.85; g.fillStyle=ton(zr()<.5?"#7d7a70":"#9a958a",0); g.beginPath(); g.ellipse(x,y,r*1.4,r*.8,0,0,6.2832); g.fill()}
  }
- /* Hütte, Tanne und Geländer bleiben; das Dach wird flacher (First sinkt), weich in den Wald übergeblendet */
- const v=leinwand(W,Hh), vg=v.getContext("2d"); vg.scale(dpr,dpr);
- vg.drawImage(img,0,0,H.b,H.sockel,0,Y(0),pw,H.sockel*s);
- for(let x=665;x<880;x+=5){
-  const xm=x+2.5, o=agLinie(U.dach,xm,1), u=agLinie(U.unterDach,xm,1), d=agLinie(U.dach,xm,2);
-  if(u-o>1&&d>0) vg.drawImage(img,x,o,5,u-o,x*s,Y(o+d),5*s+.3,(u-o-d)*s);
- }
- const m=leinwand(W,Hh), mg=m.getContext("2d"); mg.scale(dpr,dpr);
- mg.fillStyle="#fff"; mg.beginPath(); U.vorne.forEach((q,i)=>{const X=q[0]*s, Yq=Y(q[1]); i?mg.lineTo(X,Yq):mg.moveTo(X,Yq)}); mg.closePath(); mg.fill();
- const weich=leinwand(W,Hh), wg=weich.getContext("2d"), br=Math.max(1,3*s*dpr);
- if("filter" in wg){wg.filter="blur("+br.toFixed(1)+"px)"; wg.drawImage(m,0,0)}
- else{const k=leinwand(Math.max(1,W/3),Math.max(1,Hh/3)); k.getContext("2d").drawImage(m,0,0,k.width,k.height); wg.drawImage(k,0,0,W,Hh)}
- vg.setTransform(1,0,0,1,0,0); vg.globalCompositeOperation="destination-in"; vg.drawImage(weich,0,0);
- g.setTransform(1,0,0,1,0,0); g.drawImage(v,0,0); g.scale(dpr,dpr);
- /* Hang bis zur Uferkante, je Spalte; vor der Hütte fällt der Kies weg und die Kante rückt etwas hinauf */
- const K=U.kies, n=64, dx=H.b/n, kies=x=>x<K.a||x>K.d?0:x<K.b?(x-K.a)/(K.b-K.a):x>K.c?(K.d-x)/(K.d-K.c):1;
- const B=leinwand(W,Hh), bg=B.getContext("2d"), BM=leinwand(W,Hh), bm=BM.getContext("2d"), fe=Math.max(1.5,5*s);
- bg.scale(dpr,dpr); bm.scale(dpr,dpr);
- for(let i=0;i<n;i++){const x=i*dx, q=kies(x+dx/2), oben=H.sockel+K.weg*q, yo=yb-K.deckt*q*s;
-  bg.drawImage(img,x,oben,dx,agUferZeile(x+dx/2)-oben,x*s,yo,dx*s+.6,hb-yo);
-  const l=bm.createLinearGradient(0,yo,0,yo+fe); l.addColorStop(0,"rgba(0,0,0,0)"); l.addColorStop(1,"#000"); bm.fillStyle=l; bm.fillRect(x*s,yo,dx*s+.6,hb-yo);
- }
- bg.setTransform(1,0,0,1,0,0); bg.globalCompositeOperation="destination-in"; bg.drawImage(BM,0,0);
- g.setTransform(1,0,0,1,0,0); g.drawImage(B,0,0);
- return c;
-}
-function agHuette(g,w,sy,img,dpr){
- const H=AG_HUETTE, s=agCm(H.fisch)/(H.giebelPx*H.weite/H.giebel), hb=sy+1, yb=sy-H.ueberUfer/H.giebel*H.giebelPx*s;
- const st=agHuetteStreifen(img,s,hb,yb,dpr), pw=st.width/dpr, ph=st.height/dpr;
- let x0=w*.67-H.mitte*s;
- g.save(); g.beginPath(); g.rect(0,0,w,hb); g.clip();
- if(pw>=w){x0=agKlemm(x0,w-pw,0); g.drawImage(st,x0,0,pw,ph)}
- else{
-  /* breiter Bildschirm: die Hütte bleibt in echter Größe, links und rechts geht der Wald unscharf weiter (wie auf der Startseite) */
-  x0=agKlemm(x0,0,w-pw);
-  const kl=leinwand(Math.max(8,Math.round(w/6)),Math.max(4,Math.round(hb/6))), kg=kl.getContext("2d");
-  if("filter" in kg) kg.filter="blur(2px)";
-  kg.drawImage(st,-4,-4,kl.width+8,kl.height+8);
-  g.imageSmoothingEnabled=true; g.drawImage(kl,0,0,w,hb);
-  g.fillStyle="rgba(12,22,16,.22)"; g.fillRect(0,0,w,hb);
-  const r=Math.min(64,pw*.14)*dpr/st.width, sg=st.getContext("2d");
-  sg.setTransform(1,0,0,1,0,0); sg.globalCompositeOperation="destination-in";
-  const l=sg.createLinearGradient(0,0,st.width,0);
-  l.addColorStop(0,x0>.5?"rgba(0,0,0,0)":"#000"); l.addColorStop(r,"#000"); l.addColorStop(1-r,"#000"); l.addColorStop(1,x0+pw<w-.5?"rgba(0,0,0,0)":"#000");
-  sg.fillStyle=l; sg.fillRect(0,0,st.width,st.height);
-  g.drawImage(st,x0,0,pw,ph);
- }
- /* Licht je Tageszeit wie beim übrigen Bild: morgens Dunst über dem Teich, abends warm, nachts dunkel */
- const T=AG_TON[AG.tz]||AG_TON.tag;
- if(AG.tz==="morgen"){const m=g.createLinearGradient(0,hb*.3,0,hb); m.addColorStop(0,"rgba(232,234,242,0)"); m.addColorStop(1,"rgba(232,234,242,.36)"); g.fillStyle=m; g.fillRect(0,0,w,hb)}
- if(T.k>0){g.fillStyle=agRgb(T.f,T.k); g.fillRect(0,0,w,hb)}
- if(AG.tz==="abend"){const a=g.createLinearGradient(0,0,0,hb); a.addColorStop(0,"rgba(255,168,104,.22)"); a.addColorStop(1,"rgba(255,168,104,.04)"); g.fillStyle=a; g.fillRect(0,0,w,hb)}
- /* abends und nachts brennt in der Hütte Licht */
- if(AG.tz==="abend"||AG.tz==="nacht"){
-  const k=AG.tz==="nacht"?1:.75, X=fx=>x0+fx*s, Y=fy=>yb-(H.sockel-fy)*s;
-  g.save(); g.globalCompositeOperation="lighter";
-  for(const [fx,fy,fb,fh] of H.fenster){const cx=X(fx+fb/2), cy=Y(fy+fh/2), R=Math.max(fb,fh)*s*1.4+3, r=g.createRadialGradient(cx,cy,0,cx,cy,R);
-   r.addColorStop(0,"rgba(255,160,70,"+(.3*k)+")"); r.addColorStop(1,"rgba(255,160,70,0)"); g.fillStyle=r; g.fillRect(cx-R,cy-R,R*2,R*2)}
-  g.restore();
-  for(const [fx,fy,fb,fh] of H.fenster){const x=X(fx), y=Y(fy), l=g.createLinearGradient(0,y,0,y+fh*s);
-   l.addColorStop(0,"rgba(255,220,150,"+(.9*k)+")"); l.addColorStop(1,"rgba(244,164,80,"+(.9*k)+")"); g.fillStyle=l; g.fillRect(x,y,fb*s,fh*s)}
-  const [fx,fy,fb,fh]=H.fenster[2], x=X(fx), y=Y(fy), b=fb*s, hh=fh*s;
-  g.strokeStyle="rgba(52,34,22,"+(.8*k)+")"; g.lineWidth=Math.max(.45,1.5*s); g.beginPath();
-  g.moveTo(x+b/2,y); g.lineTo(x+b/2,y+hh); g.moveTo(x,y+hh/3); g.lineTo(x+b,y+hh/3); g.moveTo(x,y+hh*2/3); g.lineTo(x+b,y+hh*2/3); g.stroke();
- }
- /* oben etwas dunkler, damit die Anzeigen der Kopfzeile gut lesbar bleiben */
- const o=g.createLinearGradient(0,0,0,hb*.5); o.addColorStop(0,"rgba(6,12,8,.26)"); o.addColorStop(1,"rgba(6,12,8,0)"); g.fillStyle=o; g.fillRect(0,0,w,hb);
+ g.globalAlpha=1;
+ g.strokeStyle=winter?ton("#f6f9fb",0):ton(AG.sz==="herbst"?"#b89a5a":"#9aa060",0); g.globalAlpha=.6; g.lineWidth=Math.max(.6,.05*m); g.beginPath(); pts.slice(3,pts.length-3).forEach((q,i)=>i?g.lineTo(q[0],q[1]+.5):g.moveTo(q[0],q[1]+.5)); g.stroke(); g.globalAlpha=1;
+ const sch=g.createLinearGradient(0,ke,0,sy); sch.addColorStop(0,"rgba(0,0,0,0)"); sch.addColorStop(1,winter?"rgba(40,60,70,.16)":"rgba(12,16,8,.3)"); g.fillStyle=sch; g.fillRect(cx-7*m,ke,14*m,sy-ke);
  g.restore();
+ /* Büsche an den Seiten des Hangs, damit er im Ufer verschwindet */
+ for(const [x,hb] of [[-5.3,1.6],[-4.5,2.2],[-3.7,1.4],[4.2,1.8],[5.0,2.4],[5.9,1.5]]){
+  const bx=cx+x*m, by=sy-(Math.abs(x)>5?.6:1.4)*m;
+  if(!L.krone) agKahl(g,bx,by,hb*m,hb*.9*m,ton("#5d5048",.05),ton("#f2f6f8",.05),zr);
+  else agKrone(g,bx,by,hb*m,hb*1.1*m,L.krone[Math.floor(zr()*L.krone.length)],.05,hu,zr,rechts,Math.max(1.4,.18*m));
+ }
+ /* Grasbüschel an der Kante */
+ g.strokeStyle=winter?ton("#b9c4b0",0):ton(L.schilf[0],0); g.lineWidth=Math.max(.5,.04*m); g.beginPath();
+ for(let x=-3.4;x<=3.5;x+=.22){const bx=cx+x*m, by=ke+(zr()-.3)*.1*m, hh=(.15+zr()*.3)*m; g.moveTo(bx,by); g.lineTo(bx+(zr()-.5)*.2*m,by-hh)} g.stroke();
 }
 /* Stimmung am Teich: Himmel mit Sonne oder Mond, gegenüberliegendes Ufer, Schilf, grünes Wasser, Grund. Wird einmal vorgerechnet.
-   Über dem Wasser kommt darüber das Foto unserer Hütte, sobald es geladen ist. */
+   Über dem Wasser steht drüben unsere Hütte auf ihrem Hang. */
 function agHintergrund(w,hh,dpr){
  const c=leinwand(w*dpr,hh*dpr), g=c.getContext("2d"); g.scale(dpr,dpr);
  const P=AG_FARBEN[AG.tz]||AG_FARBEN.abend, L=agLaub(), sy=AG.sy, gy=AG.gy, sx=w*P.sx, sonY=sy*P.sh*.8;
@@ -10514,7 +10491,7 @@ function agHintergrund(w,hh,dpr){
   }
  }
  agUfer(g,w,sy,P,L,rr);
- {const foto=agHuetteBild(AG.sz==="winter"); if(foto) agHuette(g,w,sy,foto,dpr)}
+ agHuetteMalen(g,w,sy,P,L);
  for(const a of [[.0,.9,11],[.07,.62,7],[.9,.7,8],[.97,.95,12]]) agSchilf(g,w*a[0],sy,sy*a[1],a[2],P,L,rr);
  const WF=agWasser(P);
  l=g.createLinearGradient(0,sy,0,hh); [0,.12,.45,.8,1].forEach((q,i)=>l.addColorStop(q,WF[i]));
@@ -12135,6 +12112,8 @@ const chatGeht=()=>!!chatApi()&&!state.vorschau;
 const chatLetzte=()=>{const x=(docs("chat")||{}).stand; return x&&+x.letzte||0};
 function chatGelesenBis(){let l=0; try{l=+localStorage.getItem(CHAT_GELESEN_KEY)||0}catch(e){} return Math.max(l,CHAT.ich&&+CHAT.gelesen[CHAT.ich]||0)}
 const chatNeu=()=>chatGeht()&&chatLetzte()>chatGelesenBis();
+/* ungelesen: die Nummern der Nachrichten laufen durch, also ungefähr letzte minus zuletzt gelesene */
+const chatUngelesen=()=>Math.max(0,chatLetzte()-chatGelesenBis());
 const chatUnten=()=>window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-180;
 function chatAlsGelesen(){
  if(document.hidden||state.tab!=="chat") return;
@@ -12191,18 +12170,9 @@ const chatDatum=ms=>{const d=new Date(ms); return d.getFullYear()+"-"+pad(d.getM
 const chatUhr=ms=>{const d=new Date(ms); return pad(d.getHours())+":"+pad(d.getMinutes())};
 const chatTagText=t=>t===chatDatum(Date.now())?"Heute":t===chatDatum(Date.now()-864e5)?"Gestern":tagText(t);
 const chatHoehe=t=>{t.style.height="auto"; t.style.height=Math.min(140,t.scrollHeight)+"px"};
-/* Umschalter oben bei Mitteilungen und Chat */
-function mittReiter(akt){
- if(!chatGeht()) return null;
- const neuM=akt!=="mitteilungen"&&ungelesen(), neuC=akt!=="chat"&&chatNeu();
- return h("div",{class:"chips reiter",id:"mitt-reiter"},
-  btn("rt-mitteilungen","Mitteilungen"+(neuM?" •":""),()=>geheZu("mitteilungen"),akt==="mitteilungen"?"primary":"chip"),
-  btn("rt-chat","Chat"+(neuC?" •":""),()=>geheZu("chat"),akt==="chat"?"primary":"chip"));
-}
 function viewChat(){
  const out=[];
  if(!chatGeht()) return out.concat(card("Stammtisch-Chat",leer("Den Chat gibt es nur in der Online-App mit deinem eigenen Zugang.")));
- out.push(mittReiter("chat"));
  if(!CHAT.geladen&&!CHAT.laeuft) setTimeout(chatLaden,0);
  {const sd=+(((docs("chat")||{}).stand||{}).stand)||0; if(sd!==CHAT.standDoc){CHAT.standDoc=sd; if(CHAT.geladen&&sd>CHAT.stand) setTimeout(chatLaden,0)}}
  const k=chef(), ich=CHAT.ich, liste=Object.keys(CHAT.nachr).map(i=>CHAT.nachr[i]).sort((a,b)=>a.id-b.id), zeilen=[];
@@ -12358,16 +12328,22 @@ function render(){
  {const r=rolle(), alle=navListe(r), zeig=sichtbarIn("nav",alle).map(x=>x[0]), wrap=$("nav-start").parentNode;
   for(const [id] of geordnet("nav",alle)) wrap.appendChild($("nav-"+id));
   for(const [id] of alle) $("nav-"+id).hidden=zeig.indexOf(id)<0;
-  if(!alle.some(x=>x[0]==="abstimmungen")) $("nav-abstimmungen").hidden=true;}
+  if(!alle.some(x=>x[0]==="abstimmungen")) $("nav-abstimmungen").hidden=true;
+  if(!alle.some(x=>x[0]==="chat")) $("nav-chat").hidden=true;
+  wrap.classList.toggle("eng",Array.from(wrap.children).filter(x=>!x.hidden).length>=6);}
  /* Punkt bei „Abstimmungen“, solange eine auf deine Stimme wartet */
  {const b=$("nav-abstimmungen"), p=b.querySelector(".neu-punkt"), n=!k&&abstGeht()?abstWartet().length:0;
   if(n&&!p) b.appendChild(neuPunkt()); if(!n&&p) p.remove();
   if(n) b.setAttribute("aria-label","Abstimmungen, "+n+" offen"); else b.removeAttribute("aria-label");}
  /* Punkt für neue Mitteilungen; wer die Seite offen hat, hat sie gelesen */
  {if(tab==="mitteilungen"&&ready()&&loaded.mitteilungen) merkeGesehen(neuesteMitteilung());
-  const n=ungelesen(), c=tab!=="chat"&&chatNeu(), b=$("nav-mitteilungen"), p=b.querySelector(".neu-punkt");
-  if((n||c)&&!p) b.appendChild(neuPunkt()); if(!n&&!c&&p) p.remove();
-  if(n||c) b.setAttribute("aria-label","Mitteilungen"+(n?", "+n+" neu":"")+(c?", neue Nachrichten im Chat":"")); else b.removeAttribute("aria-label");}
+  const n=ungelesen(), b=$("nav-mitteilungen"), p=b.querySelector(".neu-punkt");
+  if(n&&!p) b.appendChild(neuPunkt()); if(!n&&p) p.remove();
+  if(n) b.setAttribute("aria-label","Mitteilungen, "+n+" neu"); else b.removeAttribute("aria-label");}
+ /* Chat: Zahl der ungelesenen Nachrichten auf dem Knopf (ab 10 „9+“) */
+ {const b=$("nav-chat"), z=b.querySelector(".neu-zahl"), n=tab!=="chat"&&chatGeht()?chatUngelesen():0;
+  if(n){const t=n>9?"9+":String(n); if(z) z.textContent=t; else b.appendChild(h("span",{class:"neu-zahl","aria-hidden":"true"},t)); b.setAttribute("aria-label","Chat, "+(n>9?"mehr als 9":n)+" neue Nachrichten")}
+  else{if(z) z.remove(); b.removeAttribute("aria-label")}}
  $("gear").hidden=!ready()||gesperrt||leerApp;
  if(ready()&&!gesperrt&&!leerApp) wetterLaden(); wetterKnopf();
  $("vorschau-hinweis").hidden=!state.vorschau;
@@ -13008,8 +12984,8 @@ async function start(saved){
  const oeffne=seite=>{state.termForm=null;geheZu(seite)};
  $("home").addEventListener("click",()=>oeffne("start"));
  if(!HANDY){window.addEventListener("popstate",zurTaste);setInterval(zurSync,400)}
- for(const [n,seite] of [["start","start"],["anwesenheit","abend"],["termine","termine"],["mitteilungen","mitteilungen"],["abstimmungen","abstimmungen"],["versorger","versorger"],["kassa","offen"]])
-  $("nav-"+n).addEventListener("click",()=>{if(seite==="abstimmungen") state.zurueck="start"; oeffne(seite==="mitteilungen"&&chatNeu()&&!ungelesen()?"chat":seite)});
+ for(const [n,seite] of [["start","start"],["anwesenheit","abend"],["termine","termine"],["mitteilungen","mitteilungen"],["chat","chat"],["abstimmungen","abstimmungen"],["versorger","versorger"],["kassa","offen"]])
+  $("nav-"+n).addEventListener("click",()=>{if(seite==="abstimmungen") state.zurueck="start"; oeffne(seite)});
  /* aus einer Benachrichtigung „Neue Nachrichten im Stammtisch-Chat“ */
  if(location.hash==="#chat"){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){} state.tab="chat"}
  try{if(navigator.serviceWorker) navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.stk==="chat") oeffne("chat")})}catch(e){}
