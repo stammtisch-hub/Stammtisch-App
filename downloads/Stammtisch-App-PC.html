@@ -5925,14 +5925,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="30.12.2026, 11:19 Uhr";
+const APP_STAND="30.12.2026, 12:15 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.20.3";
+const APP_VERSION="3.20.4";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -9787,11 +9787,29 @@ function agSchwimmer(f,x,y,dir,b){
  const forelle=f.id==="bach"||f.id==="regenbogen"||!!f.takt;
  return {f,b,x,y,vy:0,dir,yaw:dir>0?0:Math.PI,yawT:dir>0?0:Math.PI,face:dir,nick:0,ph:agZ()*6.28,amp:.3,ampF:1,fq:0,dreh:Math.PI/.55,takt:forelle?agZ()*.8:undefined,schlag:true};
 }
+/* Schwimmen wie ein echter Fisch (3.20.4):
+   – Richtung (yaw): 0 = nach rechts, π = nach links; sin(yaw) > 0 heißt von uns weg (dann ist der Schwanz näher bei uns).
+     Gewendet wird im Bogen (Wenderadius etwa 0,4 Körperlängen), zufällig zu uns her oder von uns weg, und er schwimmt dabei weiter.
+   – Höhe: frei schwimmend neigt er sich und schwimmt schräg hinauf oder hinunter, statt senkrecht zu gleiten; langsam oder
+     stehend hilft er mit den Flossen sachte nach. Am Köder, beim Anbiss und knapp davor genau wie bisher (gedämpfte Feder).
+   – Tempo: ändert sich frei schwimmend sanft. */
+const agNah=(z,y)=>z+2*Math.PI*Math.round((y-z)/(2*Math.PI));
 function agBewegen(s,dt,v,yz,ky,vymax){
- const ziel=s.yawZ!==undefined?s.yawZ:(s.dir>0?0:Math.PI), d=ziel-s.yaw, st=s.dreh*dt;
+ let ziel;
+ if(s.yawZ!==undefined){ziel=agNah(s.yawZ,s.yaw); s.wDir=undefined}
+ else{
+  if(s.wDir!==s.dir||s.wZiel===undefined){
+   s.wDir=s.dir; const n=agNah(s.dir>0?0:Math.PI,s.yaw);
+   if(Math.abs(n-s.yaw)<1.2) s.wZiel=n;
+   else{const auf=n>s.yaw?n:n+2*Math.PI, ab=auf-2*Math.PI, aufWeg=Math.sin((s.yaw+auf)/2)>0; s.wZiel=(agZ()<.5)===aufWeg?auf:ab}
+  }
+  ziel=s.wZiel;
+ }
+ const om=agKlemm(Math.abs(s.vi||0)/(s.b*.4),Math.PI/1.6,Math.max(Math.PI/1.6,s.dreh)), d=ziel-s.yaw, st=om*dt;
  s.yaw+=Math.abs(d)<=st?d:Math.sign(d)*st; s.face=Math.cos(s.yaw);
  /* der Körper folgt dem Kopf etwas verzögert: beim Wenden biegt er sich wie ein C */
  if(s.yawT===undefined) s.yawT=s.yaw; s.yawT+=(s.yaw-s.yawT)*Math.min(1,dt*5.5);
+ const wendet=Math.abs(d)>.15;
  /* Forellen: ein paar Schläge, dann gleiten. Karpfen und Waller ziehen gleichmäßig. */
  let gleit=1;
  if(s.takt!==undefined&&v>0){
@@ -9799,22 +9817,34 @@ function agBewegen(s,dt,v,yz,ky,vymax){
   s.takt-=dt; if(s.takt<=0){s.schlag=!s.schlag; s.takt=s.schlag?(lauer?.28+agZ()*.3:.45+agZ()*.5):(lauer?1.3+agZ()*2.2:.6+agZ()*.9)}
   gleit=s.schlag?1:0;
  }
- /* die Geschwindigkeit ändert sich weich: beim Schlagen etwas schneller, beim Gleiten langsam auslaufend */
- const vZiel=v*(s.takt!==undefined?(gleit?(s.f.lauer?2.3:1.3):(s.f.lauer?.06:.7)):1);
- s.vi=s.vi===undefined||v===0?vZiel:s.vi+(vZiel-s.vi)*Math.min(1,dt*(vZiel>s.vi?3:1.2));   /* am Köder steht er still */
- const vx=s.vi*s.face*(1+.07*Math.sin(2*s.ph)*Math.min(1,s.vi/(s.b*.2+1))); s.x+=vx*dt;   /* jeder Schwanzschlag schiebt ein wenig an */
+ const frei=yz!==null&&(ky||2.2)<2;
+ let vZiel=v*(s.takt!==undefined?(gleit?(s.f.lauer?2.3:1.25):(s.f.lauer?.06:.75)):1);
+ if(frei&&v>0){s.vph=(s.vph===undefined?agZ()*6.28:s.vph)+dt*(.45+.2*Math.sin(s.ph*.021)); vZiel*=1+.14*Math.sin(s.vph)}
+ s.vi=s.vi===undefined||v===0?vZiel:s.vi+(vZiel-s.vi)*Math.min(1,dt*(vZiel>s.vi?2.4:1.1));   /* am Köder steht er still */
+ let vh=s.vi;
  if(yz!==null){
-  /* Tiefe wie an einer gedämpften Feder: sanft anfahren, sanft auslaufen. Frei schwimmende Fische pendeln dazu langsam in der Höhe. */
-  const frei=(ky||2.2)<2; if(frei) s.wph=(s.wph===undefined?agZ()*6.28:s.wph)+dt*(.35+.15*Math.sin(s.ph*.05));
-  const ziel=yz+(frei?s.b*.07*Math.sin(s.wph):0), w=1.15*(ky||2.2), vm=vymax||v*.8;
-  s.vy+=(w*w*(ziel-s.y)-1.8*w*s.vy)*Math.min(dt,.05); s.vy=agKlemm(s.vy,-vm,vm); s.y+=s.vy*dt;
+  if(frei){
+   /* er neigt sich zur Zieltiefe hin (gut zwei Körperlängen voraus geschaut) und schwimmt schräg dorthin */
+   s.wph=(s.wph===undefined?agZ()*6.28:s.wph)+dt*(.35+.15*Math.sin(s.ph*.05));
+   const zy=yz+(s.tiefe?0:s.b*.07*Math.sin(s.wph)), soll=agKlemm(Math.atan2(zy-s.y,s.b*2.2+Math.abs(s.vi)*.6),-.45,.45), n0=s.neig===undefined?s.nick||0:s.neig;
+   s.neig=n0+(soll-n0)*Math.min(1,dt*1.8);
+   const schwebe=agKlemm((zy-s.y)*1.2,-s.b*.15,s.b*.15)*Math.max(0,1-Math.abs(s.vi)/(s.b*.3));
+   s.vy=s.vi*Math.sin(s.neig)+schwebe; vh=s.vi*Math.cos(s.neig);
+  }else{
+   const w=1.15*(ky||2.2), vm=vymax||v*.8;
+   s.vy+=(w*w*(yz-s.y)-1.8*w*s.vy)*Math.min(dt,.05); s.vy=agKlemm(s.vy,-vm,vm); s.neig=s.nick;
+  }
+  s.y+=s.vy*dt;
  }
- const nz=agKlemm(Math.atan2(s.vy,Math.max(60,Math.abs(vx)))*.75,-.3,.3)*Math.abs(s.face);   /* der Kopf zeigt in die Richtung, in die er steigt oder sinkt */
+ const vx=vh*s.face*(1+.05*Math.sin(2*s.ph)*Math.min(1,s.vi/(s.b*.2+1))); s.x+=vx*dt;   /* jeder Schwanzschlag schiebt ein wenig an */
+ /* schräg oder im Bogen kommt er näher oder entfernt sich (nur Vorbeischwimmer und Hintergrundfische) */
+ if(s.mitTiefe&&AG.fok){const sp=Math.sin(s.yaw); if(Math.abs(sp)>.01) s.fe=agKlemm((s.fe||1)+vh*sp/AG.fok*dt,.82,2.8)}
+ /* Neigung im Bild: frei schwimmend so, wie er steigt oder sinkt; sonst nach der Höhenänderung */
+ const nz=(frei?s.neig:agKlemm(Math.atan2(s.vy,Math.max(60,Math.abs(vx)))*.75,-.3,.3))*Math.abs(s.face);
  s.nick+=(nz-s.nick)*Math.min(1,dt*3);
  const bl=Math.min(2,Math.hypot(vx,s.vy)/s.b);
- s.ph+=dt*6.283*(s.fq||(v===0?1.6:.7+1.5*bl))*(s.f.fq||1);   /* wer still steht, hält sich mit kleinen Flossenschlägen */
- const turn=Math.sin(s.yaw);
- const zielAmp=(.26+.3*Math.min(1,bl))*(1+.9*Math.abs(turn)*(s.tiefe?.3:1))*s.ampF*(s.f.amp||1)*(s.takt!==undefined&&!s.schlag&&v>0?.3:1);
+ s.ph+=dt*6.283*(s.fq||(v===0?1.6:.9+1.6*bl))*(s.f.fq||1);   /* schneller = schnellere Schläge; wer still steht, hält sich mit kleinen Flossenschlägen */
+ const zielAmp=(.3+.3*Math.min(1,bl))*(wendet?1.5:1)*s.ampF*(s.f.amp||1)*(s.takt!==undefined&&!s.schlag&&v>0?.3:1);
  s.amp+=(zielAmp-s.amp)*Math.min(1,dt*4);
 }
 const agDrehung=s=>s.nick*agKlemm(s.face*4,-1,1);
@@ -9827,38 +9857,47 @@ function agMund(s,b){
    der Leib folgt, dazwischen sieht man den Fisch kurz schräg von vorn. */
 /* Die Kamera schaut leicht von oben ins Wasser: Was sich seitlich auf uns zu bewegt, rückt im Bild etwas nach unten und wird
    ein wenig größer. So sieht man das Schlängeln des Körpers und beim Wenden einen runden Leib statt eines flachen Blattes. */
-const AG_SICHT=.34;
-/* 3.20.3: Das Schlängeln des Körpers sieht man etwas von oben (der Schwanz schwingt sichtbar), die Drehung des ganzen Fisches beim
-   Wenden oder schräg Schwimmen kippt ihn aber kaum: sonst sieht das Wenden aus wie ein Purzelbaum. Die Schwanzflosse schlägt
-   etwas weiter aus als der Körper, so sieht man jeden Schlag. */
-const AG_SICHT_W=.5, AG_SICHT_DREH=.08, AG_FLOSSE=.55;
+const AG_SICHT=.34;   /* nur noch für die Größe des Zwischenspeichers */
+/* 3.20.4: Wir sehen die Fische genau von der Seite. Der Körper schlängelt seitlich, also zu uns her und von uns weg: man sieht es
+   daran, dass Schwanz und Schwanzflosse schmäler und wieder breiter werden und der Glanz auf der Flanke als Welle nach hinten läuft.
+   Nichts schlägt auf und ab. Beim Wenden dreht der Kopf zuerst, der Leib folgt im Bogen; was näher ist, ist etwas größer. */
+const AG_SICHT_SEITE=.05, AG_FLOSSE=.6;
 function agScheiben(g,im,s,b,hh,n,amp){
  const iw=im.naturalWidth, ih=im.naturalHeight, sw=iw/n, dw=b/n;
  const yk=s.yaw===undefined?(s.face<0?Math.PI:0):s.yaw, yt=s.yawT===undefined?yk:s.yawT, A=amp/(b*.075);
- const xs=new Array(n+1), ws=new Array(n), zs=new Array(n), zr=new Array(n), hs=new Array(n); let x=0, z=0, zSum=0, zd=0, zdSum=0; xs[n]=0;
+ const kopf=AG.phase==="drill"&&s===AG.fisch?(s.schuettel||0)*Math.sin(s.sph||0):0;   /* im Drill schüttelt er den Kopf */
+ const xs=new Array(n+1), ws=new Array(n), zs=new Array(n), hs=new Array(n), rel=new Array(n); let x=0, z=0, zSum=0; xs[n]=0;
  for(let i=n-1;i>=0;i--){
   const u=1-(i+.5)/n, wr=yk+(yt-yk)*Math.pow(u,1.3), fl=u>.8?Math.pow((u-.8)/.2,1.5):0;
-  const w=wr+A*(u*u*Math.sin(s.ph-5.2*u)+.06*(1-u)*Math.sin(s.ph+2.6)+AG_FLOSSE*fl*Math.sin(s.ph-5.2*u-.5));
+  const r=A*(Math.pow(u,1.6)*Math.sin(s.ph-6*u)+.05*(1-u)*Math.sin(s.ph+2.6)+AG_FLOSSE*fl*Math.sin(s.ph-6*u-.6))+kopf*(1-u)*(1-u);
+  const w=wr+r; rel[i]=r;
   let c=Math.cos(w); if(Math.abs(c)<.1) c=c<0?-.1:.1;
   ws[i]=c*dw; x-=ws[i]; xs[i]=x;
-  const sg=s.face<0?-1:1; z+=Math.sin(w)*dw*sg; zs[i]=z; zSum+=z; zd+=Math.sin(wr)*dw*sg; zr[i]=zd; zdSum+=zd;
+  z+=Math.sin(w)*dw; zs[i]=z; zSum+=z;   /* zum Schwanz hin: näher bei uns, wenn er von uns wegschwimmt */
  }
- const mitte=x/2, zM=zSum/n, zrM=zdSum/n, kant=Math.abs(Math.sin(yk));
- /* Höhe im Bild: Schlängeln deutlich, Drehung des ganzen Fisches nur wenig */
- const hoch=i=>{const zz=zs[i]-zM, zzr=zr[i]-zrM; return (zz-zzr)*AG_SICHT_W+zzr*AG_SICHT_DREH};
+ const mitte=x/2, zM=zSum/n, kant=Math.abs(Math.sin(yk));
  for(let i=0;i<n;i++){
   const zz=zs[i]-zM, gr=1+zz/(b*3.2);   /* näher = etwas größer */
   /* von vorn gesehen ist der Leib rund: die Höhe bleibt, der Querschnitt wird zur Mitte hin voller */
   hs[i]=hh*gr*(1-.12*kant*Math.abs(2*(i+.5)/n-1));
-  const breite=ws[i], links=xs[i]-mitte, rand=i<n-1?.9:0, oben=-hs[i]/2+hoch(i);
+  const breite=ws[i], links=xs[i]-mitte, rand=i<n-1?.9:0, oben=-hs[i]/2+zz*AG_SICHT_SEITE;
   if(breite>=0) g.drawImage(im,i*sw,0,sw,ih,links,oben,breite+rand,hs[i]);
   else{g.save(); g.translate(links,0); g.scale(-1,1); g.drawImage(im,i*sw,0,sw,ih,-rand,oben,-breite+rand,hs[i]); g.restore()}
  }
+ /* Glanz auf der Flanke: wo sich der Leib gerade zu uns dreht, wird er heller, wo er sich wegdreht, dunkler */
+ g.save(); g.globalCompositeOperation="source-atop";
+ for(let i=0;i<n;i++){
+  const r=rel[i]; if(Math.abs(r)<.02) continue;
+  const l=xs[i]-mitte, l2=l+ws[i];
+  g.fillStyle=r>0?"rgba(255,255,240,"+Math.min(.2,r*.5).toFixed(3)+")":"rgba(0,14,22,"+Math.min(.26,-r*.6).toFixed(3)+")";
+  g.fillRect(Math.min(l,l2)-.5,-hh,Math.abs(ws[i])+1,hh*2);
+ }
+ g.restore();
  /* Beim Wenden sieht man den Fisch kurz von vorn oder hinten: dann zeigt ein voller, runder Leib seinen Querschnitt */
  const q=agKlemm((kant-.86)/.11,0,1);
  if(q>0){
   const i0=Math.max(0,Math.min(n-1,Math.round(.62*n))), dick=s.f.dick||((s.f.id==="karpfen"||s.f.id==="gold")?.21:s.f.id==="waller"?.18:.15);
-  const ex=xs[i0]-mitte+ws[i0]/2, ey=hoch(i0), rx=b*dick*.5*(.35+.65*q), ry=hh*.36;
+  const ex=xs[i0]-mitte+ws[i0]/2, ey=(zs[i0]-zM)*AG_SICHT_SEITE, rx=b*dick*.5*(.35+.65*q), ry=hh*.36;
   g.save(); g.globalAlpha=q; g.beginPath(); g.ellipse(ex,ey,rx,ry,0,0,6.2832); g.clip();
   g.drawImage(im,iw*.45,ih*.12,iw*.25,ih*.76,ex-rx,ey-ry,rx*2,ry*2);
   const sh=g.createRadialGradient(ex-rx*.3,ey-ry*.45,rx*.1,ex,ey,Math.max(rx,ry)*1.05);
@@ -9910,7 +9949,7 @@ function agGeist(zufaellig,art){
  const xs=zufaellig?agZ()*A.w:(dir>0?-b/fe*.6:A.w+b/fe*.6);
  const s=agSchwimmer(f,A.vpx+(xs-A.vpx)*fe,0,dir,b);
  const y0=art?agMisch(A.gy-A.hw*.30,A.gy-A.hw*.14,agZ()):agMisch(A.sy+A.hw*.12,A.gy-A.hw*.12,agKlemm(agLieblingsTiefe(f)+(agZ()-.5)*.5,0,1));
- s.y=y0; s.yz=y0; s.fe=fe; s.geist=true; s.v=b*(art?.26:.3+agZ()*.3); s.wechsel=1.5+agZ()*3.5; s.einmal=!!art;
+ s.y=y0; s.yz=y0; s.fe=fe; s.geist=true; s.mitTiefe=true; s.v=b*(art?.26:.3+agZ()*.3); s.wechsel=1.5+agZ()*3.5; s.einmal=!!art;
  if(art){s.alpha=.7; s.dunst=.22}
  s.dreh=Math.PI/(.8+agZ()*.6);
  if(art) s.fq=.75;
@@ -9922,24 +9961,22 @@ function agGeist(zufaellig,art){
 const AG_HER_W=1.08, AG_HER_FE=2.6;
 function agTiefeLos(s,art,bleib){
  const A=AG, xs=A.vpx+(s.x-A.vpx)/(s.fe||1);
- s.tiefe=art; s.schnupper=false; s.amK=false; s.stand=0;
+ s.tiefe=art; s.schnupper=false; s.amK=false; s.stand=0; s.yz=s.y;
  if(!bleib) s.dir=art==="weg"?(xs<A.vpx?1:-1):(xs<A.w*.5?1:-1);
 }
-function agTiefeSchritt(s,dt,nah,fern){
+function agTiefeZiel(s){
  const A=AG, fe=s.fe||1, weg=s.tiefe==="weg";
  let w=AG_HER_W;
  if(weg){const vor=(A.vpx-s.x)*s.dir; w=vor<=0?1.08:agKlemm(Math.atan2(Math.max(.05,2.4-fe)*A.fok,vor),.96,1.08)}
- /* Blickrichtung fürs Bild (siehe agScheiben, der Schwanz liegt vorn, wenn er davonschwimmt):
-    rechts davon w, links davon π+w, rechts heran -w, links heran π-w */
- s.yawZ=weg?(s.dir>0?w:Math.PI+w):(s.dir>0?-w:Math.PI-w);
- const sp=s.face>=0?Math.sin(s.yaw):-Math.sin(s.yaw);   /* Anteil der Bewegung in die Tiefe (+ = davon) */
- s.fe=agKlemm(fe+(s.vi||0)*sp/A.fok*dt,nah,fern);
+ /* sin(yaw) > 0 heißt von uns weg: rechts davon w, links davon π−w, rechts heran −w, links heran π+w */
+ s.yawZ=weg?(s.dir>0?w:Math.PI-w):(s.dir>0?-w:Math.PI+w);
 }
 /* Vorbeischwimmer in der Tiefe: gibt true zurück, wenn er verschwunden ist */
 function agVorbeiTief(s,dt,ruhig){
  const A=AG, b=s.b;
- agBewegen(s,dt,ruhig?Math.max(b*1.1,agCm(35)):b*1.6,s.yz,1.4,b*.35);
- agTiefeSchritt(s,dt,1,2.7);
+ agTiefeZiel(s);
+ agBewegen(s,dt,ruhig?Math.max(b*.8,agCm(30)):b*1.6,s.yz,1.4,b*.35);
+ s.fe=agKlemm(s.fe||1,1,2.7);
  if(s.tiefe==="her"&&s.fe<=1.001){s.fe=1; s.tiefe=null; s.yawZ=undefined}
  const fe=s.fe||1, xs=A.vpx+(s.x-A.vpx)/fe, bs=b/fe;
  return s.tiefe==="weg"&&fe>=2.6||(s.dir>0&&xs>A.w+bs*.7)||(s.dir<0&&xs<-bs*.7);
@@ -9948,7 +9985,7 @@ function agVorbeiTief(s,dt,ruhig){
    ganz hinten blenden die Vorbeischwimmer sanft aus und ein */
 function agFernZeichnen(c,s){
  const A=AG, fe=s.fe||1, T=Math.exp(-(fe-1)*AG_ABSTAND_M/AG_SICHT_M);
- const al=s.einmal?s.alpha:s.geist?.62*Math.sqrt(T):Math.pow(T,.55)*agKlemm((2.7-fe)/.6,0,1), du=s.einmal?s.dunst:(1-T)*.55;
+ const al=Math.min(1,s.einmal?s.alpha:s.geist?.62*Math.sqrt(T):Math.pow(T,.55)*agKlemm((2.7-fe)/.6,0,1)), du=Math.max(0,s.einmal?s.dunst:(1-T)*.55);
  if(al<.01) return;
  agFischZeichnen(c,s,A.vpx+(s.x-A.vpx)/fe,s.y,s.b/fe,agDrehung(s),al,du);   /* er bleibt auf seiner Höhe und wird nur kleiner */
 }
@@ -9962,20 +9999,20 @@ function agVorbeiNeu(){
  const b=beisser?agBildB(f,A.fisch.f2.l):agBildB(f,agLaengeZiehen(f,1,agZ)), dir=agZ()<.5?1:-1;
  const tief=agKlemm(agLieblingsTiefe(f)+(agZ()-.5)*.4,0,1);
  const s=agSchwimmer(f,dir>0?-b*.6:A.w+b*.6,agMisch(A.sy+A.hw*.16,A.gy-A.hw*.12,tief),dir,b);
- s.v=b*(.32+agZ()*.25); s.yz=s.y; s.schnupper=agZ()<.65||beisser; s.beisser=beisser; s.stand=0; s.wechsel=1.5+agZ()*2;
+ s.v=b*(.4+agZ()*.3); s.mitTiefe=true; s.yz=s.y; s.schnupper=agZ()<.65||beisser; s.beisser=beisser; s.stand=0; s.wechsel=1.5+agZ()*2;
  /* manche kommen von hinten, aus Richtung Hütte, und schwenken vor der Pose zur Seite (nicht der Beißer, keine Schwärme) */
  if(!beisser&&!f.schwarm&&agZ()<.35){
   /* xe: hier kommt er vorn an; er startet ganz hinten so weit seitlich, wie er auf dem schrägen Weg nach vorn zieht */
   const xe=A.w*(.15+agZ()*.7), d=xe<A.vpx?-1:1;
   s.dir=d; s.fe=AG_HER_FE; s.tiefe="her"; s.x=xe-d*(AG_HER_FE-1)*A.fok/Math.tan(AG_HER_W);
-  s.yaw=s.yawT=s.yawZ=d>0?-AG_HER_W:Math.PI-AG_HER_W; s.face=Math.cos(s.yaw);
+  s.yaw=s.yawT=s.yawZ=d>0?-AG_HER_W:Math.PI+AG_HER_W; s.face=Math.cos(s.yaw);
   A.vorbei.push(s); return;
  }
  A.vorbei.push(s);
  /* Weißfische und Barsche kommen selten allein: ein paar Begleiter ziehen im Abstand mit */
  if(f.schwarm&&A.vorbei.length<7) for(let i=1;i<f.schwarm;i++){
   const q=agSchwimmer(f,s.x-dir*b*(.55+agZ()*.6)*i,agKlemm(s.y+(agZ()-.5)*b*.45,A.sy+A.hw*.1,A.gy-A.hw*.08),dir,b*(.8+agZ()*.3));
-  q.v=s.v*(.95+agZ()*.1); q.yz=q.y; q.schnupper=false; q.stand=0; q.wechsel=1.5+agZ()*2; q.ph=s.ph+i*1.3; A.vorbei.push(q);
+  q.v=s.v*(.95+agZ()*.1); q.mitTiefe=true; q.yz=q.y; q.schnupper=false; q.stand=0; q.wechsel=1.5+agZ()*2; q.ph=s.ph+i*1.3; A.vorbei.push(q);
  }
 }
 function agVorbeiSchritt(dt){
@@ -9996,7 +10033,7 @@ function agVorbeiSchritt(dt){
      s.amK=false;
      if(A.phase==="warten"&&A.bereit&&s.beisser&&s.f===A.fisch.f){
       /* dieser beißt: er wird zum Fisch der Runde */
-      const F=A.fisch; A.vorbei.splice(i,1); Object.assign(F,s); F.y0=F.y; F.t2=0; F.nippen=0; F.versteckt=false; A.phase="anschwimmen"; A.bereit=false; continue;
+      const F=A.fisch; A.vorbei.splice(i,1); Object.assign(F,s); F.mitTiefe=false; F.fe=1; F.y0=F.y; F.t2=0; F.nippen=0; F.versteckt=false; A.phase="anschwimmen"; A.bereit=false; continue;
      }
      s.stand=.9+agZ()*1.2; s.zupfN=agZ()<.6?1+Math.floor(agZ()*2):0; amMaul=true;
     }
@@ -10005,8 +10042,12 @@ function agVorbeiSchritt(dt){
   else if(s.stand>0){s.stand-=dt; v=0; yz=ty; ky=3; s.ampF=1.3; amMaul=true;
    if(s.zupfN>0&&s.stand>.45&&A.phase==="warten"&&agZ()<dt*2.6){s.zupfN--; A.zupf=.34; A.zupfT=A.t; A.zupfF=s; s.nick=.24; A.wellen.push({x:A.bx,r:2,a:.35}); AGT.zupf()}
    if(s.stand<=0){s.schnupper=false; amMaul=false; if(A.zupfF===s) A.zupfF=null; if(agZ()<.5) s.dir=-s.dir; s.v=b*(.45+agZ()*.3); s.yz=agMisch(A.sy+A.hw*.16,A.gy-A.hw*.12,agZ()); if(agZ()<.4) agTiefeLos(s,"weg")}}
-  else{s.amK=false; s.wechsel-=dt; if(s.wechsel<=0){s.wechsel=2+agZ()*3; s.yz=agKlemm(s.y+(agZ()-.5)*A.hw*.12,A.sy+A.hw*.14,A.gy-A.hw*.1); if(!s.schnupper&&ruhig&&agZ()<.12) agTiefeLos(s,"weg")} s.ampF=1}
+  else{s.amK=false; s.wechsel-=dt; if(s.wechsel<=0){s.wechsel=2+agZ()*3; s.yz=agKlemm(s.y+(agZ()-.5)*A.hw*.12,A.sy+A.hw*.14,A.gy-A.hw*.1); if(!s.schnupper&&ruhig&&agZ()<.12) agTiefeLos(s,"weg"); if(!s.beisser&&agZ()<.15) s.pause=1+agZ()*1.6}
+   if(s.pause>0){s.pause-=dt; v=s.v*.04}   /* kurz verweilen, dann weiter */
+   s.ampF=1}
   agBewegen(s,dt,v,yz,ky,b*(ky>2?.5:.35));
+  /* nach einem Bogen zieht er langsam wieder in die Ebene der Pose; zum Köder hin genau dorthin */
+  s.fe=s.amK||s.stand>0?1+((s.fe||1)-1)*Math.max(0,1-dt*8):(s.fe||1)+(1-(s.fe||1))*Math.min(1,dt*.35);
   if(amMaul){
    /* das Maul bleibt am Köder; beim Zupfen zieht der Fisch ihn ein Stück zurück und nach unten */
    const q=A.zupfF===s&&A.zupf>0?Math.sin(A.zupf/.34*Math.PI):0, m=agMund(s,b), k=Math.min(1,dt*12);
@@ -10022,7 +10063,7 @@ function agGeisterSchritt(dt){
   g.wechsel-=dt;
   if(g.wechsel<=0){
    g.wechsel=2+agZ()*4;
-   g.yz=g.einmal?agMisch(A.gy-A.hw*.30,A.gy-A.hw*.14,agZ()):agMisch(A.sy+A.hw*.12,A.gy-A.hw*.12,agZ());
+   g.yz=g.einmal?agMisch(A.gy-A.hw*.30,A.gy-A.hw*.14,agZ()):g.tiefe?g.yz:agMisch(A.sy+A.hw*.12,A.gy-A.hw*.12,agZ());
    if(!g.einmal){
     g.v=g.b*(.3+agZ()*.3);
     /* ab und zu ziehen sie Richtung Hütte davon oder kommen aus der Tiefe wieder näher */
@@ -10034,9 +10075,10 @@ function agGeisterSchritt(dt){
    if(xs<-bs*.15&&g.dir<0) g.dir=1;
    else if(xs>A.w+bs*.15&&g.dir>0) g.dir=-1;
   }
+  if(g.tiefe) agTiefeZiel(g);
   agBewegen(g,dt,g.tiefe?Math.max(g.v*1.5,agCm(25)):g.v,g.yz,1.2,g.v*.5);
+  g.fe=agKlemm(g.fe||1,1.05,2.4);
   if(g.tiefe){
-   agTiefeSchritt(g,dt,1.05,2.4);
    if(g.tiefe==="weg"&&g.fe>=2.35) g.tiefe="her";   /* hinten angekommen: in einem Bogen wieder nach vorn */
    else if(g.tiefe==="her"&&g.fe<=1.08){g.tiefe=null; g.yawZ=undefined}
   }
@@ -10401,7 +10443,7 @@ function agSchritt(dt){
   if(A.timer<=0) agErgebnis(true);
  }else if(A.phase==="weg"){
   A.timer-=dt;
-  if(F.yaw!==undefined&&!F.versteckt) agBewegen(F,dt,F.fliehV,F.fliehY,2,F.b*.8);
+  if(F.yaw!==undefined&&!F.versteckt) agBewegen(F,dt,F.fliehV,F.fliehY,1.5,F.b*.8);
   if(A.schnur) A.schnur.t=Math.min(1,A.schnur.t+dt/.45);
   if(A.timer<=0) agErgebnis(false);
  }
@@ -10456,7 +10498,7 @@ function agDrillSicht(dt){
  const flucht=agKlemm(Math.abs(D.ft-D.fy)/.45,0,1);
  const v=Math.min(b*(.5+1.7*flucht),raum/.8);
  const yb=agMisch(A.gy-A.hw*.16,A.sy+A.hw*.17,D.prog), yT=agKlemm(yb+(D.fy-.5)*A.hw*.16,A.sy+A.hw*.07,A.gy-A.hw*.05);
- const y0=F.y; F.y+=(yT-F.y)*Math.min(1,dt*7); F.vy=(F.y-y0)/Math.max(dt,.001);
+ const y0=F.y; F.y+=(yT-F.y)*Math.min(1,dt*2.6); F.vy=(F.y-y0)/Math.max(dt,.001);
  F.fq=2+2.6*flucht; F.ampF=1+.9*flucht+(D.drin?0:.4); F.dreh=Math.PI/(.55-.2*flucht);
  agBewegen(F,dt,v,null);
  F.x=agKlemm(F.x,lo-24,hi+24);
@@ -10467,7 +10509,9 @@ function agDrillSicht(dt){
   F.nick=p<.25?-.3:agMisch(-.7,.7,q); F.ampF=2.2;
   if(!S.raus&&F.y<A.sy){S.raus=true; agSpritzer(F.x,22)}
   if(S.raus&&!S.rein&&q>.92){S.rein=true; agSpritzer(F.x,30)}
- }else if(!D.drin) F.y+=Math.sin(D.t*38)*.6;
+ }
+ /* er schüttelt den Kopf, mehr wenn er flüchtet oder die Schnur locker ist */
+ F.schuettel=D.sprung?0:(D.drin?.05:.2)+.15*flucht; F.sph=(F.sph||0)+dt*14;
 }
 function agSpritzer(x,n){
  const A=AG; A.wellen.push({x,r:2,a:.9}); AGT.platsch(Math.min(1,n/26)); if(ruhig()) return;
