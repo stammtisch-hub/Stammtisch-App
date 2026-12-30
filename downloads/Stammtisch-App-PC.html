@@ -5925,14 +5925,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="30.12.2026, 12:55 Uhr";
+const APP_STAND="30.12.2026, 16:32 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.20.5";
+const APP_VERSION="3.21.0";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -8598,7 +8598,9 @@ const WMO=c=>c===0?["☀️","Sonnig"]:c<=2?["🌤️","Heiter"]:c===3?["☁️"
 function wetterLaden(){
  if(wetterLaedt||navigator.onLine===false||wetter&&wetter.j&&Date.now()-wetter.zeit<30*60000) return;
  wetterLaedt=true;
- fetch("https://api.open-meteo.com/v1/forecast?latitude=48.1070&longitude=13.4353&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=Europe%2FVienna&forecast_days=3")
+ /* 3.21: mit Schneehöhe (Schnee im Angelspiel nur, wenn wirklich welcher liegt); kennt der Dienst sie nicht, wie bisher ohne */
+ const url=x=>"https://api.open-meteo.com/v1/forecast?latitude=48.1070&longitude=13.4353&current=temperature_2m,weather_code,wind_speed_10m"+x+"&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=Europe%2FVienna&forecast_days=3";
+ fetch(url(",snow_depth")).then(r=>r.ok?r:Promise.reject(new Error("wetter"))).catch(()=>fetch(url("")))
   .then(r=>r.ok?r.json():Promise.reject(new Error("wetter"))).then(j=>{if(!j||!j.current||!j.daily) throw new Error("wetter"); wetter={zeit:Date.now(),j}; try{localStorage.setItem(WETTER_KEY,JSON.stringify(wetter))}catch(e){} wetterLaedt=false; wetterKnopf()})
   .catch(()=>{wetterLaedt=false});
 }
@@ -9481,11 +9483,11 @@ function agGroesse(){
  AG.bar=lage==="quer"?{quer:true,x:qx,w:qb,y:by,h:46}
   :lage==="links"?{x:16,w:56,y:sy2,h:sh}
   :{x:w-72,w:56,y:sy2,h:sh};
- AG.sk=null;
+ AG.sk=null; AG.schnee=agSchneeJetzt();
  AG.bg=agHintergrund(w,hh,dpr);
  AG.strahl=agStrahlen(w,dpr);
- const mo=new Date().getMonth()+1, bluete=mo>=6&&mo<=9;   /* Seerosen: Blätter Mai bis Oktober, Blüten Juni bis September, im Winter keine. Blätter 17 bis 27 cm wie bei der Weißen Seerose */
- AG.rosen=(mo>=5&&mo<=10?[[.83,agCm(13.5),bluete],[.955,agCm(9.5),false],[.22,agCm(8.5),false]]:mo===4||mo===11?[[.83,agCm(9),false]]:[]).map(a=>({x:w*a[0],s:a[1],b:agRosenBild(a[1],a[2],dpr)}));
+ AG.kahl=agKahlZeit();
+ AG.rosen=[];   /* 3.21: an unserem Teich gibt es keine Seerosen */
 }
 /* weiche Lichtkreise für das Schweben im Wasser */
 function agBokehBilder(){
@@ -9519,29 +9521,39 @@ const agMischF=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*
 const AG_TON={morgen:{f:[150,150,172],k:.12},tag:{f:[0,0,0],k:0},abend:{f:[62,34,52],k:.44},nacht:{f:[10,14,30],k:.84}};
 const agTonA=(a,ferne,himmel)=>{const T=AG_TON[AG.tz]||AG_TON.tag; let b=agMischF(a,T.f,T.k); if(ferne&&himmel) b=agMischF(b,agHex(himmel),ferne); return agRgb(b)};
 const agTon=(hex,ferne,himmel)=>agTonA(agHex(hex),ferne,himmel);
-/* Bäume, Schilf und Pflanzen je Jahreszeit: im Winter kahle Laubbäume mit Raureif, Schnee am Ufer, Schilf strohgelb, keine Seerosen */
+/* Bäume, Hang und Pflanzen je Jahreszeit (3.21, wie an unserem Waldteich): von November bis März sind die Buchen kahl, am Hang liegt
+   braunes Buchenlaub, der Efeu bleibt grün. Schnee liegt nur, wenn es am Teich wirklich geschneit hat (AG.schnee aus den Wetterdaten).
+   hang = Waldboden drüben (oben, unten), efeu = Efeu am Hang unter der Hütte, stamm = Buchenrinde */
 const AG_LAUB={
- winter:{krone:null,nadel:["#2c4636","#35523f","#263f30"],schilf:["#cdb98e","#b9a273","#dccca4"],wedel:"#dcd5ca",kolben:"#6b4b33",ufer:"#eef2f5",pflanze:["#56603f","#66704a"],laub:["#7a5a34","#8a6a3c","#5f4a2a"],laubN:10,schnee:true},
- fruehling:{krone:["#8fbf5a","#a3cc6a","#7aae4c","#9bc463","#b5d47c"],nadel:["#2f5a3a","#3a6644"],schilf:["#7fa84a","#93b85c","#b8a47a"],wedel:"#9a8a7a",kolben:"#5a3c26",ufer:"#6f9a48",pflanze:["#4f9450","#6aaa5c"],laub:["#7a6a3a","#6a5a30"],laubN:4},
- sommer:{krone:["#3f6e35","#4f7f3c","#2f5a2c","#5a8a42"],nadel:["#28472e","#33553a"],schilf:["#5f7f3a","#6f8f45","#4e6c30"],wedel:"#7a5a62",kolben:"#5a3a24",ufer:"#4f7a36",pflanze:["#3f7a46","#56904e"],laub:["#6a5a32","#5a4a2a"],laubN:3},
- herbst:{krone:["#c98a2e","#a8642a","#d4b04a","#7a8a3a","#b5762c"],nadel:["#2c4a32","#365640"],schilf:["#a89050","#937c44","#bba468"],wedel:"#a8988a",kolben:"#5a3a24",ufer:"#7a7a3a",pflanze:["#6a7a42","#7f8a4a"],laub:["#a0602a","#b8842e","#7a4a22","#c49a3a"],laubN:16}};
-const agLaub=()=>AG_LAUB[(AG&&AG.sz)||"sommer"]||AG_LAUB.sommer;
-/* Farben je Tageszeit. Das Wasser ist grün wie in einem klaren heimischen Teich, nach unten dunkler */
+ schnee:{krone:null,nadel:["#2c4636","#35523f","#263f30"],schilf:["#cdb98e","#b9a273","#dccca4"],wedel:"#dcd5ca",kolben:"#6b4b33",ufer:"#eef2f5",pflanze:["#56603f","#66704a"],laub:["#7a5a34","#8a6a3c","#5f4a2a"],laubN:24,schnee:true,hang:["#e8eef2","#cdd6dc"],efeu:["#3d5a3a","#4c6c45"],stamm:"#9c9e9e"},
+ kahl:{krone:null,nadel:["#2c4636","#35523f","#263f30"],schilf:["#a89466","#8f7a50","#b8a678"],wedel:"#c8b89a",kolben:"#6b4b33",ufer:"#6e5236",pflanze:["#5c5a3a","#6c6644"],laub:["#8a552a","#a2692e","#6e4626","#b47c38","#5e3e22"],laubN:80,hang:["#94704e","#6a4c32"],efeu:["#2f4a2e","#3f5e3a","#507048"],stamm:"#a6a9a8"},
+ fruehling:{krone:["#8fbf5a","#a3cc6a","#7aae4c","#9bc463","#b5d47c"],nadel:["#2f5a3a","#3a6644"],schilf:["#7fa84a","#93b85c","#b8a47a"],wedel:"#9a8a7a",kolben:"#5a3c26",ufer:"#6a6a3a",pflanze:["#4f9450","#6aaa5c"],laub:["#7a5a32","#6a4e2c","#8a6a3a"],laubN:40,hang:["#7a7a44","#56532e"],efeu:["#3f6a3a","#4f7c46","#5f8c52"],stamm:"#a8aaa6"},
+ sommer:{krone:["#3f6e35","#4f7f3c","#2f5a2c","#5a8a42"],nadel:["#28472e","#33553a"],schilf:["#5f7f3a","#6f8f45","#4e6c30"],wedel:"#7a5a62",kolben:"#5a3a24",ufer:"#5a5a32",pflanze:["#3f7a46","#56904e"],laub:["#6a5a32","#5a4a2a","#7a5a34"],laubN:36,hang:["#5e6236","#40432a"],efeu:["#2f5a32","#3f6a3c","#4c7a46"],stamm:"#a2a49e"},
+ herbst:{krone:["#c98a2e","#a8642a","#d4b04a","#7a8a3a","#b5762c"],nadel:["#2c4a32","#365640"],schilf:["#a89050","#937c44","#bba468"],wedel:"#a8988a",kolben:"#5a3a24",ufer:"#7a5a34",pflanze:["#6a7a42","#7f8a4a"],laub:["#a0602a","#b8842e","#7a4a22","#c49a3a"],laubN:70,hang:["#9a7444","#6e5232"],efeu:["#35552f","#456a3c","#557a48"],stamm:"#a6a8a4"}};
+AG_LAUB.winter=AG_LAUB.kahl;
+const agKahlZeit=()=>{const mo=new Date().getMonth()+1; return mo>=11||mo<=3};
+const agLaub=()=>agKahlZeit()?(AG&&AG.schnee?AG_LAUB.schnee:AG_LAUB.kahl):(AG_LAUB[(AG&&AG.sz)||"sommer"]||AG_LAUB.sommer);
+/* Schnee am Teich: laut den Wetterdaten der App (Schneehöhe am Teich ab 1 cm oder es schneit gerade), höchstens 12 Stunden alt */
+function agSchneeJetzt(){
+ try{const c=wetter&&wetter.j&&wetter.j.current; if(!c||Date.now()-wetter.zeit>12*3600000) return false;
+  const w=+c.weather_code; return (+c.snow_depth||0)>=.01||(w>=71&&w<=77)||w===85||w===86}catch(e){return false}
+}
+/* Farben je Tageszeit. Das Wasser ist klar und waldgrün wie in unserem Teich, nach unten dunkler (3.21) */
 const AG_FARBEN={
  abend:{himmel:["#4a4778","#b9708e","#efa06e","#ffd690"],glanz:["rgba(255,246,200,.9)","rgba(255,226,150,.45)","rgba(255,190,120,0)"],sonne:["#fffbe6","#ffe9a8","#ffd27a"],sx:.66,sh:1,sr:.26,wolke:"255,214,196",
-  wasser:["#b6bf98","#76a08a","#437668","#28514e","#173533"],wglanz:"255,214,150",wg:.30,strahl:"255,226,170",sa:.11,glitzer:"#fff6dc",dunst:"74,118,104",tief:"18,50,42"},
+  wasser:["#aeb08c","#6c8464","#465e48","#2c3c2e","#1a251c"],wglanz:"255,214,150",wg:.24,strahl:"255,226,170",sa:.09,glitzer:"#fff6dc",dunst:"86,104,80",tief:"20,34,24"},
  morgen:{himmel:["#8fb3de","#f2c4bd","#fbe0b4","#fff3cf"],glanz:["rgba(255,250,225,.85)","rgba(255,236,190,.38)","rgba(255,220,170,0)"],sonne:["#fffdf2","#fff1c4","#ffe2a0"],sx:.26,sh:.82,sr:.22,wolke:"255,236,226",
-  wasser:["#a6cfb6","#6aa695","#3e7c71","#265753","#163a38"],wglanz:"255,238,205",wg:.24,strahl:"255,240,205",sa:.10,glitzer:"#fffbea",dunst:"86,132,120",tief:"16,54,48"},
+  wasser:["#a8c0a0","#66886e","#41624e","#283f33","#17271f"],wglanz:"255,238,205",wg:.2,strahl:"250,244,215",sa:.085,glitzer:"#fffbea",dunst:"84,112,92",tief:"18,38,28"},
  tag:{himmel:["#3f86d6","#6aaee8","#a5d2f2","#d6edfa"],glanz:["rgba(255,255,245,.8)","rgba(255,255,235,.3)","rgba(255,255,235,0)"],sonne:["#ffffff","#fffbe8","#fff2c0"],sx:.78,sh:.32,sr:.17,wolke:"255,255,255",
-  wasser:["#a3d3b6","#5fa992","#357c6f","#205550","#133937"],wglanz:"255,255,240",wg:.16,strahl:"246,255,236",sa:.13,glitzer:"#ffffff",dunst:"84,136,122",tief:"14,56,48"},
+  wasser:["#a2bc98","#5f8466","#3b5e48","#253d30","#15261d"],wglanz:"255,255,236",wg:.13,strahl:"244,255,226",sa:.1,glitzer:"#ffffff",dunst:"76,106,84",tief:"14,36,26"},
  nacht:{himmel:["#060a22","#101942","#1b2a5a","#2a3c70"],glanz:["rgba(220,230,255,.5)","rgba(190,205,255,.16)","rgba(160,180,240,0)"],sonne:["#fbfbf2","#e6e8dc","#c9cdbf"],sx:.72,sh:.42,sr:.2,wolke:"120,140,190",
-  wasser:["#2f5753","#224743","#183835","#102927","#081a19"],wglanz:"200,220,255",wg:.10,strahl:"170,200,255",sa:.04,glitzer:"#dfe8ff",sterne:true,dunst:"36,62,60",tief:"6,20,22"}};
+  wasser:["#2f473c","#233a31","#1a2d26","#12211c","#0a1511"],wglanz:"200,220,255",wg:.09,strahl:"170,200,255",sa:.04,glitzer:"#dfe8ff",sterne:true,dunst:"36,56,46",tief:"6,18,14"}};
 /* Wasser je Jahreszeit: im Winter klarer und kühler, im Herbst etwas bräunlich, im Sommer grüner */
-const AG_SAISON_WASSER={winter:["#86aab2",.26],herbst:["#8c8a5c",.14],fruehling:["#a6d6a0",.08],sommer:["#70b080",.06]};
+const AG_SAISON_WASSER={winter:["#8aa69c",.18],herbst:["#8a8a5c",.12],fruehling:["#9cc890",.08],sommer:["#78aa78",.07]};
 const agWasser=P=>{const z=AG_SAISON_WASSER[AG.sz]||AG_SAISON_WASSER.sommer, f=agMischF(agHex(z[0]),[0,0,0],P.sterne?.78:0); return P.wasser.map(h=>agRgb(agMischF(agHex(h),f,z[1])))};
 /* Fichte in Stockwerken; im Winter liegt auf jedem Stockwerk etwas Schnee */
-function agFichte(g,x,y,hb,bb,farbe,schnee){
- const st=6, ast=i=>({y0:y-hb+hb*i/st*.92,y1:Math.min(y,y-hb+hb*(i+1.7)/st*.92),b:bb*(.2+.8*(i+1)/st)});
+function agFichte(g,x,y,hb,bb,farbe,schnee,stufen){
+ const st=stufen||6, ast=i=>({y0:y-hb+hb*i/st*.92,y1:Math.min(y,y-hb+hb*(i+1.7)/st*.92),b:bb*(.2+.8*(i+1)/st)});
  g.fillStyle=farbe; g.beginPath();
  for(let i=0;i<st;i++){const a=ast(i); g.moveTo(x,a.y0); g.lineTo(x+a.b,a.y1); g.lineTo(x-a.b,a.y1); g.closePath()}
  g.fill(); g.fillRect(x-.8,y-hb*.1,1.6,hb*.1);
@@ -9569,26 +9581,93 @@ function agKahl(g,x,y,hb,bb,farbe,reif,rr){
   else spitzen.push([x1,y1]);
  };
  ast(x,y,hb*.36,-Math.PI/2+(rr()-.5)*.12,Math.max(.9,bb*.08),4);
- g.fillStyle=reif; g.globalAlpha=.6;
- for(const p of spitzen) if(rr()<.75){g.beginPath(); g.arc(p[0],p[1],.8+rr()*.9,0,6.2832); g.fill()}
+ if(reif){g.fillStyle=reif; g.globalAlpha=.6;
+ for(const p of spitzen) if(rr()<.75){g.beginPath(); g.arc(p[0],p[1],.8+rr()*.9,0,6.2832); g.fill()}}
  g.globalAlpha=1;
 }
-/* Gegenüberliegendes Ufer: Waldrand in zwei Reihen, die hintere im Dunst; davor Wiese oder Schnee */
+/* ---------- Unser Waldteich (3.21) ----------
+   Wie auf den Fotos: drüben steigt ein Hang mit Buchenlaub an (im Sommer Waldboden mit Grün), darauf hohe, gerade Stämme – Buchen
+   hellgrau mit dunklen Flecken, Fichten dunkel –, hinten im Dunst, vorne kräftiger, ganz vorne an beiden Rändern eine dicke Buche.
+   Die Kronen sind über dem Bildrand: im Sommer und Herbst hängt oben das Laubdach herein, im Winter sieht man feine kahle Zweige. */
+function agStamm(g,x,y,hb,d,farbe,schatten,flecken,rr){
+ const o=d*.6, top=y-hb, sicht=Math.min(hb,y+12);
+ g.fillStyle=farbe; g.beginPath(); g.moveTo(x-d/2,y+2); g.lineTo(x-o/2,top); g.lineTo(x+o/2,top); g.lineTo(x+d/2,y+2); g.closePath(); g.fill();
+ if(d>=2.4){g.fillStyle=schatten; g.beginPath(); g.moveTo(x+d*.08,y+2); g.lineTo(x+o*.08,top); g.lineTo(x+o/2,top); g.lineTo(x+d/2,y+2); g.closePath(); g.fill()}
+ if(flecken&&d>=3.2){
+  const n=Math.min(110,Math.round(sicht/d*1.3)); g.fillStyle=flecken;
+  for(let i=0;i<n;i++){const q=rr(), yy=y-q*sicht, dd=d+(o-d)*q*sicht/hb, fx=x+(rr()-.55)*dd*.75; g.globalAlpha=.25+rr()*.4; g.beginPath(); g.ellipse(fx,yy,dd*(.07+rr()*.15),dd*(.035+rr()*.07),0,0,6.2832); g.fill()}
+  g.globalAlpha=1;
+ }
+}
+function agZweig(g,x,y,len,ang,dick,tiefe,rr){
+ const x1=x+Math.cos(ang)*len, y1=y+Math.sin(ang)*len;
+ g.lineWidth=dick; g.beginPath(); g.moveTo(x,y); g.lineTo(x1,y1); g.stroke();
+ if(tiefe>0){const n=rr()<.5?2:3; for(let i=0;i<n;i++) agZweig(g,x1,y1,len*(.55+rr()*.2),ang+(i-(n-1)/2)*.5+(rr()-.5)*.3,Math.max(.3,dick*.62),tiefe-1,rr)}
+}
+/* Waldboden drüben: steigt nach hinten an, oben im Dunst; Laub als kurze Striche, unten kräftiger; rechts unten Efeu */
+function agHang(g,w,sy,P,L,rr){
+ const hu=P.himmel[3], H=sy*.6, oben=x=>sy-H*(.8+.1*Math.sin(x/w*3.3+.5)+.1*Math.sin(x/w*8.7+1.7));
+ const l=g.createLinearGradient(0,sy-H,0,sy); l.addColorStop(0,agTon(L.hang[0],.72,hu)); l.addColorStop(.3,agTon(L.hang[0],.42,hu)); l.addColorStop(.65,agTon(L.hang[0],.16,hu)); l.addColorStop(1,agTon(L.hang[1],.04,hu));
+ g.fillStyle=l; g.beginPath(); g.moveTo(-2,sy+2); for(let x=-2;x<=w+12;x+=12) g.lineTo(x,oben(x)); g.lineTo(w+2,sy+2); g.closePath(); g.fill();
+ g.save(); g.clip(); g.lineCap="round";
+ const n=Math.round(w*H/7);
+ for(let i=0;i<n;i++){const x=rr()*w, q=Math.pow(rr(),.75), y=sy-H*(1-q), ferne=.66*(1-q)+.04, a=(rr()-.5)*1.4, ln=.8+q*2.6;
+  g.strokeStyle=L.schnee?agTon(rr()<.5?"#b9c5cd":"#f6f9fb",ferne,hu):agTon(L.laub[Math.floor(rr()*L.laub.length)],ferne,hu);
+  g.globalAlpha=.3+.45*q; g.lineWidth=.7+q*1.1; g.beginPath(); g.moveTo(x-Math.cos(a)*ln,y-Math.sin(a)*ln*.35); g.lineTo(x+Math.cos(a)*ln,y+Math.sin(a)*ln*.35); g.stroke()}
+ if(!L.schnee) for(let p=0;p<7;p++){const px=w*(.42+rr()*.6), py=sy-H*(.04+rr()*.22);
+  for(let j=0;j<60;j++){const x=px+(rr()+rr()-1)*w*.09, y=py+(rr()+rr()-1)*H*.07, r=.6+rr()*1.3; g.globalAlpha=.85; g.fillStyle=agTon(L.efeu[Math.floor(rr()*L.efeu.length)],.06,hu); g.beginPath(); g.ellipse(x,y,r*1.3,r,rr()*3,0,6.2832); g.fill()}}
+ g.globalAlpha=1; g.restore();
+ return oben;
+}
+/* Kronendach: im Sommer, Frühling und Herbst Laub oben am Bildrand, im Winter ein Netz aus feinen kahlen Zweigen */
+function agKronendach(g,w,sy,P,L,rr){
+ const hu=P.himmel[3], k=Math.max(.6,(AG.mh||20)/20), yb=sy*.3;
+ if(!L.krone){
+  g.strokeStyle=agTon("#6a6660",.42,hu); g.lineCap="round";
+  for(let i=0;i<Math.round(w/7);i++){const x=rr()*w, y=Math.pow(rr(),1.4)*yb; agZweig(g,x,y,(6+rr()*12)*k,-Math.PI/2+(rr()-.5)*1.6,.7,3,rr)}
+  return;
+ }
+ const lr=P.sx>.5?1:-1, n=Math.round(w*yb/240);
+ for(let i=0;i<n;i++){
+  const cx=rr()*w, cy=-8+Math.pow(rr(),1.8)*yb, rx=(6+rr()*13)*k, ry=rx*(.55+rr()*.25), f=agHex(L.krone[Math.floor(rr()*L.krone.length)]), dunkel=agMischF(f,[0,0,0],.34), hell=agMischF(f,[255,255,225],.24);
+  g.fillStyle=agTonA(dunkel,.08,hu); g.beginPath(); g.ellipse(cx,cy,rx*.85,ry*.85,0,0,6.2832); g.fill();
+  const m=Math.round(10+rx*ry*.12);
+  for(let j=0;j<m;j++){const a=rr()*6.2832, d=Math.sqrt(rr()), px=cx+Math.cos(a)*rx*d, py=cy+Math.sin(a)*ry*d, r=.8+rr()*Math.max(1,rx*.16), licht=agKlemm(.5+lr*(px-cx)/rx*.3-(py-cy)/ry*.45+(rr()-.5)*.45,0,1);
+   g.fillStyle=agTonA(agMischF(dunkel,hell,licht),.08,hu); g.beginPath(); g.arc(px,py,r,0,6.2832); g.fill()}
+ }
+}
 function agUfer(g,w,sy,P,L,rr){
- const H=Math.min(sy*.6,Math.max(40,(AG.mh||10)*6.1)), hu=P.himmel[3];
- for(const [hoch,ferne,dicht] of [[.62,.55,1.25],[1,.16,1]]){
-  let x=-12;
-  while(x<w+12){
-   const nadel=rr()<(L.krone?.22:.42), hb=H*hoch*(.5+rr()*.5), bb=hb*(nadel?.26:.42+rr()*.2);
-   if(nadel) agFichte(g,x,sy,hb,bb,agTon(L.nadel[Math.floor(rr()*L.nadel.length)],ferne,hu),L.schnee?agTon("#f2f6f8",ferne*.7,hu):null);
-   else if(!L.krone) agKahl(g,x,sy,hb,bb,agTon("#5d5048",ferne,hu),agTon("#f4f7f9",ferne*.7,hu),rr);
-   else agKrone(g,x,sy,hb,bb,L.krone[Math.floor(rr()*L.krone.length)],ferne,hu,rr,P.sx>.5?1:-1);
-   x+=bb*(.8+rr()*.7)/dicht;
+ const hu=P.himmel[3], k=Math.max(.6,(AG.mh||20)/20), oben=agHang(g,w,sy,P,L,rr), kahl=!L.krone;
+ /* Bäume am Hang: je höher am Hang, desto weiter weg (dünner, mehr Dunst); von hinten nach vorne gezeichnet */
+ const baeume=[];
+ for(let i=0;i<Math.round(w/6.5);i++){const x=rr()*(w+20)-10, q=.06+rr()*.94; baeume.push({x,q,y:sy-(sy-oben(x))*q,fi:rr()<.3})}
+ baeume.sort((a,b)=>a.y-b.y);
+ for(const b of baeume){
+  const ferne=.1+.42*b.q, d=(1.6+4.6*Math.pow(1-b.q,1.6)+rr()*1.2)*k;
+  if(b.fi){
+   const top=rr()<.3?-20:sy*(.06+rr()*.32), hb=b.y-top, bb=Math.max(4,hb*.15);
+   g.fillStyle=agTon("#4e3e34",ferne,hu); g.fillRect(b.x-d*.3,b.y-hb*.3,d*.6,hb*.3+2);
+   agFichte(g,b.x,b.y-hb*.2,hb*.8,bb,agTon(L.nadel[Math.floor(rr()*L.nadel.length)],ferne,hu),L.schnee?agTon("#f2f6f8",ferne*.7,hu):null,9);
+  }else{
+   const farbe=agTon(L.stamm,ferne,hu);
+   agStamm(g,b.x,b.y,b.y+30,d,farbe,agTon("#6f6e68",ferne,hu),agTon("#3c3a36",ferne,hu),rr);
+   if(kahl){g.strokeStyle=farbe; g.lineCap="round"; const z=1+Math.floor(rr()*3);
+    for(let j=0;j<z;j++){const y0=sy*(.04+rr()*.5); if(y0<b.y-12) agZweig(g,b.x,y0,(10+rr()*24)*k*(1-.4*b.q),-Math.PI/2+(rr()<.5?-1:1)*(.35+rr()*.45),Math.max(.5,d*.22),2,rr)}}
   }
  }
+ /* zwei dicke Buchen vorne an den Rändern */
+ for(const [x,d] of [[w*.035,13*k],[w*.975,10*k]]){
+  agStamm(g,x,sy+2,sy+40,d,agTon(L.stamm,.02,hu),agTon("#6c6b66",.02,hu),agTon("#3a3834",.02,hu),rr);
+  if(kahl){g.strokeStyle=agTon(L.stamm,.02,hu); g.lineCap="round"; agZweig(g,x,sy*.22,22*k,-Math.PI/2+(x<w/2?.5:-.5),d*.22,3,rr)}
+ }
+ /* Uferkante: Laub, Steine und Gras, im Schnee weiß */
  g.fillStyle=agTon(L.ufer,0,hu); g.beginPath(); g.moveTo(-2,sy+2);
- for(let x=-2;x<=w+10;x+=9) g.lineTo(x,sy-1.5-rr()*2.4);
+ for(let x=-2;x<=w+10;x+=7) g.lineTo(x,sy-1.8-rr()*3.4);
  g.lineTo(w+2,sy+2); g.closePath(); g.fill();
+ for(let i=0;i<Math.round(w/12);i++){const x=rr()*w, r=(.7+rr()*1.8)*k; g.fillStyle=agTon(L.schnee?"#e8eef2":rr()<.5?"#7d7a72":"#958f84",0,hu); g.beginPath(); g.ellipse(x,sy-r*.3,r*1.5,r*.75,0,0,6.2832); g.fill()}
+ g.strokeStyle=agTon(L.schilf[0],0,hu); g.lineWidth=.7; g.lineCap="round"; g.beginPath();
+ for(let i=0;i<Math.round(w/8);i++){const x=rr()*w, hh=(2+rr()*5)*k; g.moveTo(x,sy-1); g.lineTo(x+(rr()-.5)*3,sy-1-hh); g.moveTo(x+1,sy-1); g.lineTo(x+1+(rr()-.5)*4,sy-1-hh*.8)}
+ g.stroke();
  if(L.schnee){g.fillStyle=agTon("#c9d3da",0,hu); g.fillRect(0,sy-1,w,2)}
 }
 /* Schilf: schmale, spitze Blätter; dazwischen Halme mit Rispe (Schilf) oder braunem Kolben (Rohrkolben) */
@@ -9617,11 +9696,11 @@ function agSchilf(g,x,sy,hoch,n,P,L,rr){
   }
  }
 }
-/* Grund des Teichs: feiner Sand und Schlamm, Kiesel, Laub und ein versunkener Ast */
+/* Grund des Teichs (3.21, wie bei uns): Buchenlaub, Kies und Steine auf dunklem Schlamm, ein versunkener Ast; getönt in der Wasserfarbe */
 function agGrund(g,w,hh,gy,P,L,rr){
- const T=AG_TON[AG.tz]||AG_TON.tag, tonA=a=>agRgb(agMischF(agMischF(a,[24,60,52],.18),T.f,T.k*.8)), ton=hex=>tonA(agHex(hex));
- let l=g.createLinearGradient(0,gy-34,0,gy+6); l.addColorStop(0,"rgba(20,60,50,0)"); l.addColorStop(1,"rgba(20,60,50,.42)"); g.fillStyle=l; g.fillRect(0,gy-34,w,40);
- l=g.createLinearGradient(0,gy,0,hh); l.addColorStop(0,ton("#9c8a62")); l.addColorStop(.4,ton("#7a6a4a")); l.addColorStop(1,ton("#46392a")); g.fillStyle=l;
+ const T=AG_TON[AG.tz]||AG_TON.tag, wt=String(P.tief).split(",").map(Number), tonA=a=>agRgb(agMischF(agMischF(a,wt,.2),T.f,T.k*.8)), ton=hex=>tonA(agHex(hex));
+ let l=g.createLinearGradient(0,gy-34,0,gy+6); l.addColorStop(0,"rgba("+P.tief+",0)"); l.addColorStop(1,"rgba("+P.tief+",.42)"); g.fillStyle=l; g.fillRect(0,gy-34,w,40);
+ l=g.createLinearGradient(0,gy,0,hh); l.addColorStop(0,ton("#7e6646")); l.addColorStop(.4,ton("#614b32")); l.addColorStop(1,ton("#35281b")); g.fillStyle=l;
  g.beginPath(); g.moveTo(0,gy+5); for(let x=0;x<=w;x+=10) g.lineTo(x,gy+Math.sin(x*.027)*3.2+Math.sin(x*.083)*1.4); g.lineTo(w,hh); g.lineTo(0,hh); g.closePath(); g.fill();
  const n=Math.round(w*(hh-gy)/26);
  for(let i=0;i<n;i++){const x=rr()*w, y=gy+3+rr()*(hh-gy-4), s=.8+rr()*3.2, d=rr()<.5; g.fillStyle=d?"rgba(40,30,18,"+(.1+rr()*.16)+")":"rgba(220,200,150,"+(.07+rr()*.12)+")"; g.beginPath(); g.ellipse(x,y,s*1.6,s*.7,0,0,6.2832); g.fill()}
@@ -9632,7 +9711,7 @@ function agGrund(g,w,hh,gy,P,L,rr){
   g.fillStyle=q; g.beginPath(); g.ellipse(x,y,s*1.2,s*.78,(rr()-.5)*.6,0,6.2832); g.fill();
  }
  for(let i=0;i<L.laubN;i++){
-  const x=rr()*w, y=gy+4+rr()*(hh-gy-8), s=3+rr()*4, f=L.laub[Math.floor(rr()*L.laub.length)];
+  const x=rr()*w, y=gy+4+rr()*(hh-gy-8), s=3.4+rr()*4.6, f=L.laub[Math.floor(rr()*L.laub.length)];
   g.save(); g.translate(x,y); g.rotate(rr()*6.2832); g.scale(1,.45+rr()*.3);
   g.fillStyle=ton(f); g.beginPath(); g.moveTo(-s,0); g.quadraticCurveTo(0,-s*.6,s,0); g.quadraticCurveTo(0,s*.6,-s,0); g.fill();
   g.strokeStyle="rgba(40,26,12,.5)"; g.lineWidth=.5; g.beginPath(); g.moveTo(-s,0); g.lineTo(s*1.25,0); g.stroke(); g.restore();
@@ -9641,7 +9720,7 @@ function agGrund(g,w,hh,gy,P,L,rr){
   g.strokeStyle=ton("#4a3a28"); g.lineCap="round"; g.lineWidth=4; g.beginPath(); g.moveTo(x0,y0); g.quadraticCurveTo(x0+len*.5,y0-6,x0+len,y0+3); g.stroke();
   g.lineWidth=1.6; g.beginPath(); g.moveTo(x0+len*.35,y0-3); g.lineTo(x0+len*.45,y0-12); g.moveTo(x0+len*.7,y0-2); g.lineTo(x0+len*.8,y0-10); g.stroke();
   g.strokeStyle="rgba(230,220,190,.16)"; g.lineWidth=1; g.beginPath(); g.moveTo(x0,y0-1.6); g.quadraticCurveTo(x0+len*.5,y0-7.6,x0+len,y0+1.4); g.stroke()}
- l=g.createLinearGradient(0,gy+4,0,hh); l.addColorStop(0,"rgba(0,0,0,0)"); l.addColorStop(1,"rgba(10,16,12,.42)"); g.fillStyle=l; g.fillRect(0,gy,w,hh-gy);
+ l=g.createLinearGradient(0,gy+4,0,hh); l.addColorStop(0,"rgba(0,0,0,0)"); l.addColorStop(1,"rgba("+P.tief+",.42)"); g.fillStyle=l; g.fillRect(0,gy,w,hh-gy);
 }
 /* ---------- Unsere Hütte am Teich, gezeichnet (3.19.2) ----------
    Im selben Stil wie Ufer, Bäume und Schilf. Maße wie in echt (Angaben des Vereins): die Hütte steht 25,2 m entfernt auf dem Hang,
@@ -9651,7 +9730,7 @@ function agGrund(g,w,hh,gy,P,L,rr){
    schwimmen bei der Pose 4 m vor einem, die Hütte ist gut sechsmal so weit weg: auf einem Handy rund 20 Pixel je Meter. Hinter der Hütte hoher Wald, links
    vorne eine Tanne wie auf dem Foto. Abends und nachts brennt Licht, im Winter liegt Schnee. */
 function agHuetteMalen(g,w,sy,P,L){
- const m=AG.mh||agMassstab()*240/25.2, cx=w*.67, hu=P.himmel[3], winter=!!L.schnee, licht=AG.tz==="abend"||AG.tz==="nacht", rechts=P.sx>.5?1:-1;
+ const m=AG.mh||agMassstab()*240/25.2, cx=w*.67, hu=P.himmel[3], winter=!!L.schnee, kahl=!L.krone&&!winter, licht=AG.tz==="abend"||AG.tz==="nacht", rechts=P.sx>.5?1:-1;
  const X=x=>cx+x*m, Y=h=>sy-h*m, Yk=h=>sy-h*m*25.2/20.3, Yg=h=>sy-h*m*25.2/23.5, Xg=x=>cx+x*m*25.2/23.5;
  const ton=(hex,f)=>agTon(hex,f===undefined?.1:f,hu);
  let z=91; const zr=()=>{z=(z*16807)%2147483647; return z/2147483647};
@@ -9659,10 +9738,9 @@ function agHuetteMalen(g,w,sy,P,L){
  /* hoher Wald hinter der Hütte (gut 30 m), damit sie im Wald steht und nicht über ihn hinausragt */
  const mb=m*25.2/31, Xb=x=>cx+x*mb, Yb=h=>sy-h*mb;
  for(const [x,hb,art] of [[-6.2,12,1],[-4.4,13,0],[-2.4,14,1],[-.4,13,0],[1.7,15,1],[3.6,12,0],[5.6,14,1],[7.4,12,0]]){
-  const bx=Xb(x), by=Yb(3), hh=hb*mb, bb=hh*(art?.28:.42);
-  if(art) agFichte(g,bx,by,hh,bb,ton(L.nadel[0],.3),winter?ton("#eef2f5",.28):null);
-  else if(!L.krone) agKahl(g,bx,by,hh,bb,ton("#5c5048",.3),ton("#f2f6f8",.25),zr);
-  else agKrone(g,bx,by,hh,bb,L.krone[Math.floor(zr()*L.krone.length)],.3,hu,zr,rechts,Math.max(1.6,.32*mb));
+  const bx=Xb(x), by=Yb(3), hh=hb*mb;
+  if(art){g.fillStyle=ton("#4e3e34",.3); g.fillRect(bx-.12*mb,by-hh*.3,.24*mb,hh*.3+1); agFichte(g,bx,by-hh*.2,hh*.8,hh*.14,ton(L.nadel[0],.3),winter?ton("#eef2f5",.28):null,9)}
+  else agStamm(g,bx,by,by+30,(.36+.12*Math.abs(Math.sin(x*3.7)))*mb,ton(L.stamm,.3),ton("#6f6e68",.3),ton("#3c3a36",.3),zr);
  }
  /* Hütte: Giebelseite (vorne) und Längsseite (nach rechts hinten, von unten etwas abfallend) */
  const gL=-2.45, gR=.55, sR=2.45, mitte=(gL+gR)/2, wand=ton("#4a3527"), wandS=ton(rechts>0?"#57402f":"#3c2b20"), fuge=ton("#33251b");
@@ -9691,23 +9769,30 @@ function agHuetteMalen(g,w,sy,P,L){
  const dachF=winter?ton("#e9eff3"):ton("#3a3f46"), brett=ton("#6a4b33"), ue=.4;
  flaeche([[X(mitte),Y(5.55)],[X(sR+.15),Y(5.05)],[X(sR+.35),Y(4.22)],[X(gR+ue),Y(4.38)]],dachF);
  if(winter){g.fillStyle=ton("#c9d4dc"); g.beginPath(); g.moveTo(X(gR+ue),Y(4.38)); g.lineTo(X(sR+.35),Y(4.22)); g.lineTo(X(sR+.35),Y(4.3)); g.lineTo(X(gR+ue),Y(4.47)); g.closePath(); g.fill()}
- else{g.strokeStyle=ton("#4a5058"); g.lineWidth=Math.max(.4,.035*m); g.beginPath(); for(let t=.2;t<1;t+=.2){g.moveTo(X(mitte+(gR+ue-mitte)*t),Y(5.55-(5.55-4.38)*t)); g.lineTo(X(sR+.15+.2*t),Y(5.05-(5.05-4.22)*t))} g.stroke()}
+ else{g.strokeStyle=ton("#4a5058"); g.lineWidth=Math.max(.4,.035*m); g.beginPath(); for(let t=.2;t<1;t+=.2){g.moveTo(X(mitte+(gR+ue-mitte)*t),Y(5.55-(5.55-4.38)*t)); g.lineTo(X(sR+.15+.2*t),Y(5.05-(5.05-4.22)*t))} g.stroke();
+  if(kahl||AG.sz==="herbst"){g.save(); g.beginPath(); [[X(mitte),Y(5.55)],[X(sR+.15),Y(5.05)],[X(sR+.35),Y(4.22)],[X(gR+ue),Y(4.38)]].forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.closePath(); g.clip();
+   for(let i=0;i<Math.round(5*m);i++){const x=X(mitte+zr()*(sR+.4-mitte)), y=Y(4.2+zr()*1.4), r=Math.max(.6,(.05+zr()*.07)*m); g.fillStyle=ton(L.laub[Math.floor(zr()*L.laub.length)]); g.globalAlpha=.8; g.beginPath(); g.ellipse(x,y,r*1.4,r*.7,zr()*3,0,6.2832); g.fill()}
+   g.globalAlpha=1; g.restore()}}
  g.strokeStyle=brett; g.lineCap="round"; g.lineWidth=Math.max(1,.2*m); g.beginPath(); g.moveTo(X(gL-ue),Y(4.32)); g.lineTo(X(mitte),Y(5.6)); g.lineTo(X(gR+ue),Y(4.32)); g.stroke();
  if(winter){g.strokeStyle=ton("#f4f7f9"); g.lineWidth=Math.max(.8,.12*m); g.beginPath(); g.moveTo(X(gL-ue),Y(4.42)); g.lineTo(X(mitte),Y(5.7)); g.lineTo(X(gR+ue),Y(4.42)); g.stroke()}
  g.strokeStyle=ton("#8c949a"); g.lineWidth=Math.max(.6,.08*m); g.beginPath(); g.moveTo(X(gR+ue),Y(4.3)); g.lineTo(X(sR+.35),Y(4.14)); g.stroke();   /* Dachrinne */
+ g.lineWidth=Math.max(.6,.07*m); g.beginPath(); g.moveTo(X(gR+ue-.05),Y(4.28)); g.lineTo(X(gR+.22),Y(4.12)); g.lineTo(X(gR+.22),Y(2.4)); g.stroke();   /* Fallrohr */
  /* Geländer vor der Hütte (23,5 m), der Fuß verschwindet hinter der Hangkante */
  const holz=ton(winter?"#8f8576":"#9a8a74");
  g.strokeStyle=holz; g.lineCap="butt"; g.lineWidth=Math.max(.8,.11*m);
  g.beginPath(); for(let x=-2.6;x<=2.75;x+=1.07){g.moveTo(Xg(x),Yg(3.32)); g.lineTo(Xg(x),Yg(2.6))} g.stroke();
  g.lineWidth=Math.max(.8,.1*m); g.beginPath(); g.moveTo(Xg(-2.7),Yg(3.3)); g.lineTo(Xg(2.85),Yg(3.3)); g.moveTo(Xg(-2.7),Yg(2.95)); g.lineTo(Xg(2.85),Yg(2.95)); g.stroke();
  if(winter){g.strokeStyle=ton("#f4f7f9"); g.lineWidth=Math.max(.6,.06*m); g.beginPath(); g.moveTo(Xg(-2.7),Yg(3.36)); g.lineTo(Xg(2.85),Yg(3.36)); g.stroke()}
+ /* rechts neben der Hütte stehen hinter dem Geländer zwei schwarze Kisten und eine braune */
+ for(const [a,b,f] of [[.75,1.6,"#1c2024"],[1.72,2.0,"#7a4a30"],[2.12,2.72,"#23272b"]]){g.fillStyle=ton(f); g.fillRect(Xg(a),Yg(3.2),(b-a)*m*25.2/23.5,.34*m*25.2/23.5)}
+ g.strokeStyle=holz; g.lineWidth=Math.max(.8,.1*m); g.beginPath(); g.moveTo(Xg(.6),Yg(2.95)); g.lineTo(Xg(2.85),Yg(2.95)); g.stroke();
  /* Tanne links vorne (22 m), steht etwas vor der Ecke der Hütte */
- {const mt=m*25.2/22, tx=cx-3.3*mt; agFichte(g,tx,sy-2.1*mt,7.5*mt,2.2*mt,ton(L.nadel[1]||L.nadel[0],.06),winter?ton("#eef2f5",.05):null)}
+ {const mt=m*25.2/22, tx=cx-2.44*mt; agFichte(g,tx,sy-2.2*mt,4.1*mt,1.55*mt,ton(L.nadel[1]||L.nadel[0],.06),winter?ton("#eef2f5",.05):null,8)}
  /* Hang mit Kante: steigt seitlich aus dem Wasser, vor der Hütte bis zur Kante (2,5 m hoch, gut 20 m entfernt) */
  const ke=Yk(2.5), pts=[[cx-6.2*m,sy+2],[cx-5.1*m,sy-.9*m],[cx-4.1*m,ke+.3*m],[cx-3.4*m,ke]];
  for(let x=-3.4;x<=3.6;x+=.4) pts.push([cx+x*m,ke+(zr()-.5)*.14*m]);
  pts.push([cx+4.3*m,ke+.3*m],[cx+5.4*m,sy-1*m],[cx+6.6*m,sy+2]);
- const farben=winter?["#e4eaee","#c4ced5"]:AG.sz==="herbst"?["#86663a","#54412a"]:AG.sz==="fruehling"?["#76904a","#4c5a30"]:["#6a693c","#454128"];
+ const farben=winter?["#e4eaee","#c4ced5"]:kahl?["#7e5c3c","#4e3a28"]:AG.sz==="herbst"?["#86663a","#54412a"]:AG.sz==="fruehling"?["#76904a","#4c5a30"]:["#6a693c","#454128"];
  const lh=g.createLinearGradient(0,ke,0,sy); lh.addColorStop(0,ton(farben[0],0)); lh.addColorStop(1,ton(farben[1],0));
  g.fillStyle=lh; g.beginPath(); pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.closePath(); g.fill();
  /* Laub, Gras und Steine am Hang; im Winter dunkle Stellen im Schnee */
@@ -9719,13 +9804,15 @@ function agHuetteMalen(g,w,sy,P,L){
   for(let i=0;i<Math.round(2.4*m);i++){const x=cx+(zr()-.5)*11*m, y=ke+(.15+zr()*.8)*(sy-ke), l=(.12+zr()*.3)*m; g.moveTo(x,y); g.lineTo(x+(zr()-.5)*l*.8,y-l)} g.stroke();
  }else{
   /* Laub und Erde: kurze Striche in Braun und Grün, Farne und Halme, unten ein paar Steine */
-  const tf=AG.sz==="herbst"?["#a4702c","#7a4f24","#c08a3a","#5a4a26"]:AG.sz==="fruehling"?["#5f7f34","#7f9a48","#6a5a34","#4a6a2c"]:["#5a5a2c","#7a6a3a","#4a5a2a","#6e5a34"];
+  const tf=kahl?["#9a6232","#7a4f2a","#b07a3c","#5a4430"]:AG.sz==="herbst"?["#a4702c","#7a4f24","#c08a3a","#5a4a26"]:AG.sz==="fruehling"?["#5f7f34","#7f9a48","#6a5a34","#4a6a2c"]:["#5a5a2c","#7a6a3a","#4a5a2a","#6e5a34"];
   g.lineCap="round";
   for(let i=0;i<Math.round(16*m);i++){const x=cx+(zr()-.5)*12*m, y=ke+zr()*(sy-ke), l=(.08+zr()*.16)*m, a=(zr()-.5)*1.2;
    g.strokeStyle=ton(tf[Math.floor(zr()*tf.length)],0); g.globalAlpha=.55; g.lineWidth=Math.max(.6,.06*m); g.beginPath(); g.moveTo(x-Math.cos(a)*l,y-Math.sin(a)*l*.4); g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l*.4); g.stroke()}
   g.globalAlpha=.8; g.strokeStyle=ton(L.pflanze?L.pflanze[0]:"#4f7a3a",0); g.lineWidth=Math.max(.5,.04*m); g.beginPath();
   for(let i=0;i<Math.round(1.6*m);i++){const x=cx+(zr()-.5)*10*m, y=ke+(.1+zr()*.75)*(sy-ke), hh=(.18+zr()*.3)*m; for(const d of [-.5,-.15,.2,.55]){g.moveTo(x,y); g.quadraticCurveTo(x+d*hh*.5,y-hh*.6,x+d*hh,y-hh*(.75+Math.abs(d)*.2))}} g.stroke();
   for(let i=0;i<Math.round(.8*m);i++){const x=cx+(zr()-.5)*10*m, y=sy-(zr()*.35)*m-1, r=(.08+zr()*.14)*m; g.globalAlpha=.85; g.fillStyle=ton(zr()<.5?"#7d7a70":"#9a958a",0); g.beginPath(); g.ellipse(x,y,r*1.4,r*.8,0,0,6.2832); g.fill()}
+  for(let p=0;p<9;p++){const px=cx+(zr()-.45)*9*m, py=ke+(.25+zr()*.6)*(sy-ke);
+   for(let j=0;j<Math.round(3*m);j++){const x=px+(zr()+zr()-1)*1.6*m, y=py+(zr()+zr()-1)*.3*(sy-ke), r=Math.max(.6,(.05+zr()*.06)*m); g.globalAlpha=.9; g.fillStyle=ton(L.efeu[Math.floor(zr()*L.efeu.length)],0); g.beginPath(); g.ellipse(x,y,r*1.3,r,zr()*3,0,6.2832); g.fill()}}
  }
  g.globalAlpha=1;
  g.strokeStyle=winter?ton("#f6f9fb",0):ton(AG.sz==="herbst"?"#b89a5a":"#9aa060",0); g.globalAlpha=.6; g.lineWidth=Math.max(.6,.05*m); g.beginPath(); pts.slice(3,pts.length-3).forEach((q,i)=>i?g.lineTo(q[0],q[1]+.5):g.moveTo(q[0],q[1]+.5)); g.stroke(); g.globalAlpha=1;
@@ -9734,12 +9821,29 @@ function agHuetteMalen(g,w,sy,P,L){
  /* Büsche an den Seiten des Hangs, damit er im Ufer verschwindet */
  for(const [x,hb] of [[-5.3,1.6],[-4.5,2.2],[-3.7,1.4],[4.2,1.8],[5.0,2.4],[5.9,1.5]]){
   const bx=cx+x*m, by=sy-(Math.abs(x)>5?.6:1.4)*m;
-  if(!L.krone) agKahl(g,bx,by,hb*m,hb*.9*m,ton("#5d5048",.05),ton("#f2f6f8",.05),zr);
+  if(!L.krone) agKahl(g,bx,by,hb*m,hb*.9*m,ton("#5d5048",.05),winter?ton("#f2f6f8",.05):null,zr);
   else agKrone(g,bx,by,hb*m,hb*1.1*m,L.krone[Math.floor(zr()*L.krone.length)],.05,hu,zr,rechts,Math.max(1.4,.18*m));
  }
  /* Grasbüschel an der Kante */
  g.strokeStyle=winter?ton("#b9c4b0",0):ton(L.schilf[0],0); g.lineWidth=Math.max(.5,.04*m); g.beginPath();
  for(let x=-3.4;x<=3.5;x+=.22){const bx=cx+x*m, by=ke+(zr()-.3)*.1*m, hh=(.15+zr()*.3)*m; g.moveTo(bx,by); g.lineTo(bx+(zr()-.5)*.2*m,by-hh)} g.stroke();
+}
+/* Spiegelung (3.21): der untere Teil der Landschaft (Hang, Hütte, Stämme) gespiegelt, gestaucht und in der Wasserfarbe abgedunkelt.
+   Zur Laufzeit in schmalen Streifen leicht gekräuselt gezeichnet, nach unten verblassend. */
+function agSpiegelBild(c,w,sy,gy,dpr,P){
+ const RH=Math.max(10,Math.min(sy-2,Math.round((gy-sy)*.44))), SH=Math.max(6,Math.round(RH*.5)), s=leinwand(w*dpr,SH*dpr), g=s.getContext("2d");
+ g.setTransform(1,0,0,-SH/RH,0,SH*dpr); g.drawImage(c,0,Math.round((sy-RH)*dpr),Math.round(w*dpr),Math.round(RH*dpr),0,0,Math.round(w*dpr),Math.round(RH*dpr));
+ g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation="source-atop";
+ g.fillStyle=agWasser(P)[1]; g.globalAlpha=.28; g.fillRect(0,0,s.width,s.height); g.globalAlpha=.12; g.fillStyle="#000"; g.fillRect(0,0,s.width,s.height);
+ g.globalAlpha=1; g.globalCompositeOperation="destination-in";
+ const a=P.sterne?.45:.85, l=g.createLinearGradient(0,0,0,s.height); l.addColorStop(0,"rgba(0,0,0,"+a+")"); l.addColorStop(.4,"rgba(0,0,0,"+(a*.55)+")"); l.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=l; g.fillRect(0,0,s.width,s.height);
+ return s;
+}
+function agSpiegelZeichnen(c,t){
+ const A=AG, s=A.spiegel; if(!s) return;
+ const d=A.dpr, SH=s.height/d, w=A.w, sy=A.sy;
+ /* Streifen genau aneinander (keine Überlappung, sonst entstehen Linien); die Deckkraft steckt schon im Bild */
+ for(let y=0;y+2<=SH;y+=2){const q=y/SH, dx=Math.sin(y*.5+t*1.6)*(.4+q*2.4)+Math.sin(y*.17-t*.8)*q*1.8; c.drawImage(s,0,Math.round(y*d),s.width,Math.round(2*d),dx,sy+y,w,2)}
 }
 /* Stimmung am Teich: Himmel mit Sonne oder Mond, gegenüberliegendes Ufer, Schilf, grünes Wasser, Grund. Wird einmal vorgerechnet.
    Über dem Wasser steht drüben unsere Hütte auf ihrem Hang. */
@@ -9766,7 +9870,8 @@ function agHintergrund(w,hh,dpr){
  }
  agUfer(g,w,sy,P,L,rr);
  agHuetteMalen(g,w,sy,P,L);
- for(const a of [[.0,.9,11],[.07,.62,7],[.9,.7,8],[.97,.95,12]]) agSchilf(g,w*a[0],sy,Math.min(sy*a[1],sy*.55+a[1]*60),a[2],P,L,rr);
+ agKronendach(g,w,sy,P,L,rr);
+ AG.spiegel=agSpiegelBild(c,w,sy,gy,dpr,P);
  const WF=agWasser(P);
  l=g.createLinearGradient(0,sy,0,hh); [0,.12,.45,.8,1].forEach((q,i)=>l.addColorStop(q,WF[i]));
  g.fillStyle=l; g.fillRect(0,sy,w,hh-sy);
@@ -9774,7 +9879,7 @@ function agHintergrund(w,hh,dpr){
  g.fillStyle=r; g.fillRect(0,sy,w,hh-sy);
  l=g.createLinearGradient(0,sy,0,sy+hh*.06); l.addColorStop(0,"rgba(255,255,240,"+(P.sterne?.04:.12)+")"); l.addColorStop(1,"rgba(255,255,240,0)"); g.fillStyle=l; g.fillRect(0,sy,w,hh*.06);
  agGrund(g,w,hh,gy,P,L,rr);
- r=g.createRadialGradient(w/2,hh*.5,Math.min(w,hh)*.35,w/2,hh*.5,Math.max(w,hh)*.8); r.addColorStop(0,"rgba(0,0,0,0)"); r.addColorStop(1,"rgba(4,20,18,.4)"); g.fillStyle=r; g.fillRect(0,0,w,hh);
+ r=g.createRadialGradient(w/2,hh*.5,Math.min(w,hh)*.35,w/2,hh*.5,Math.max(w,hh)*.8); r.addColorStop(0,"rgba(0,0,0,0)"); r.addColorStop(1,"rgba("+P.tief+",.4)"); g.fillStyle=r; g.fillRect(0,0,w,hh);
  /* Farben der Wasserpflanzen für diese Stimmung: hinten im Dunst, mittig, vorne dunkel */
  const pf=L.pflanze.map(agHex), T=AG_TON[AG.tz]||AG_TON.tag, wm=agHex(P.wasser[2]);
  AG.pfl=[0,1,2].map(lage=>pf.map(f=>{let a=lage===0?agMischF(f,wm,.45):lage===2?agMischF(f,[8,24,18],.55):f; a=agMischF(a,T.f,T.k*.7); return [agRgb(a),agRgb(agMischF(a,[230,240,200],.22))]}));
@@ -10891,6 +10996,7 @@ function agKoederZeichnen(c,x,y,k,t,q){
 function agZeichnen(){
  const A=AG, c=A.ctx, w=A.w, hh=A.h, sy=A.sy, t=A.t, F=A.fisch, P=AG_FARBEN[A.tz]||AG_FARBEN.abend, sx=w*P.sx; c.setTransform(A.dpr,0,0,A.dpr,0,0);
  c.globalAlpha=1; c.drawImage(A.bg,0,0,w,hh);
+ agSpiegelZeichnen(c,t);
  /* warme Lichtstrahlen, ein Bild, das sanft hin und her wandert */
  c.setTransform(1,0,0,1,0,0); c.drawImage(A.strahl,Math.round((-w*.06+Math.sin(t*.3)*w*.035)*A.dpr),Math.round(sy*A.dpr)); c.setTransform(A.dpr,0,0,A.dpr,0,0);
  /* Lichtnetz auf dem Grund: zwei Lagen, die gegeneinander wandern */
@@ -10899,7 +11005,8 @@ function agZeichnen(){
  const alle=A.geister.concat(A.vorbei).sort((p,q)=>(q.fe||1)-(p.fe||1)), hinten=s=>(s.fe||1)>=1.15;
  for(const s of alle) if(hinten(s)) agFernZeichnen(c,s);
  /* Wasserpflanzen wiegen sich: Stängel mit Blättern, die Welle läuft von unten nach oben */
- for(let i=0;i<10;i++) agPflanze(c,w*(.04+i*.105)+((i*37)%13),A.gy+4,A.hw*(.12+((i*53)%10)/100),t,i,i%2?1:0);
+ /* 3.21: wenige Wasserpflanzen wie bei uns, im Winter fast keine */
+ for(const i of A.kahl?[1,6,8]:A.sz==="sommer"?[0,2,3,5,7,9]:A.sz==="herbst"?[0,3,5,8]:[1,3,6,8]) agPflanze(c,w*(.04+i*.105)+((i*37)%13),A.gy+4,A.hw*(.12+((i*53)%10)/100),t,i,i%2?1:0);
  for(const s of alle) if(!hinten(s)) agFernZeichnen(c,s);
  /* Schnur, Pose, Haken, Fisch; die Rute zuletzt, sie ist vorne */
  const RP=(A.rute&&A.rute.p)||(agRutenSpitze(),A.rute.p), RT=RP[RP.length-1], rx=RT.x, ry=RT.y;
@@ -10969,7 +11076,7 @@ function agZeichnen(){
  }
  agRuteZeichnen(c,RP);
  /* Pflanzen ganz vorne, vor den Fischen: geben dem Bild Tiefe */
- agPflanze(c,w*.015,hh+6,hh*.3,t,21,2); agPflanze(c,w*.985,hh+6,hh*.24,t,27,2);
+ agPflanze(c,w*.015,hh+6,hh*(A.kahl?.2:.3),t,21,2); if(!A.kahl) agPflanze(c,w*.985,hh+6,hh*.24,t,27,2);
  /* Luftbläschen */
  c.strokeStyle="rgba(240,255,252,.8)"; c.lineWidth=.9;
  for(const l of A.luft){c.globalAlpha=Math.max(0,l.a); c.beginPath(); c.arc(l.x,l.y,l.r,0,6.3); c.stroke(); c.fillStyle="rgba(255,255,255,.5)"; c.beginPath(); c.arc(l.x-l.r*.3,l.y-l.r*.3,l.r*.25,0,6.3); c.fill()}
@@ -11024,7 +11131,7 @@ function agKaustik(c,w,hh,t){
    Im Winter sind sie kürzer und bräunlicher. */
 const AG_PFLANZEN=["horn","laich","band","horn","band","laich","horn","band","laich","horn"];
 function agPflanze(c,x,y,hgt,t,saat,lage){
- const A=AG, art=lage===2?(saat%2?"band":"horn"):AG_PFLANZEN[saat%AG_PFLANZEN.length], h=hgt*(A.sz==="winter"?.62:1);
+ const A=AG, art=lage===2?(saat%2?"band":"horn"):AG_PFLANZEN[saat%AG_PFLANZEN.length], h=hgt*(A.kahl?.62:1);
  const farben=(A.pfl&&A.pfl[lage])||[["rgba(58,120,74,.86)","rgba(78,138,84,.8)"]], f=farben[saat%farben.length], al=lage===0?.6:lage===1?.86:.94;
  c.save(); c.lineCap="round"; c.lineJoin="round"; c.globalAlpha=al;
  const welle=(q,k)=>Math.sin(t*.85+saat*1.7+k*.9-q*2.2)*(.14+.24*q)+Math.sin(t*.37+saat+k)*.07;
