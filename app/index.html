@@ -196,6 +196,9 @@ window.STK_FREI=true; window.STK_ONLINE=true;
    return true;
   },function(){return false});
  }
+ /* 3.21.1: Prüfwert erst fertig speichern, dann weiter. Nach der Anmeldung lädt die App neu, das brach die Berechnung bisher ab
+    (dann war das Entsperren ohne Netz nicht eingerichtet). Höchstens 8 Sekunden warten, damit nichts hängen bleibt. */
+ function offlineMerkenDann(pw){return new Promise(function(weiter){var t=setTimeout(weiter,8000); offlineMerken(pw).then(function(){clearTimeout(t); weiter()},function(){clearTimeout(t); weiter()})})}
  function offlinePruefen(pw){
   var d=offlineDaten(); if(!d) return Promise.reject({code:"nicht-eingerichtet"});
   if(!offlineMoeglich()) return Promise.reject({code:"kein-crypto"});
@@ -267,7 +270,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
       }
       var weg=mitCode?mfaPruefen(S.mfa,w):holeJson("/auth/v1/token?grant_type=password",{body:{email:S.mail||"",password:w}}).then(function(j){
        sitzungSetzen(j); if(faktorenVon(j.user).some(function(f){return f.status==="verified"})){S.mfa=faktorenVon(j.user).filter(function(f){return f.status==="verified"})[0].id; speichereS(); throw {code:"mfa"}}
-       offlineMerken(w);});
+       return offlineMerkenDann(w);});
       weg.then(function(){try{localStorage.removeItem(OFFL_FEHL)}catch(e){} offen()},function(e){
        ok.disabled=false; ok.textContent="Entsperren";
        if(e&&e.code==="mfa"){window.removeEventListener("online",netzDa); ov.remove(); gesperrt=false; zeigeSperre().then(fertig); return}
@@ -371,7 +374,7 @@ window.STK_FREI=true; window.STK_ONLINE=true;
         S={rolle:"kassier",token:j.access_token,refresh:j.refresh_token,bis:Date.now()+((j.expires_in||3600)-60)*1000,mail:mail.value.trim()}; speichereS();
         var rolleOk=function(){
          return holeJson("/rest/v1/rpc/stk_rolle",{token:S.token,body:{}}).then(function(r){
-          if(r&&r.kassier){try{localStorage.removeItem(MEIN)}catch(e){} merkeAktiv(true); offlineMerken(pwWert); fertig(); return}
+          if(r&&r.kassier){try{localStorage.removeItem(MEIN)}catch(e){} merkeAktiv(true); return offlineMerkenDann(pwWert).then(function(){fertig()})}
           S=null; speichereS(); ok2.disabled=false; ok2.textContent="Anmelden"; zeigeFehler("Dieses Konto ist nicht als Kassier eingetragen.");
          });
         };
@@ -6684,14 +6687,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="30.12.2026, 16:32 Uhr";
+const APP_STAND="30.12.2026, 20:24 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.21.0";
+const APP_VERSION="3.21.1";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
