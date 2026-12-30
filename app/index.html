@@ -6684,14 +6684,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="30.12.2026, 12:15 Uhr";
+const APP_STAND="30.12.2026, 12:55 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.20.4";
+const APP_VERSION="3.20.5";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -10643,15 +10643,17 @@ function agScheiben(g,im,s,b,hh,n,amp){
   if(breite>=0) g.drawImage(im,i*sw,0,sw,ih,links,oben,breite+rand,hs[i]);
   else{g.save(); g.translate(links,0); g.scale(-1,1); g.drawImage(im,i*sw,0,sw,ih,-rand,oben,-breite+rand,hs[i]); g.restore()}
  }
- /* Glanz auf der Flanke: wo sich der Leib gerade zu uns dreht, wird er heller, wo er sich wegdreht, dunkler */
- g.save(); g.globalCompositeOperation="source-atop";
- for(let i=0;i<n;i++){
-  const r=rel[i]; if(Math.abs(r)<.02) continue;
-  const l=xs[i]-mitte, l2=l+ws[i];
-  g.fillStyle=r>0?"rgba(255,255,240,"+Math.min(.2,r*.5).toFixed(3)+")":"rgba(0,14,22,"+Math.min(.26,-r*.6).toFixed(3)+")";
-  g.fillRect(Math.min(l,l2)-.5,-hh,Math.abs(ws[i])+1,hh*2);
+ /* Glanz auf der Flanke (3.20.5: nur noch ein Hauch, weich verlaufend, nur am Leib, nicht an der Schwanzflosse): wo sich der Leib
+    gerade zu uns dreht, ist er eine Spur heller, wo er sich wegdreht, eine Spur dunkler */
+ const xa=Math.min(xs[0],xs[n]), xb=Math.max(xs[0],xs[n]);
+ if(xb-xa>6){
+  const gl=g.createLinearGradient(xa-mitte,0,xb-mitte,0);
+  for(let i=0;i<n;i++){
+   const u=1-(i+.5)/n, k=agKlemm((u-.2)/.2,0,1)*agKlemm((.85-u)/.15,0,1), a=agKlemm(rel[i]*k*.12,-.05,.04);
+   gl.addColorStop(agKlemm((xs[i]+ws[i]/2-xa)/(xb-xa),0,1),a>=0?"rgba(255,255,240,"+a.toFixed(3)+")":"rgba(0,14,22,"+(-a).toFixed(3)+")");
+  }
+  g.save(); g.globalCompositeOperation="source-atop"; g.fillStyle=gl; g.fillRect(xa-mitte,-hh,xb-xa,hh*2); g.restore();
  }
- g.restore();
  /* Beim Wenden sieht man den Fisch kurz von vorn oder hinten: dann zeigt ein voller, runder Leib seinen Querschnitt */
  const q=agKlemm((kant-.86)/.11,0,1);
  if(q>0){
@@ -10682,7 +10684,7 @@ function agSchatten(c,s,x,y,b){
  const gr=c.createRadialGradient(x,A.gy-ry,0,x,A.gy-ry,rx); gr.addColorStop(0,"rgba(0,18,14,"+(.10+.18*nah)+")"); gr.addColorStop(1,"rgba(0,18,14,0)");
  c.save(); c.translate(x,A.gy-ry); c.scale(1,ry/rx); c.translate(-x,-(A.gy-ry)); c.fillStyle=gr; c.beginPath(); c.arc(x,A.gy-ry,rx,0,6.2832); c.fill(); c.restore();
 }
-function agFischZeichnen(c,s,x,y,b,rot,alpha,dunst){
+function agFischZeichnen(c,s,x,y,b,rot,alpha,dunst,nebel){
  const im=FISCH[s.f.bild]; if(!im||!im.complete||!im.naturalWidth) return;
  const hh=b*im.naturalHeight/im.naturalWidth, fern=alpha<.98||dunst>.02, n=fern?(b>150?16:12):(b>150?34:b>80?26:16), amp=s.amp*b*.075;
  if(!fern) agSchatten(c,s,x,y,b);
@@ -10693,7 +10695,7 @@ function agFischZeichnen(c,s,x,y,b,rot,alpha,dunst){
  const g=A.sk.getContext("2d"); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,A.sk.width,A.sk.height);
  g.translate(sw/2,sh/2); const kant=agScheiben(g,im,s,b,hh,n,amp);
  g.setTransform(1,0,0,1,0,0); agRundung(g,sw,sh,kant);
- if(dunst>.02){g.globalCompositeOperation="source-atop"; g.fillStyle="rgba("+((AG_FARBEN[A.tz]||AG_FARBEN.tag).dunst)+","+dunst+")"; g.fillRect(0,0,sw,sh); g.globalCompositeOperation="source-over"}
+ if(dunst>.02){g.globalCompositeOperation="source-atop"; g.fillStyle="rgba("+(nebel?nebel.map(Math.round).join(","):(AG_FARBEN[A.tz]||AG_FARBEN.tag).dunst)+","+dunst+")"; g.fillRect(0,0,sw,sh); g.globalCompositeOperation="source-over"}
  /* Wasser schluckt mit der Tiefe zuerst das Rot und Gelb: tiefer schwimmende Fische wirken blaugrüner und matter */
  const tief=A.gy>A.sy?agKlemm((y-A.sy)/(A.gy-A.sy),0,1):0;
  if(y>A.sy&&tief>.05){g.globalCompositeOperation="source-atop"; g.fillStyle="rgba("+((AG_FARBEN[A.tz]||AG_FARBEN.tag).tief)+","+(.05+.24*tief).toFixed(3)+")"; g.fillRect(0,0,sw,sh); g.globalCompositeOperation="source-over"}
@@ -10740,13 +10742,19 @@ function agVorbeiTief(s,dt,ruhig){
  const fe=s.fe||1, xs=A.vpx+(s.x-A.vpx)/fe, bs=b/fe;
  return s.tiefe==="weg"&&fe>=2.6||(s.dir>0&&xs>A.w+bs*.7)||(s.dir<0&&xs<-bs*.7);
 }
-/* Zeichnen mit Abstand: verkleinert und zur Hütte hin, mit der Entfernung blasser und grüner;
-   ganz hinten blenden die Vorbeischwimmer sanft aus und ein */
+/* Zeichnen mit Abstand: verkleinert und zur Hütte hin. Fische sind nie durchsichtig (3.20.5): je weiter weg, desto mehr Wasser liegt
+   davor und sie nehmen dessen Farbe an; erst ganz hinten (Vorbeischwimmer ab fe 2,15) blenden sie sanft aus und ein */
+function agWasserBei(y){
+ const A=AG, P=AG_FARBEN[A.tz]||AG_FARBEN.tag, z=AG_SAISON_WASSER[A.sz]||AG_SAISON_WASSER.sommer, f=agMischF(agHex(z[0]),[0,0,0],P.sterne?.78:0);
+ const F=P.wasser.map(h=>agMischF(agHex(h),f,z[1])), Q=[0,.12,.45,.8,1], q=agKlemm((y-A.sy)/Math.max(1,A.h-A.sy),0,1);
+ let i=0; while(i<3&&q>Q[i+1]) i++;
+ return agMischF(F[i],F[i+1],(q-Q[i])/(Q[i+1]-Q[i]));
+}
 function agFernZeichnen(c,s){
- const A=AG, fe=s.fe||1, T=Math.exp(-(fe-1)*AG_ABSTAND_M/AG_SICHT_M);
- const al=Math.min(1,s.einmal?s.alpha:s.geist?.62*Math.sqrt(T):Math.pow(T,.55)*agKlemm((2.7-fe)/.6,0,1)), du=Math.max(0,s.einmal?s.dunst:(1-T)*.55);
+ const A=AG, fe=s.fe||1, T=Math.exp(-Math.max(0,fe-1)*AG_ABSTAND_M/AG_SICHT_M);
+ const du=s.einmal?.3:Math.min(.86,(1-T)*.82+(s.geist?.1:0)), al=s.einmal?1:agKlemm((2.65-fe)/.5,0,1);
  if(al<.01) return;
- agFischZeichnen(c,s,A.vpx+(s.x-A.vpx)/fe,s.y,s.b/fe,agDrehung(s),al,du);   /* er bleibt auf seiner Höhe und wird nur kleiner */
+ agFischZeichnen(c,s,A.vpx+(s.x-A.vpx)/fe,s.y,s.b/fe,agDrehung(s),al,du,agWasserBei(s.y));   /* er bleibt auf seiner Höhe und wird nur kleiner */
 }
 /* Fische, die vorne vorbeiziehen: manche schauen sich den Köder an und drehen wieder ab. So weiß man nie, welcher beißt. */
 function agVorbeiNeu(){
@@ -10836,9 +10844,9 @@ function agGeisterSchritt(dt){
   }
   if(g.tiefe) agTiefeZiel(g);
   agBewegen(g,dt,g.tiefe?Math.max(g.v*1.5,agCm(25)):g.v,g.yz,1.2,g.v*.5);
-  g.fe=agKlemm(g.fe||1,1.05,2.4);
+  g.fe=agKlemm(g.fe||1,1.05,2.15);
   if(g.tiefe){
-   if(g.tiefe==="weg"&&g.fe>=2.35) g.tiefe="her";   /* hinten angekommen: in einem Bogen wieder nach vorn */
+   if(g.tiefe==="weg"&&g.fe>=2.1) g.tiefe="her";   /* hinten angekommen: in einem Bogen wieder nach vorn */
    else if(g.tiefe==="her"&&g.fe<=1.08){g.tiefe=null; g.yawZ=undefined}
   }
   if(g.einmal&&((g.dir>0&&xs>A.w+bs*.7)||(g.dir<0&&xs<-bs*.7))) A.geister.splice(i,1);
