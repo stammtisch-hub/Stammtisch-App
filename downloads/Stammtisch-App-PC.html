@@ -225,7 +225,7 @@ header #wetter .wetter-zeichen{font-size:1.35rem;line-height:1}
 </style>
 <div id="hintergrund" aria-hidden="true"><div class="foto"></div></div>
 <script>window.STK_OEFFENTLICH=true;/* Winter (Dezember bis Februar): Teich und Hütte leicht verschneit; vor dem Teich gesetzt, damit auch das Wasser das Winterbild nimmt */
-(function(){var m=new Date().getMonth();if(m===11||m<2)document.getElementById("hintergrund").classList.add("winter")})();</script>
+(function(){var h=document.getElementById("hintergrund"),s=false;try{var w=JSON.parse(localStorage.getItem("karpfen-wetter")),c=w&&w.j&&w.j.current,k=c?+c.weather_code:0;if(c&&Date.now()-w.zeit<432e5)s=(+c.snow_depth||0)>=.01||(k>=71&&k<=77)||k===85||k===86}catch(e){}if(s)h.classList.add("winter")})();</script>
 <input type="file" id="bild-datei" accept="image/*" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none">
 <input type="file" id="umfrage-datei" accept="image/*" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none">
 <input type="file" id="programm-datei" accept="image/*" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none">
@@ -5925,14 +5925,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="30.12.2026, 23:02 Uhr";
+const APP_STAND="31.12.2026, 08:56 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.21.2";
+const APP_VERSION="3.21.3";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -8595,13 +8595,22 @@ const geholfenZahl=(id,jahr)=>Object.values(docs("termine")).filter(t=>t&&istEin
 const WETTER_KEY="karpfen-wetter";
 let wetter=null, wetterLaedt=false; try{wetter=JSON.parse(localStorage.getItem(WETTER_KEY))}catch(e){}
 const WMO=c=>c===0?["☀️","Sonnig"]:c<=2?["🌤️","Heiter"]:c===3?["☁️","Bewölkt"]:c<=48?["🌫️","Nebel"]:c<=57?["🌦️","Nieselregen"]:c<=67?["🌧️","Regen"]:c<=77?["🌨️","Schnee"]:c<=82?["🌧️","Regenschauer"]:c<=86?["🌨️","Schneeschauer"]:["⛈️","Gewitter"];
+/* 3.21.3: Schnee am Startbild nur bei echtem Schnee am Teich, wie im Angelspiel (agSchneeJetzt). Beim Start entscheidet das
+   kleine Skript oben im Kopf aus den gespeicherten Wetterdaten; kommen neue Wetterdaten, wird hier umgeschaltet und der Teich auf
+   dem Foto bekommt das passende Bild. */
+function startbildSchnee(){
+ const hg=$("hintergrund"); if(!hg) return;
+ const soll=agSchneeJetzt(); if(hg.classList.contains("winter")===soll) return;
+ hg.classList.toggle("winter",soll);
+ try{if(teich.c){const foto=hg.querySelector(".foto"), b=foto&&/url\(["']?(data:image[^"')]+)["']?\)/.exec(getComputedStyle(foto).backgroundImage); teich.foto=b?lade(b[1]):null}}catch(e){}
+}
 function wetterLaden(){
  if(wetterLaedt||navigator.onLine===false||wetter&&wetter.j&&Date.now()-wetter.zeit<30*60000) return;
  wetterLaedt=true;
  /* 3.21: mit Schneehöhe (Schnee im Angelspiel nur, wenn wirklich welcher liegt); kennt der Dienst sie nicht, wie bisher ohne */
  const url=x=>"https://api.open-meteo.com/v1/forecast?latitude=48.1070&longitude=13.4353&current=temperature_2m,weather_code,wind_speed_10m"+x+"&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=Europe%2FVienna&forecast_days=3";
  fetch(url(",snow_depth")).then(r=>r.ok?r:Promise.reject(new Error("wetter"))).catch(()=>fetch(url("")))
-  .then(r=>r.ok?r.json():Promise.reject(new Error("wetter"))).then(j=>{if(!j||!j.current||!j.daily) throw new Error("wetter"); wetter={zeit:Date.now(),j}; try{localStorage.setItem(WETTER_KEY,JSON.stringify(wetter))}catch(e){} wetterLaedt=false; wetterKnopf()})
+  .then(r=>r.ok?r.json():Promise.reject(new Error("wetter"))).then(j=>{if(!j||!j.current||!j.daily) throw new Error("wetter"); wetter={zeit:Date.now(),j}; try{localStorage.setItem(WETTER_KEY,JSON.stringify(wetter))}catch(e){} wetterLaedt=false; wetterKnopf(); startbildSchnee()})
   .catch(()=>{wetterLaedt=false});
 }
 function wetterKnopf(){
