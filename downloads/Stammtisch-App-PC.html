@@ -485,6 +485,22 @@ nav button{font-size:clamp(.6rem,2.95vw,.74rem)}
 nav .ico{width:26px;height:26px;align-items:center;justify-content:center}
 nav .ico svg{width:24px;height:24px}
 nav button[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand);transform:translateY(-7px)}
+/* 3.22.0: hochkant eine durchgehende Leiste statt einzelner schwebender Knöpfe; dazwischen scheint nichts mehr durch, größere Schrift.
+   Quer am Handy und am PC gilt weiter das Menü links (eigene Regeln weiter unten). */
+@media (max-width:999px) and (orientation:portrait),(max-width:999px) and (min-height:521px){
+ nav{padding:5px 4px 6px;padding:5px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(14,24,16,.18);pointer-events:auto}
+ nav button{margin:0 2px;padding:7px 0 6px;gap:3px;background:transparent;border-color:transparent;box-shadow:none;border-radius:12px;font-size:clamp(.62rem,3.05vw,.76rem);letter-spacing:-.01em}
+ nav .wrap.weit button{font-size:clamp(.66rem,3.3vw,.8rem)}
+ nav .wrap.eng button{font-size:clamp(.55rem,2.65vw,.7rem);letter-spacing:-.025em}
+ nav button[aria-current="page"]{transform:none}
+ html.gross nav button{letter-spacing:-.03em}
+}
+/* 3.22.0: Kacheln der Startseite etwa halb so hoch, das Symbol steht neben dem Namen */
+#knoepfe .kachel{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto auto;column-gap:9px;row-gap:1px;align-items:center;align-content:center;padding:11px 10px;min-height:64px}
+#knoepfe .kachel .ico{grid-row:1/span 2;width:36px;height:36px;margin:0;border-radius:9px}
+#knoepfe .kachel .ico svg{width:22px;height:22px}
+#knoepfe .kachel b{grid-column:2;align-self:end;font-size:clamp(.84rem,4.2vw,.98rem);letter-spacing:.005em}
+#knoepfe .kachel small{grid-column:2;align-self:start;min-height:0;font-size:.8rem;-webkit-line-clamp:3}
 .erinnerung{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--accent);background:var(--card);border-radius:14px;padding:10px 12px}
 .erinnerung .ico{color:var(--accent)}.erinnerung.oben{margin:0 0 14px}
 .ohne-flexgap .erinnerung>*+*{margin-left:10px}
@@ -5925,14 +5941,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="31.12.2026, 08:56 Uhr";
+const APP_STAND="31.12.2026, 10:11 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.21.3";
+const APP_VERSION="3.22.0";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -8673,14 +8689,20 @@ const startBloecke=r=>BEREICHE_START[r].filter(x=>x[0]!=="abstimmung"||abstGeht(
 const navListe=r=>r==="kassier"?[["anwesenheit","Anwesenheit"],["termine","Termine"],["mitteilungen","Mitteilungen"],...(chatGeht()?[["chat","Chat"]]:[]),["kassa","Kassa"]]
  :[["termine","Termine"],["mitteilungen","Mitteilungen"],...(chatGeht()?[["chat","Chat"]]:[]),...(abstGeht()?[["abstimmungen","Abstimmungen"]]:[]),["anwesenheit","Anwesenheit"],["versorger","Versorger"]];
 const STANDARD_AUS={kassier:{knoepfe:["k-buchungen","k-kassa","bericht","k-dorffest"]},mitglied:{knoepfe:["k-termine","k-mitteilungen","k-anwesenheit","k-versorger","k-abstimmungen"],nav:["anwesenheit","versorger"]},funk:{knoepfe:["k-termine","k-mitteilungen","k-anwesenheit","k-versorger","k-abstimmungen"],nav:["abstimmungen","versorger"]}};
-const ausgeblendet=art=>{const a=((ordnungAlle()[rolle()]||{}).aus||{})[art]; if(Array.isArray(a)) return a;
- const std=((STANDARD_AUS[rolle()]||{})[art])||[]; if(art!=="knoepfe"||!std.length) return std;
- const navAus=ausgeblendet("nav"); return std.filter(id=>!navAus.includes(id.slice(2)));   /* fehlt der Punkt unten in der Leiste, bleibt die Kachel da */
+const ausgeblendet=art=>{const o=ordnungAlle()[rolle()]||{}, a=(o.aus||{})[art];
+ /* 3.22.0: Gibt es den Chat, stehen die Mitteilungen nicht mehr unten in der Leiste (Kachel auf der Startseite).
+    Gilt einmalig auch bei eigener Einstellung; wer danach etwas an der Leiste umstellt, behält seine Wahl (leiste3220). */
+ const ohneMitt=art==="nav"&&!!chatApi()&&!o.leiste3220;
+ if(Array.isArray(a)) return ohneMitt&&a.indexOf("mitteilungen")<0?a.concat("mitteilungen"):a;
+ const std0=((STANDARD_AUS[rolle()]||{})[art])||[], std=ohneMitt?std0.concat("mitteilungen"):std0; if(art!=="knoepfe") return std;
+ /* fehlt der Punkt unten in der Leiste, bleibt die Kachel da; steht er unten, fällt die Kachel auf der Startseite weg (3.22.0) */
+ const navAus=ausgeblendet("nav"), unten=sichtbarIn("nav",navListe(rolle())).map(([id])=>"k-"+id);
+ return std.filter(id=>!navAus.includes(id.slice(2))).concat(unten.filter(id=>std.indexOf(id)<0));
 };
 const sichtbarIn=(art,liste)=>geordnet(art,liste).filter(([id])=>ausgeblendet(art).indexOf(id)<0);
 function zeigeUmschalten(art,id,an){
  const o=ordnungAlle(), l=ausgeblendet(art).filter(x=>x!==id), r=o[rolle()]=o[rolle()]||{}, a=r.aus=r.aus&&typeof r.aus==="object"?r.aus:{};
- if(!an) l.push(id); a[art]=l;
+ if(!an) l.push(id); a[art]=l; if(art==="nav") r.leiste3220=1;
  /* Wer unten in der Leiste einen Punkt ausblendet, bekommt die Kachel auf der Startseite zurück, damit die Seite erreichbar bleibt */
  if(art==="nav"&&!an&&Array.isArray(a.knoepfe)) a.knoepfe=a.knoepfe.filter(x=>x!=="k-"+id);
  try{localStorage.setItem(ORDNUNG_KEY,JSON.stringify(o))}catch(e){return toast("Das Handy lässt das Speichern nicht zu.")}
@@ -11891,7 +11913,7 @@ function render(){
   for(const [id] of alle) $("nav-"+id).hidden=zeig.indexOf(id)<0;
   if(!alle.some(x=>x[0]==="abstimmungen")) $("nav-abstimmungen").hidden=true;
   if(!alle.some(x=>x[0]==="chat")) $("nav-chat").hidden=true;
-  wrap.classList.toggle("eng",Array.from(wrap.children).filter(x=>!x.hidden).length>=6);}
+  const anzahl=Array.from(wrap.children).filter(x=>!x.hidden).length; wrap.classList.toggle("eng",anzahl>=6); wrap.classList.toggle("weit",anzahl<=4);}
  /* Punkt bei „Abstimmungen“, solange eine auf deine Stimme wartet */
  {const b=$("nav-abstimmungen"), p=b.querySelector(".neu-punkt"), n=!k&&abstGeht()?abstWartet().length:0;
   if(n&&!p) b.appendChild(neuPunkt()); if(!n&&p) p.remove();
