@@ -501,6 +501,18 @@ nav button[aria-current="page"]{background:var(--brand);border-color:var(--brand
 #knoepfe .kachel .ico svg{width:22px;height:22px}
 #knoepfe .kachel b{grid-column:2;align-self:end;font-size:clamp(.84rem,4.2vw,.98rem);letter-spacing:.005em}
 #knoepfe .kachel small{grid-column:2;align-self:start;min-height:0;font-size:.8rem;-webkit-line-clamp:3}
+/* 3.23.0: Archiv alter Jahre */
+.ar-zeile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 14px;font:inherit;color:inherit}
+button.ar-zeile{cursor:pointer}
+.ar-zeile .ar-d{color:var(--muted);font-variant-numeric:tabular-nums}
+.ar-zeile .ar-t{overflow-wrap:anywhere}
+.ar-zeile small{color:var(--muted)}
+.ar-zeile .ar-meta{display:block;font-size:.8rem}
+details.ar-monat{border-top:1px solid var(--line)}
+details.ar-monat>summary{padding:11px 14px;cursor:pointer;font-weight:700}
+.ar-zuord{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px}
+.ar-vjahr{padding:6px 0;border-top:1px solid var(--line)}
+ul.ar-fehler{margin:4px 0 0 18px;padding:0}
 .erinnerung{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--accent);background:var(--card);border-radius:14px;padding:10px 12px}
 .erinnerung .ico{color:var(--accent)}.erinnerung.oben{margin:0 0 14px}
 .ohne-flexgap .erinnerung>*+*{margin-left:10px}
@@ -3337,7 +3349,7 @@ const kjZusatz=m=>{const l=zusatzListe(m); return l.length?" ("+l.join(", ")+")"
 const vollName=m=>(spitzAnzeige&&spitzVon(m)||amtlich(m))+kjZusatz(m);
 const MONATE=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 
-const NAV={start:["start","unterwegs","ausflug","mitglieder","meldung","uebernehmen","strichliste","konto","geburtstage","fischerei"],abstimmungen:["abstimmungen"],anwesenheit:["abend","monat"],termine:["termine"],mitteilungen:["mitteilungen"],chat:["chat"],kassa:["offen","kassabuch","dorffest","buchungen","versorger","kassa","bericht"]};
+const NAV={start:["start","unterwegs","ausflug","mitglieder","meldung","uebernehmen","strichliste","konto","geburtstage","fischerei"],abstimmungen:["abstimmungen"],anwesenheit:["abend","monat"],termine:["termine"],mitteilungen:["mitteilungen"],chat:["chat"],kassa:["offen","kassabuch","dorffest","buchungen","versorger","kassa","bericht","archiv"]};
 const SEITEN_MITGLIED=["meldung","start","ausflug","abend","termine","mitteilungen","chat","versorger","einstellungen","mitglieder","strichliste","konto","geburtstage","fischerei","unterwegs","abstimmungen"];
 const TEILE={abend:[["abend","Abend"],["monat","Monatsliste"]],kassa:[["offen","Kassieren"],["kassabuch","Kassabuch"],["dorffest","Dorffest"],["buchungen","Buchen"],["versorger","Versorger"],["kassa","Abschluss"]]};
 const MIT_MONAT=["abend","monat","kassabuch","buchungen","versorger","kassa","bericht"];
@@ -3373,7 +3385,7 @@ const PRIVAT=["abende","monate","einstellungen","ehrentage","dorffest"];    // n
 const OEFF=["anwesenheit","verein","termine","mitteilungen","ausflug","design","spitznamen","bereiche"].concat(ONLINE?["zusagen","angeln","abstimmungen","chat"]:[]);   // auch Mitglieder
 const FUNK_LIEST=["mitglieder","ehrentage"];     // zusätzlich für Funktionäre, ohne Beträge
 const FUNK_SCHREIBT=["termine","mitteilungen","ausflug","design","spitznamen","bereiche","mitglieder","ehrentage"];
-const ALLE=[...PRIVAT,...OEFF,"mitglieder"].concat(ONLINE?["meldungen"]:[]);   // meldungen: von Obmann und Schriftführer, nur für den Kassier
+const ALLE=[...PRIVAT,...OEFF,"mitglieder"].concat(ONLINE?["meldungen"]:[]).concat(["archiv"]);   /* archiv: alte Kassabücher, nur Kassier (3.23.0); höchstens 20 Sammlungen je Abfrage */   // meldungen: von Obmann und Schriftführer, nur für den Kassier
 const meineCols=()=>darf?ALLE:funk?[...OEFF,...FUNK_LIEST]:OEFF;
 const leerJeCol=()=>Object.fromEntries(ALLE.map(c=>[c,{}]));
 const server=leerJeCol(), pending={}, busy={}, loaded={}, frisch={};
@@ -4462,7 +4474,7 @@ async function makeVersorgerPdf(){
 function viewKassa(){
  const k=kassa(), out=[], namen=anlassName();
  const zr=(z,label)=>btn("kz-"+z,label,()=>{state.zeitraum=z;render()},"chip",{"aria-pressed":String(state.zeitraum===z)});
- out.push(h("div",{class:"aktionen"},btn("bericht","Bericht des Kassiers",()=>{state.zurueck="kassa";geheZu("bericht")},"primary")));
+ out.push(h("div",{class:"aktionen"},btn("bericht","Bericht des Kassiers",()=>{state.zurueck="kassa";geheZu("bericht")},"primary"),zumArchiv("kassa")));
  out.push(h("div",{class:"chips"},zr("monat",monthLabel(state.ym)),zr("jahr","Ganzes Jahr "+state.ym.slice(0,4))));
  if(downloads) out.push(h("div",{class:"chips"},btn("pdf-kassa","Einnahmen-Ausgaben als PDF speichern",makeKassaPdf,"primary"),
   btn("pdf-pruefer","Unterlagen für die Rechnungsprüfer "+state.ym.slice(0,4)+" (PDF)",makePrueferPdf)));
@@ -4943,7 +4955,7 @@ function zumUmbuchen(){
 }
 function viewKassabuch(){
  const out=[], start=cfg().kassastand;
- if(!start) return [h("p",{class:"note"},"Zähle das Geld in der Handkassa und trage es hier einmal ein. Ab dann führt die App das Kassabuch selbst."),kassastandKarte(),giroKarte()];
+ if(!start) return [h("p",{class:"note"},"Zähle das Geld in der Handkassa und trage es hier einmal ein. Ab dann führt die App das Kassabuch selbst."),kassastandKarte(),giroKarte(),h("div",{class:"chips"},zumArchiv("kassabuch"))];
  const stand=kassaStand(), heute=bewegungen().filter(x=>x.datum===today());
  const dazu=total(heute.filter(x=>x.art!=="aus"&&!x.um),"cents"), weg=total(heute.filter(x=>x.art==="aus"&&!x.um),"cents");
  const gebracht=total(heute.filter(x=>x.art==="aus"&&x.um),"cents"), geholt=total(heute.filter(x=>x.art!=="aus"&&x.um),"cents");
@@ -4975,6 +4987,7 @@ function viewKassabuch(){
     h("div",{class:"line"},h("span",{class:"name"},z.text),money(z.art==="aus"?"aus":"ein",z.cents)),
     h("div",{class:"line small"},h("span",{},dlong(z.datum)),h("span",{},"Stand "+eur(z.stand))))),
    k.zeilen.length?summe(state.ym===today().slice(0,7)?"Stand am Monatsende":"Stand am Ende",k.ende):h("div",{class:"row small"},"In diesem Monat gibt es noch keine Bewegung."))));
+ out.push(h("div",{class:"chips"},zumArchiv("kassabuch")));
  return out;
 }
 /* ---- Suchen im Kassabuch: Text, Betrag oder Mitglied, mit Filtern; darunter die Summe der Treffer ---- */
@@ -5480,7 +5493,7 @@ function sicherungsErinnerung(){
   h("div",{class:"small"},"Bitte einmal pro Woche eine Datensicherung speichern und gut aufheben. Dann geht nichts verloren."),
   btn("erinnerung-sichern","Datensicherung jetzt speichern",sicherung,"primary"));
 }
-const SICHER_COLS=["abende","monate","einstellungen","mitglieder","bereiche","termine","mitteilungen","ausflug","design","spitznamen","ehrentage","dorffest"].concat(ONLINE?["zusagen","angeln"]:[]);
+const SICHER_COLS=["abende","monate","einstellungen","mitglieder","bereiche","termine","mitteilungen","ausflug","design","spitznamen","ehrentage","dorffest"].concat(ONLINE?["zusagen","angeln"]:[]).concat(["archiv"]);
 const istObjekt=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const TAG=/^\d{4}-\d{2}-\d{2}$/, DOC_ID=/^[A-Za-z0-9_\-.~:@+]{1,200}$/;
 let spielt=false;
@@ -5524,6 +5537,7 @@ async function sicherungSchreiben(pw){
 }
 /* Nur was die App auch anzeigen kann, wird zurückgespielt; sonst gilt die Datei als ungültig */
 const PRUEF={
+ archiv:(id,v)=>/^\d{4}$/.test(id)&&Array.isArray(v.zeilen)&&v.zeilen.every(z=>istObjekt(z)&&TAG.test(z.d||"")&&typeof z.c==="number"&&(z.art==="ein"||z.art==="aus")),
  zusagen:(id,v)=>!v.antworten||istObjekt(v.antworten)&&Object.values(v.antworten).every(a=>a===""||a==="ja"||a==="nein"||a==="partner"),
  angeln:(id,v)=>/^\d{4}-\d\d$/.test(id)&&(!v.wertung||istObjekt(v.wertung)&&Object.values(v.wertung).every(a=>istObjekt(a)&&typeof a.kg==="number"&&a.kg>=0&&a.kg<=400)),
  abende:(id,v)=>TAG.test(v.datum)&&(!v.eintraege||istObjekt(v.eintraege)&&Object.values(v.eintraege).every(istObjekt)),
@@ -5734,7 +5748,7 @@ function sicherungInhalt(){
    btn("wh-pw-ab","Abbrechen",()=>{state.sicherungZu=null;render()})):null,
   x?[h("div",{class:"note",id:"wh-info",style:"margin:0"},
      h("b",{},"Sicherung vom "+dlong(x.datum)),
-     h("div",{},[anzahl(x.mitglieder,"Mitglied","Mitglieder"),anzahl(x.zahl.abende,"Abend","Abende"),anzahl(x.zahl.monate,"Monat Kassa","Monate Kassa"),anzahl(x.zahl.termine,"Termin","Termine"),anzahl(x.zahl.mitteilungen,"Mitteilung","Mitteilungen")].filter(Boolean).join(", ")),
+     h("div",{},[anzahl(x.mitglieder,"Mitglied","Mitglieder"),anzahl(x.zahl.abende,"Abend","Abende"),anzahl(x.zahl.monate,"Monat Kassa","Monate Kassa"),anzahl(x.zahl.termine,"Termin","Termine"),anzahl(x.zahl.mitteilungen,"Mitteilung","Mitteilungen"),anzahl(x.zahl.archiv,"Archivjahr","Archivjahre")].filter(Boolean).join(", ")),
      h("div",{class:"small"},"Was in der Datei steht, gilt danach wieder so wie damals; spätere Änderungen daran gehen verloren. Neu dazugekommene Abende und Termine bleiben erhalten.")),
     x.laeuft?h("div",{role:"status"},"Wird zurückgespielt … "+x.fertig+" von "+x.liste.length)
      :sicherungPflicht()?[h("div",{class:"small",id:"wh-pflicht"},"Zuerst den jetzigen Stand sichern. So kannst du zurück, falls die alte Datei doch die falsche war."),
@@ -5941,14 +5955,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="02.01.2027, 09:46 Uhr";
+const APP_STAND="02.01.2027, 10:57 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.22.1";
+const APP_VERSION="3.23.0";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -11814,7 +11828,454 @@ function viewChat(){
  if(CHAT.zumEnde&&CHAT.geladen){CHAT.zumEnde=false; setTimeout(()=>{window.scrollTo(0,document.documentElement.scrollHeight)},40)}
  return out;
 }
-const ANSICHT={chat:viewChat,abstimmungen:viewAbstimmungen,fischerei:viewFischerei,unterwegs:viewUnterwegs,geburtstage:viewGeburtstage,konto:viewKonto,strichliste:viewStrichliste,meldung:viewMeldung,uebernehmen:viewUebernehmen,start:viewStart,ausflug:viewAusflug,abend:viewAbend,monat:viewMonat,termine:viewTermine,mitteilungen:viewMitteilungen,offen:viewOffen,kassabuch:viewKassabuch,dorffest:viewDorffest,buchungen:viewBuchungen,versorger:viewVersorger,kassa:viewKassa,bericht:viewBericht,uebergabe:viewUebergabe,abgleich:viewAbgleich,einstellungen:viewEinstellungen,mitglieder:viewMitglieder};
+/* ---------- Archiv: Kassabücher der Jahre vor der App (3.23.0, nur Kassier) ----------
+   Eigene Sammlung „archiv“, ein Dokument je Jahr: {jahr, zeilen:[{id,d,t,c,art,konto,kat,beleg}], anfang:{kassa,giro}, quelle, eingelesen, notiz}.
+   Zählt nirgends mit: nicht beim Kassastand, nicht bei offenen Beträgen, nicht bei Abenden oder im Bericht,
+   und „Testdaten löschen“ rührt es nicht an. Einlesen aus Excel (.xlsx) oder CSV direkt am Gerät, ohne fremde Dienste. */
+let archivFehlt=false, archivNr=0;
+const archivId=()=>"a"+Date.now().toString(36)+(archivNr++).toString(36);
+const ARCHIV_FELDER=[["datum","Datum"],["text","Text"],["ein","Einnahme"],["aus","Ausgabe"],["betrag","Betrag (Ausgaben mit Minus)"],["richtung","Einnahme oder Ausgabe (E/A)"],
+ ["konto","Handkassa oder Bank"],["kat","Kategorie"],["beleg","Beleg-Nr."],["stand","Stand (Saldo)"]];
+const ARCHIV_WORTE={
+ datum:/^(datum|tag|buchungstag|buchungsdatum|belegdatum|valuta)\b/i,
+ text:/^(text|buchungstext|bezeichnung|beschreibung|verwendungszweck|zweck|betreff|vermerk|posten|gegenstand|inhalt)\b/i,
+ ein:/^(einnahmen?|eingang|eingänge|einzahlungen?|ein)\b/i,
+ aus:/^(ausgaben?|ausgang|ausgänge|auszahlungen?|aus)\b/i,
+ betrag:/^(betrag|summe|euro|eur\b|€)/i,
+ konto:/^(konto|kassa ?\/ ?bank|kasse ?\/ ?bank|bar ?\/ ?bank|zahlungsart|zahlweg)\b/i,
+ kat:/^(kategorie|art|gruppe|sachkonto|zuordnung|rubrik|bereich)\b/i,
+ beleg:/^(beleg|belegnr|beleg-nr|nr)\b/i,
+ stand:/^(stand|saldo|kassastand|kontostand|bestand)\b/i};
+const archivLeer=w=>String(w==null?"":w).trim()==="";
+const archivEur=c=>eur(c).replace(/ €$/,"\u00a0€");   /* Betrag und € bleiben beisammen */
+const archivVz=c=>(c<0?"−\u00a0":"+\u00a0")+archivEur(Math.abs(c));
+const archivUm=z=>/^umbuch/i.test(z.kat||"")||/^umbuchung/i.test(z.t||"");
+/* Text einer CSV-Datei: UTF-8, sonst Windows-Zeichensatz (ältere Excel-Fassungen) */
+function archivText(u){try{return new TextDecoder("utf-8",{fatal:true}).decode(u)}catch(e){return new TextDecoder("windows-1252").decode(u)}}
+function archivCsv(text){
+ text=String(text).replace(/^\uFEFF/,"");
+ const kopf=text.split(/\r?\n/).slice(0,20).join("\n");
+ const trenn=kopf.indexOf(";")>=0?";":kopf.indexOf("\t")>=0?"\t":",";
+ const zeilen=[]; let zeile=[], feld="", inQ=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(inQ){if(c==='"'){if(text[i+1]==='"'){feld+='"';i++} else inQ=false} else feld+=c; continue}
+  if(c==='"'&&feld===""){inQ=true; continue}
+  if(c===trenn){zeile.push(feld); feld=""; continue}
+  if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n") i++; zeile.push(feld); zeilen.push(zeile); zeile=[]; feld=""; continue}
+  feld+=c;
+ }
+ if(feld!==""||zeile.length){zeile.push(feld); zeilen.push(zeile)}
+ return zeilen;
+}
+/* Excel (.xlsx) ist ein ZIP mit XML darin: selbst entpacken (DecompressionStream) und die Blätter lesen */
+async function archivXlsx(buf){
+ const u=new Uint8Array(buf), dv=new DataView(buf);
+ let e=-1; for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--) if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0) throw new Error("zip");
+ const n=dv.getUint16(e+10,true), dateien={}; let p=dv.getUint32(e+16,true);
+ for(let k=0;k<n;k++){
+  if(dv.getUint32(p,true)!==0x02014b50) throw new Error("zip");
+  const art=dv.getUint16(p+10,true), gross=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), kl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+  dateien[new TextDecoder().decode(u.subarray(p+46,p+46+nl))]={art,gross,off}; p+=46+nl+xl+kl;
+ }
+ const lies=async name=>{
+  const d=dateien[name]; if(!d) return null;
+  const nl=dv.getUint16(d.off+26,true), xl=dv.getUint16(d.off+28,true), start=d.off+30+nl+xl, roh=u.subarray(start,start+d.gross);
+  let daten;
+  if(d.art===0) daten=roh;
+  else if(d.art===8){
+   if(typeof DecompressionStream==="undefined") throw new Error("entpacken");
+   daten=new Uint8Array(await new Response(new Blob([roh]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+  } else throw new Error("zip");
+  return new TextDecoder().decode(daten);
+ };
+ if(!dateien["xl/workbook.xml"]) throw new Error("keinexcel");
+ const xml=t=>new DOMParser().parseFromString(t,"application/xml"), alle=(d,tag)=>Array.from(d.getElementsByTagNameNS("*",tag));
+ const wb=xml(await lies("xl/workbook.xml")), relsText=await lies("xl/_rels/workbook.xml.rels"), ziel={};
+ if(relsText) for(const r of alle(xml(relsText),"Relationship")) ziel[r.getAttribute("Id")]=r.getAttribute("Target");
+ const ss=[], sst=await lies("xl/sharedStrings.xml");
+ if(sst) for(const si of alle(xml(sst),"si")) ss.push(alle(si,"t").map(t=>t.textContent).join(""));
+ const blaetter=[];
+ for(const s of alle(wb,"sheet")){
+  let t=ziel[s.getAttribute("r:id")||s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id")]; if(!t) continue;
+  t=t.replace(/^\//,""); if(t.indexOf("xl/")!==0) t="xl/"+t;
+  const inhalt=await lies(t); if(inhalt) blaetter.push({name:s.getAttribute("name")||"Blatt",zeilen:archivBlatt(xml(inhalt),ss)});
+ }
+ return blaetter;
+}
+function archivBlatt(doc,ss){
+ const zeilen=[], alle=(d,tag)=>Array.from(d.getElementsByTagNameNS("*",tag));
+ for(const row of alle(doc,"row")){
+  const r=(+row.getAttribute("r")||zeilen.length+1)-1, z=[];
+  for(const c of alle(row,"c")){
+   const m=/^([A-Z]+)/.exec(c.getAttribute("r")||""); let col=z.length;
+   if(m){col=0; for(const ch of m[1]) col=col*26+ch.charCodeAt(0)-64; col--}
+   const t=c.getAttribute("t"), v=alle(c,"v")[0];
+   z[col]=t==="s"?(v?ss[+v.textContent]||"":""):t==="inlineStr"?alle(c,"t").map(x=>x.textContent).join(""):t==="b"?(v&&v.textContent==="1"?"WAHR":"FALSCH")
+    :t==="str"||t==="e"||t==="d"?(v?v.textContent:""):(v&&v.textContent!==""?Number(v.textContent):"");
+  }
+  if(r>=0&&r<100000) zeilen[r]=Array.from(z,x=>x===undefined?"":x);
+ }
+ return Array.from(zeilen,x=>x||[]);
+}
+const archivIso=(j,mo,t)=>{if(j<1950||j>2100||mo<1||mo>12||t<1||t>31) return null; const d=new Date(Date.UTC(j,mo-1,t)); return d.getUTCMonth()===mo-1?d.toISOString().slice(0,10):null};
+function archivDatum(w,jahr){
+ if(typeof w==="number") return w>3000&&w<80000?new Date(Date.UTC(1899,11,30)+Math.round(w)*864e5).toISOString().slice(0,10):null;
+ const t=String(w==null?"":w).trim(); let m;
+ if((m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t))) return archivIso(+m[1],+m[2],+m[3]);
+ if((m=/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})\b/.exec(t))){let j=+m[3]; if(j<100) j+=j<50?2000:1900; return archivIso(j,+m[2],+m[1])}
+ if(jahr&&(m=/^(\d{1,2})\.(\d{1,2})\.?$/.exec(t))) return archivIso(+jahr,+m[2],+m[1]);
+ return null;
+}
+/* Beträge wie 1.234,56 · 1,234.56 · -12,30 · (12,30) · 12,- · 45 €; Zahlen aus Excel direkt */
+function archivBetrag(w){
+ if(typeof w==="number") return isFinite(w)?Math.round(w*100):null;
+ let t=String(w==null?"":w).replace(/[€\s\u00a0]|EUR/gi,""), neg=false;
+ if(!t) return null;
+ if(/^\(.*\)$/.test(t)){neg=true; t=t.slice(1,-1)}
+ if(/^[-–−]/.test(t)){neg=!neg; t=t.slice(1)} else if(/^\+/.test(t)) t=t.slice(1);
+ t=t.replace(/[,.][-–−]+$/,"");
+ if(/[-–−]$/.test(t)){neg=!neg; t=t.slice(0,-1)}
+ const k=t.lastIndexOf(","), p=t.lastIndexOf(".");
+ if(k>p) t=t.replace(/\./g,"").replace(",",".");
+ else if(p>k&&k>=0) t=t.replace(/,/g,"");
+ else if(k<0&&/^\d{1,3}(\.\d{3})+$/.test(t)) t=t.replace(/\./g,"");
+ if(!/^\d+(\.\d+)?$/.test(t)) return null;
+ const c=Math.round(parseFloat(t)*100); return neg?-c:c;
+}
+function archivKonto(w,vorgabe){
+ const t=String(w==null?"":w).trim().toLowerCase(); if(!t) return vorgabe;
+ if(/kass|\bbar|hand/.test(t)) return "kassa";
+ if(/giro|bank|konto|sparkasse|raiffeisen|überweis|ueberweis|bawag|volksbank|oberbank/.test(t)) return "giro";
+ return vorgabe;
+}
+function archivRichtung(w){const t=String(w==null?"":w).trim().toLowerCase(); return /^(e|ein|\+)/.test(t)?"ein":/^(a|aus|-|−)/.test(t)?"aus":null}
+/* Überschriften suchen (in den ersten 25 Zeilen) und Spalten zuordnen */
+function archivKopf(zeilen){
+ for(let i=0;i<Math.min(zeilen.length,25);i++){
+  const zuord={};
+  (zeilen[i]||[]).forEach((w,s)=>{const t=String(w==null?"":w).trim(); if(!t||typeof w==="number") return;
+   for(const f of Object.keys(ARCHIV_WORTE)) if(zuord[f]===undefined&&ARCHIV_WORTE[f].test(t)){zuord[f]=s; break}});
+  if(zuord.datum!==undefined&&(zuord.ein!==undefined||zuord.aus!==undefined||zuord.betrag!==undefined)) return {zeile:i,zuord};
+ }
+ return {zeile:-1,zuord:{}};
+}
+/* Ein Blatt lesen: Buchungen, übersprungene Zeilen, Summenzeilen, Anfangsstände und Stand-Prüfung */
+function archivAuslesen(blatt,kopf,zuord,vorgabeKonto){
+ const name=String(blatt.name||""), jahrBlatt=(/(?:19|20)\d\d/.exec(name)||[])[0]||"";
+ const kontoBlatt=/bank|giro|konto/i.test(name)?"giro":/kass|\bbar/i.test(name)?"kassa":vorgabeKonto;
+ const hat=f=>typeof zuord[f]==="number", zelle=(z,f)=>hat(f)?z[zuord[f]]:"";
+ const out={zeilen:[],fehler:[],summen:[],uebernommen:0,standFehler:[],anfang:{},standGeprueft:0};
+ const lauf={}, bisher={}; let letztesDatum=null;
+ (blatt.zeilen||[]).forEach((z,i)=>{
+  if(i<=kopf||!z||z.every(archivLeer)) return;
+  const nr=i+1, roh=z.filter(w=>!archivLeer(w)).map(w=>String(w)).join(" · ").slice(0,70), weg=grund=>out.fehler.push({nr,blatt:name,grund,roh});
+  const text=String(zelle(z,"text")==null?"":zelle(z,"text")).trim();
+  if(/^(summe|zwischensumme|gesamt|übertrag|uebertrag|vortrag|saldovortrag|anfangsstand|anfangsbestand|endstand|endbestand|kassastand|kontostand|stand)\b/i.test(text)){out.summen.push({nr,blatt:name,roh}); return}
+  const posten=[];
+  for(const [f,art] of [["ein","ein"],["aus","aus"]]){
+   if(!hat(f)||archivLeer(zelle(z,f))) continue;
+   const c=archivBetrag(zelle(z,f)); if(c===null) return weg("Betrag nicht lesbar");
+   if(c) posten.push([c<0?(art==="ein"?"aus":"ein"):art,Math.abs(c)]);
+  }
+  if(!posten.length&&hat("betrag")&&!archivLeer(zelle(z,"betrag"))){
+   const c=archivBetrag(zelle(z,"betrag")); if(c===null) return weg("Betrag nicht lesbar");
+   const r=hat("richtung")?archivRichtung(zelle(z,"richtung")):null;
+   if(c) posten.push([r||(c<0?"aus":"ein"),Math.abs(c)]);
+  }
+  if(!posten.length){if(text||!archivLeer(zelle(z,"datum"))) weg("kein Betrag"); return}
+  const dRoh=zelle(z,"datum"); let d=archivLeer(dRoh)?null:archivDatum(dRoh,jahrBlatt);
+  if(!d&&!archivLeer(dRoh)) return weg("Datum nicht lesbar");
+  if(!d){if(!letztesDatum) return weg("kein Datum"); d=letztesDatum; out.uebernommen++}
+  letztesDatum=d;
+  const konto=hat("konto")?archivKonto(zelle(z,"konto"),kontoBlatt):kontoBlatt;
+  const kat=String(zelle(z,"kat")==null?"":zelle(z,"kat")).trim().slice(0,60), beleg=String(zelle(z,"beleg")==null?"":zelle(z,"beleg")).trim().slice(0,30);
+  for(const [art,c] of posten){const x={id:archivId(),d,t:text.slice(0,200),c,art,konto}; if(kat) x.kat=kat; if(beleg) x.beleg=beleg; out.zeilen.push(x)}
+  const netto=posten.reduce((s,[art,c])=>s+(art==="aus"?-c:c),0), key=d.slice(0,4)+"|"+konto;
+  const st=hat("stand")&&!archivLeer(zelle(z,"stand"))?archivBetrag(zelle(z,"stand")):null;
+  if(lauf[key]!==undefined) lauf[key]+=netto; else bisher[key]=(bisher[key]||0)+netto;
+  if(st!==null){
+   if(lauf[key]===undefined) out.anfang[key]=st-bisher[key];
+   else{out.standGeprueft++; if(Math.abs(lauf[key]-st)>1) out.standFehler.push({nr,blatt:name,erwartet:lauf[key],steht:st})}
+   lauf[key]=st;
+  }
+ });
+ return out;
+}
+function archivVorschau(){
+ const x=state.archivImport; if(!x) return null;
+ const nummern=x.blatt==="alle"?x.blaetter.map((b,i)=>i):[+x.blatt];
+ const v={jahre:{},fehler:[],summen:[],uebernommen:0,standFehler:[],standGeprueft:0,blattFehlt:[]};
+ const jahr=j=>v.jahre[j]||(v.jahre[j]={jahr:j,zeilen:[],anfang:{}});
+ for(const i of nummern){
+  const b=x.blaetter[i]; if(!b) continue;
+  let kopf=x.kopf, zuord=x.zuord;
+  if(x.blatt==="alle"){const k=archivKopf(b.zeilen); if(k.zeile<0){v.blattFehlt.push(b.name); continue} kopf=k.zeile; zuord=k.zuord}
+  const r=archivAuslesen(b,kopf,zuord,x.konto);
+  for(const z of r.zeilen) jahr(z.d.slice(0,4)).zeilen.push(z);
+  for(const key of Object.keys(r.anfang)){const [j,k]=key.split("|"), e=jahr(j); if(e.anfang[k]===undefined) e.anfang[k]=r.anfang[key]}
+  v.fehler.push(...r.fehler); v.summen.push(...r.summen); v.uebernommen+=r.uebernommen; v.standFehler.push(...r.standFehler); v.standGeprueft+=r.standGeprueft;
+ }
+ v.liste=Object.values(v.jahre).filter(e=>e.zeilen.length).sort((a,b)=>a.jahr.localeCompare(b.jahr));
+ return v;
+}
+function archivDatei(datei){
+ if(!datei) return;
+ if(datei.size>15e6) return toast("Die Datei ist zu groß (höchstens 15 MB).");
+ const r=new FileReader();
+ r.onerror=()=>toast("Die Datei ließ sich nicht lesen.");
+ r.onload=async()=>{
+  try{
+   const buf=r.result, u=new Uint8Array(buf);
+   if(u[0]===0xD0&&u[1]===0xCF) return toast("Das ist eine alte Excel-Datei (.xls). Bitte in Excel als .xlsx oder CSV speichern und diese Datei wählen.",9000);
+   let blaetter=u[0]===0x50&&u[1]===0x4B?await archivXlsx(buf):[{name:String(datei.name||"Datei").replace(/\.[^.]*$/,""),zeilen:archivCsv(archivText(u))}];
+   blaetter=blaetter.filter(b=>b.zeilen.some(z=>z&&z.some(w=>!archivLeer(w))));
+   if(!blaetter.length) return toast("In der Datei stehen keine Zeilen.");
+   const k=archivKopf(blaetter[0].zeilen);
+   state.archivImport={name:String(datei.name||"Datei").slice(0,80),blaetter,blatt:blaetter.length>1?"alle":0,kopf:k.zeile,zuord:k.zuord,konto:"kassa",modus:"ersetzen"};
+   state.klapp.arimport=true; render();
+  }catch(e){
+   const m=e&&e.message;
+   toast(m==="entpacken"?"Dieses Gerät kann Excel-Dateien nicht öffnen. Bitte in Excel als CSV speichern und die CSV-Datei wählen."
+    :m==="keinexcel"?"Das ist keine Excel-Datei. Bitte als .xlsx oder CSV speichern."
+    :"Die Datei ließ sich nicht lesen. Geht es als CSV (in Excel: Speichern unter, CSV)?",9000);
+  }
+ };
+ r.readAsArrayBuffer(datei);
+}
+function archivEinlesen(){
+ const x=state.archivImport, v=archivVorschau(); if(!x||!v||!v.liste.length||!canEdit()) return;
+ const alle=docs("archiv"), quelle=String(x.name||"").slice(0,80), erst=v.liste[0].jahr, letzt=v.liste[v.liste.length-1].jahr;
+ state.archivImport=null; state.klapp.arimport=false; state.klapp["ar-"+letzt]=true;
+ for(const e of v.liste){
+  const alt=alle[e.jahr], dazu=x.modus==="dazu"&&!!alt;
+  const neu={jahr:e.jahr,zeilen:(dazu?(alt.zeilen||[]).slice():[]).concat(e.zeilen).sort((a,b)=>a.d.localeCompare(b.d)),
+   anfang:dazu?Object.assign({},e.anfang,alt.anfang||{}):Object.assign({},alt&&alt.anfang||{},e.anfang),
+   quelle:dazu&&alt.quelle&&alt.quelle!==quelle?(alt.quelle+", "+quelle).slice(0,200):quelle,eingelesen:today()};
+  if(alt&&alt.notiz) neu.notiz=alt.notiz;
+  save("archiv/"+e.jahr,neu);
+ }
+ render();
+ toast(erst===letzt?"Jahr "+erst+" ist im Archiv.":"Die Jahre "+erst+" bis "+letzt+" sind im Archiv.");
+}
+function archivVorlage(){
+ const zeilen=["Datum;Text;Einnahme;Ausgabe;Konto;Kategorie;Beleg;Stand",
+  "09.01.2019;Beiträge Stammtisch;84,00;;Handkassa;Beiträge;1;334,00",
+  "12.01.2019;Einkauf Getränke;;45,80;Handkassa;Getränke;2;288,20",
+  "15.01.2019;Einzahlung aufs Girokonto;;200,00;Handkassa;Umbuchung;3;88,20",
+  "15.01.2019;Einzahlung aus der Handkassa;200,00;;Bank;Umbuchung;3;"];
+ Promise.resolve(downloads.save({filename:"Stammtisch Archiv Vorlage.csv",data:"\uFEFF"+zeilen.join("\r\n")+"\r\n"}))
+  .then(()=>toast("Vorlage gespeichert. Die Spalten Kategorie, Beleg und Stand sind freiwillig."),e=>{if(!(e&&e.code==="declined")) toast("Speichern ging hier nicht. Bitte den Link im Browser öffnen.")});
+}
+/* Summen eines Jahres: Umbuchungen zwischen Handkassa und Girokonto zählen nicht als Einnahme oder Ausgabe */
+function archivSumme(a){
+ const s={ein:0,aus:0,um:0,konto:{kassa:{ein:0,aus:0},giro:{ein:0,aus:0}},anfang:{kassa:null,giro:null},ende:{kassa:null,giro:null},kat:[]}, kat={};
+ for(const z of a.zeilen||[]){
+  const k=z.konto==="giro"?"giro":"kassa", art=z.art==="aus"?"aus":"ein"; s.konto[k][art]+=z.c;
+  if(archivUm(z)){if(art==="aus") s.um+=z.c; continue}
+  s[art]+=z.c;
+  const n=String(z.kat||"").trim()||"Ohne Kategorie", g=kat[n]||(kat[n]={name:n,ein:0,aus:0}); g[art]+=z.c;
+ }
+ for(const k of ["kassa","giro"]){const v=a.anfang&&a.anfang[k]; if(typeof v==="number"){s.anfang[k]=v; s.ende[k]=v+s.konto[k].ein-s.konto[k].aus}}
+ s.kat=Object.values(kat).sort((x,y)=>(y.ein+y.aus)-(x.ein+x.aus));
+ return s;
+}
+/* Passt der Anfangsstand zum Endstand des Vorjahres, und das letzte Jahr zum Kassastand der App? */
+function archivPasst(j,s){
+ const alle=docs("archiv"), vor=alle[String(+j-1)], out=[], kurz={kassa:"Handkassa",giro:"Girokonto"};
+ if(vor){const sv=archivSumme(vor); for(const k of ["kassa","giro"]) if(sv.ende[k]!==null&&s.anfang[k]!==null){
+  const d=s.anfang[k]-sv.ende[k]; out.push(h("div",{class:d?"bad":"small",id:"ar-vj-"+k+"-"+j},d?kurz[k]+": Anfangsstand weicht um "+eur(Math.abs(d))+" vom Endstand "+(+j-1)+" ab.":kurz[k]+": passt zum Endstand "+(+j-1)+" ✓"))}}
+ const c=cfg(), stichtag=(+j+1)+"-01-01";
+ for(const [k,key] of [["kassa","kassastand"],["giro","girostand"]]){const st=c[key];
+  if(st&&st.datum===stichtag&&s.ende[k]!==null){const d=st.cents-s.ende[k];
+   out.push(h("div",{class:d?"bad":"small",id:"ar-app-"+k+"-"+j},d?kurz[k]+": Endstand "+j+" weicht um "+eur(Math.abs(d))+" vom Stand am "+dlong(stichtag)+" in der App ab.":kurz[k]+": Endstand passt zum Stand am "+dlong(stichtag)+" in der App ✓"))}}
+ return out;
+}
+function archivAuf(key,titel,...kids){
+ const d=h("details",{class:"ar-monat",open:!!state.klapp[key]},h("summary",{id:"kl-"+key},titel),...kids);
+ d.addEventListener("toggle",()=>{state.klapp[key]=d.open});
+ return d;
+}
+function archivZeileForm(j,z){
+ const a=docs("archiv")[j], letzte=a&&a.zeilen&&a.zeilen.length?a.zeilen[a.zeilen.length-1].d:j+"-01-01";
+ state.archivEdit={jahr:j,id:z?z.id:null,datum:z?z.d:letzte,text:z?z.t||"":"",betrag:z?nf.format(z.c/100):"",art:z?z.art:"aus",konto:z&&z.konto==="giro"?"giro":"kassa",kat:z?z.kat||"":"",beleg:z?z.beleg||"":""};
+ state.archivAnfang=null; state.klapp["ar-"+j]=true; render();
+ setTimeout(()=>{const e=$("are-form"); if(e) e.scrollIntoView({block:"center"})},30);
+}
+function archivZeileSpeichern(){
+ const f=state.archivEdit; if(!f||!canEdit()) return;
+ const cents=parseEuro(f.betrag); if(!cents) return toast("Bitte einen Betrag wie 23,50 eingeben.");
+ if(!TAG.test(f.datum||"")) return toast("Bitte ein Datum wählen.");
+ const zu=f.datum.slice(0,4), alle=docs("archiv");
+ const z={id:f.id||archivId(),d:f.datum,t:String(f.text||"").trim().slice(0,200),c:cents,art:f.art==="ein"?"ein":"aus",konto:f.konto==="giro"?"giro":"kassa"};
+ const kat=String(f.kat||"").trim().slice(0,60), beleg=String(f.beleg||"").trim().slice(0,30); if(kat) z.kat=kat; if(beleg) z.beleg=beleg;
+ if(f.id&&f.jahr!==zu&&alle[f.jahr]){const alt=copy(alle[f.jahr]); alt.zeilen=(alt.zeilen||[]).filter(x=>x.id!==f.id); save("archiv/"+f.jahr,alt)}
+ const d=copy(alle[zu]||{jahr:zu,zeilen:[],anfang:{}}); d.zeilen=d.zeilen||[];
+ const i=d.zeilen.findIndex(x=>x.id===z.id);
+ if(i>=0&&d.zeilen[i].d===z.d) d.zeilen[i]=z; else d.zeilen=d.zeilen.filter(x=>x.id!==z.id).concat([z]).sort((a,b)=>a.d.localeCompare(b.d));
+ state.archivEdit=null; state.klapp["ar-"+zu]=true;
+ if(save("archiv/"+zu,d)) toast("Gespeichert.");
+}
+function archivZeileLoeschen(){
+ const f=state.archivEdit; if(!f||!f.id) return;
+ const pfad="archiv/"+f.jahr;
+ mitRueckgaengig("Zeile gelöscht.",[pfad],()=>{const d=copy(docs("archiv")[f.jahr]||{}); d.zeilen=(d.zeilen||[]).filter(x=>x.id!==f.id); state.archivEdit=null; return save(pfad,d)});
+}
+function archivEditForm(){
+ const f=state.archivEdit, chip=(id,label,an,fn)=>btn(id,label,fn,"chip",{"aria-pressed":String(an)});
+ const kats=[...new Set(Object.values(docs("archiv")).flatMap(a=>(a.zeilen||[]).map(z=>z.kat).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,"de")).slice(0,200);
+ return h("div",{class:"pad form",id:"are-form"},
+  h("b",{},f.id?"Zeile ändern":"Neue Zeile"),
+  h("div",{class:"chips"},chip("are-ein","Einnahme",f.art==="ein",()=>{f.art="ein";render()}),chip("are-aus","Ausgabe",f.art==="aus",()=>{f.art="aus";render()}),
+   chip("are-kassa","Handkassa",f.konto!=="giro",()=>{f.konto="kassa";render()}),chip("are-giro","Girokonto",f.konto==="giro",()=>{f.konto="giro";render()})),
+  h("label",{class:"field"},h("span",{},"Datum"),h("input",{type:"date",id:"are-datum",value:f.datum,min:"1950-01-01",max:"2100-12-31",onchange:e=>f.datum=e.target.value})),
+  h("label",{class:"field"},h("span",{},"Text"),feld("are-text",f,"text",{maxlength:200})),
+  h("label",{class:"field"},h("span",{},"Betrag (€)"),feld("are-betrag",f,"betrag",{inputmode:"decimal",size:9,placeholder:"z. B. 23,50"})),
+  h("label",{class:"field"},h("span",{},"Kategorie (freiwillig)"),feld("are-kat",f,"kat",{maxlength:60,list:"are-kats"}),h("datalist",{id:"are-kats"},kats.map(k=>h("option",{value:k})))),
+  h("label",{class:"field"},h("span",{},"Beleg-Nr. (freiwillig)"),feld("are-beleg",f,"beleg",{maxlength:30})),
+  h("div",{class:"chips"},btn("are-ok","Speichern",archivZeileSpeichern,"primary"),btn("are-ab","Abbrechen",()=>{state.archivEdit=null;render()}),
+   f.id?confirmButton("del-are","Zeile löschen","Wirklich löschen?",archivZeileLoeschen):null));
+}
+function archivAnfangForm(j,a){
+ const f=state.archivAnfang;
+ const speichern=()=>{
+  const werte={};
+  for(const k of ["kassa","giro"]){const t=String(f[k]||"").trim(); if(!t) continue; const c=archivBetrag(t); if(c===null) return toast("Bitte Beträge wie 250 oder 1.234,50 eingeben."); werte[k]=c}
+  const d=copy(a); d.anfang=werte; const n=String(f.notiz||"").trim().slice(0,300); if(n) d.notiz=n; else delete d.notiz;
+  state.archivAnfang=null; if(save("archiv/"+j,d)) toast("Gespeichert.");
+ };
+ return h("div",{class:"pad form",id:"ara-form"},
+  h("b",{},"Anfangsstand am 1.1."+j+" und Notiz"),
+  h("label",{class:"field"},h("span",{},"Handkassa (€)"),feld("ara-kassa",f,"kassa",{inputmode:"decimal",size:9,placeholder:"leer = unbekannt"})),
+  h("label",{class:"field"},h("span",{},"Girokonto (€)"),feld("ara-giro",f,"giro",{inputmode:"decimal",size:9,placeholder:"leer = unbekannt"})),
+  h("label",{class:"field"},h("span",{},"Notiz (z. B. woher die Zahlen stammen)"),feld("ara-notiz",f,"notiz",{maxlength:300})),
+  h("div",{class:"small"},"Mit Anfangsstand rechnet die App den Endstand am 31.12. aus und vergleicht ihn mit dem nächsten Jahr."),
+  h("div",{class:"chips"},btn("ara-ok","Speichern",speichern,"primary"),btn("ara-ab","Abbrechen",()=>{state.archivAnfang=null;render()})));
+}
+function archivJahrKarte(j,a){
+ const s=archivSumme(a), zeilen=a.zeilen||[], n=zeilen.length, darf=canEdit(), erg=s.ein-s.aus;
+ const line=(id,label,wert,cls)=>h("div",{class:"line",id},h("span",{},label),h("span",{class:"amt"+(cls?" "+cls:"")},wert));
+ const kurz={kassa:"Handkassa",giro:"Girokonto"};
+ const kopf=h("div",{class:"pad"},
+  line("ar-ein-"+j,"Einnahmen",eur(s.ein),"good"),line("ar-aus-"+j,"Ausgaben",eur(s.aus),"bad"),
+  h("div",{class:"line",id:"ar-erg-"+j},h("b",{},erg<0?"Verlust":"Ergebnis"),h("b",{class:"amt "+(erg<0?"bad":"good")},archivVz(erg))),
+  s.um?[line("ar-um-"+j,"Umbuchungen",eur(s.um)),h("div",{class:"small"},"Zwischen Handkassa und Girokonto, zählen nicht als Einnahme oder Ausgabe.")]:null,
+  ["kassa","giro"].map(k=>s.anfang[k]!==null?h("div",{class:"small",id:"ar-stand-"+k+"-"+j},kurz[k]+": "+archivEur(s.anfang[k])+" am 1.1. → "+archivEur(s.ende[k])+" am 31.12."):null),
+  archivPasst(j,s),
+  a.quelle||a.notiz?h("div",{class:"small",id:"ar-quelle-"+j},[a.quelle?"Eingelesen aus „"+a.quelle+"“"+(a.eingelesen?" am "+dlong(a.eingelesen):""):null,a.notiz||null].filter(Boolean).join(" · ")):null);
+ const knoepfe=h("div",{class:"pad chips",style:"margin:0"},
+  darf?btn("add-ar-"+j,"Zeile dazu",()=>archivZeileForm(j,null)):null,
+  darf?btn("ar-anfang-"+j,"Anfangsstand und Notiz",()=>{state.archivEdit=null; state.archivAnfang={jahr:j,kassa:s.anfang.kassa===null?"":nf.format(s.anfang.kassa/100),giro:s.anfang.giro===null?"":nf.format(s.anfang.giro/100),notiz:a.notiz||""}; render()}):null,
+  downloads?btn("pdf-ar-"+j,"Kassabuch "+j+" als PDF",()=>makeArchivPdf(j)):null,
+  darf?confirmButton("del-ar-"+j,"Jahr löschen","Wirklich das Jahr "+j+" aus dem Archiv löschen?",()=>mitRueckgaengig("Jahr "+j+" gelöscht.",["archiv/"+j],()=>save("archiv/"+j,null))):null);
+ const formular=state.archivEdit&&state.archivEdit.jahr===j?archivEditForm():state.archivAnfang&&state.archivAnfang.jahr===j?archivAnfangForm(j,a):null;
+ const echteKat=s.kat.filter(k=>k.name!=="Ohne Kategorie");
+ const kategorien=echteKat.length?archivAuf("ark-"+j,"Nach Kategorien",h("div",{id:"ar-kat-"+j},s.kat.map(k=>h("div",{class:"row line"},h("span",{},k.name),
+  h("span",{class:"amt"},[k.ein?h("span",{class:"good"},"+ "+eur(k.ein)):null,k.ein&&k.aus?" ":null,k.aus?h("span",{class:"bad"},"− "+eur(k.aus)):null]))))):null;
+ const monate=[];
+ for(let m=1;m<=12;m++){
+  const ym=j+"-"+String(m).padStart(2,"0"), liste=zeilen.filter(z=>z.d.slice(0,7)===ym); if(!liste.length) continue;
+  const ein=total(liste.filter(z=>z.art!=="aus"),"c"), aus=total(liste.filter(z=>z.art==="aus"),"c");
+  monate.push(archivAuf("arm-"+ym,monthLabel(ym)+" · "+liste.length+(liste.length===1?" Buchung":" Buchungen")+(ein?" · +\u00a0"+archivEur(ein):"")+(aus?" · −\u00a0"+archivEur(aus):""),
+   liste.map(z=>h(darf?"button":"div",Object.assign({class:"ar-zeile",id:"arz-"+z.id},darf?{type:"button",onclick:()=>archivZeileForm(j,z)}:{}),
+    h("span",{class:"ar-d"},dshort(z.d)),
+    h("span",{class:"ar-t"},z.t||"–",(z.kat||z.konto==="giro"||z.beleg)?h("small",{class:"ar-meta"},[z.kat||null,z.konto==="giro"?"Girokonto":null,z.beleg?"Beleg "+z.beleg:null].filter(Boolean).join(" · ")):null),
+    money(z.art==="aus"?"aus":"ein",z.c)))));
+ }
+ return klapp("ar-"+j,j+" · "+n+(n===1?" Buchung":" Buchungen")+" · "+(erg<0?"Verlust ":"Ergebnis ")+archivVz(erg),kopf,knoepfe,formular,kategorien,h("div",{id:"ar-monate-"+j},monate));
+}
+function archivImportForm(x){
+ const b=x.blatt==="alle"?null:x.blaetter[+x.blatt], v=archivVorschau(), alle=docs("archiv"), out=[h("div",{id:"ar-dateiname"},h("b",{},"Datei: "),x.name)];
+ const buchstabe=i=>{let s="",n=i+1; while(n>0){const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26)} return s};
+ if(x.blaetter.length>1) out.push(h("label",{class:"field"},h("span",{},"Blatt"),h("select",{id:"ar-blatt",onchange:e=>{
+   x.blatt=e.target.value==="alle"?"alle":+e.target.value;
+   if(x.blatt!=="alle"){const k=archivKopf(x.blaetter[x.blatt].zeilen); x.kopf=k.zeile; x.zuord=k.zuord}
+   render()}},
+  h("option",{value:"alle",selected:x.blatt==="alle"},"Alle Blätter ("+x.blaetter.length+")"),x.blaetter.map((bl,i)=>h("option",{value:String(i),selected:x.blatt===i},bl.name)))));
+ if(b){
+  const spalten=Math.max(0,...b.zeilen.slice(0,80).map(z=>(z||[]).length)), kopfZeile=x.kopf>=0?b.zeilen[x.kopf]||[]:[];
+  const beispiel=i=>{const z=b.zeilen.slice(x.kopf+1).find(z=>z&&!archivLeer(z[i])); return z?String(z[i]).slice(0,16):""};
+  const spaltenName=i=>buchstabe(i)+": "+(archivLeer(kopfZeile[i])?beispiel(i)||"(leer)":String(kopfZeile[i]).trim().slice(0,22));
+  out.push(h("label",{class:"field"},h("span",{},"Überschriften stehen in Zeile"),h("select",{id:"ar-kopf",onchange:e=>{x.kopf=+e.target.value; render()}},
+   h("option",{value:"-1",selected:x.kopf<0},"keine Überschriften"),
+   b.zeilen.slice(0,15).map((z,i)=>h("option",{value:String(i),selected:x.kopf===i},(i+1)+": "+(z||[]).filter(w=>!archivLeer(w)).join(" · ").slice(0,40))))));
+  out.push(h("div",{class:"small"},"Welche Spalte enthält was? Einnahme und Ausgabe in zwei Spalten, oder ein Betrag mit Minus für Ausgaben."));
+  out.push(h("div",{class:"ar-zuord"},ARCHIV_FELDER.map(([f,label])=>h("label",{class:"field"},h("span",{},label),h("select",{id:"ar-f-"+f,onchange:e=>{if(e.target.value==="") delete x.zuord[f]; else x.zuord[f]=+e.target.value; render()}},
+   h("option",{value:"",selected:typeof x.zuord[f]!=="number"},"–"),Array.from({length:spalten},(_,i)=>h("option",{value:String(i),selected:x.zuord[f]===i},spaltenName(i))))))));
+ } else out.push(h("div",{class:"small"},"Bei „Alle Blätter“ erkennt die App die Spalten in jedem Blatt an den Überschriften. Steht im Blattnamen „Bank“ oder „Kassa“, gilt das als Konto."));
+ out.push(h("label",{class:"field"},h("span",{},"Ohne Angabe gilt als Konto"),h("select",{id:"ar-konto",onchange:e=>{x.konto=e.target.value==="giro"?"giro":"kassa"; render()}},
+  h("option",{value:"kassa",selected:x.konto!=="giro"},"Handkassa"),h("option",{value:"giro",selected:x.konto==="giro"},"Girokonto"))));
+ if(v&&v.liste.some(e=>alle[e.jahr])) out.push(h("label",{class:"field"},h("span",{},"Jahre, die schon im Archiv sind"),h("select",{id:"ar-modus",onchange:e=>{x.modus=e.target.value==="dazu"?"dazu":"ersetzen"; render()}},
+  h("option",{value:"ersetzen",selected:x.modus!=="dazu"},"ersetzen"),h("option",{value:"dazu",selected:x.modus==="dazu"},"ergänzen (z. B. Girokonto zur Handkassa)"))));
+ out.push(h("b",{},"Vorschau"));
+ if(!v||!v.liste.length) out.push(h("div",{class:"bad",id:"ar-nichts"},"Noch keine Buchungen erkannt. Bitte Datum und Betrag (Einnahme und Ausgabe oder Betrag) zuordnen."));
+ else for(const e of v.liste){
+  const s=archivSumme({zeilen:e.zeilen,anfang:{}}), alt=alle[e.jahr];
+  out.push(h("div",{class:"ar-vjahr",id:"ar-v-"+e.jahr},h("b",{},e.jahr+": "),e.zeilen.length+(e.zeilen.length===1?" Buchung":" Buchungen")+" · Einnahmen "+archivEur(s.ein)+" · Ausgaben "+archivEur(s.aus)+" · "+(s.ein-s.aus<0?"Verlust ":"Ergebnis ")+archivVz(s.ein-s.aus)
+   +(alt?(x.modus==="dazu"?" · kommt zu "+(alt.zeilen||[]).length+" vorhandenen Zeilen dazu":" · ersetzt das Jahr im Archiv"):"")));
+ }
+ if(v){
+  if(v.uebernommen) out.push(h("div",{class:"small",id:"ar-uebernommen"},"In "+v.uebernommen+(v.uebernommen===1?" Zeile":" Zeilen")+" fehlte das Datum. Genommen wurde das Datum der Zeile darüber."));
+  if(v.summen.length) out.push(h("div",{class:"small",id:"ar-summen"},v.summen.length+(v.summen.length===1?" Zeile":" Zeilen")+" mit Summe, Übertrag oder Stand "+(v.summen.length===1?"ist":"sind")+" keine Buchung und "+(v.summen.length===1?"wird":"werden")+" nicht übernommen."));
+  if(v.standFehler.length) out.push(h("div",{class:"bad",id:"ar-stand-fehler"},"Der Stand passt in "+v.standFehler.length+(v.standFehler.length===1?" Zeile":" Zeilen")+" nicht zu den Beträgen: ",
+   v.standFehler.slice(0,6).map(f=>"Zeile "+f.nr+(x.blaetter.length>1?" ("+f.blatt+")":"")+": erwartet "+eur(f.erwartet)+", steht "+eur(f.steht)).join("; ")+(v.standFehler.length>6?" …":"")+"."));
+  else if(v.standGeprueft) out.push(h("div",{class:"small",id:"ar-stand-ok"},"Der Stand passt in allen "+v.standGeprueft+" geprüften Zeilen ✓"));
+  if(v.fehler.length) out.push(h("div",{class:"small",id:"ar-fehler"},v.fehler.length+(v.fehler.length===1?" Zeile wird":" Zeilen werden")+" übersprungen:",
+   h("ul",{class:"ar-fehler"},v.fehler.slice(0,8).map(f=>h("li",{},"Zeile "+f.nr+(x.blaetter.length>1?" ("+f.blatt+")":"")+": "+f.grund+" – „"+f.roh+"“"))),v.fehler.length>8?"und "+(v.fehler.length-8)+" weitere.":null));
+  if(v.blattFehlt.length) out.push(h("div",{class:"bad",id:"ar-blatt-fehlt"},"Nicht erkannt: "+v.blattFehlt.join(", ")+". Bitte dieses Blatt oben einzeln auswählen und die Spalten zuordnen."));
+ }
+ out.push(h("div",{class:"chips"},btn("ar-los","Einlesen",archivEinlesen,"primary",{disabled:!v||!v.liste.length}),btn("ar-ab","Abbrechen",()=>{state.archivImport=null;render()})));
+ return out;
+}
+function archivImportKarte(){
+ const x=state.archivImport;
+ return klapp("arimport","Alte Jahre einlesen (Excel oder CSV)",h("div",{class:"pad form"},
+  h("div",{class:"small"},"Excel-Datei (.xlsx) oder CSV wählen. Die App liest sie direkt am Gerät und zeigt vor dem Übernehmen, was erkannt wurde. Eine Zeile pro Buchung, mit Datum und Betrag."),
+  h("input",{type:"file",id:"ar-datei",accept:".xlsx,.csv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",style:"display:none",onchange:e=>{const d=e.target.files&&e.target.files[0]; e.target.value=""; archivDatei(d)}}),
+  h("div",{class:"chips"},btn("ar-wahl",x?"Andere Datei wählen":"Datei wählen",()=>$("ar-datei").click(),x?"":"primary"),downloads?btn("ar-vorlage","Vorlage (CSV) speichern",archivVorlage):null),
+  x?archivImportForm(x):null));
+}
+function viewArchiv(){
+ if(!chef()) return [];
+ const alle=docs("archiv"), jahre=Object.keys(alle).filter(j=>/^\d{4}$/.test(j)).sort().reverse(), out=[];
+ out.push(h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu(state.zurueck==="kassa"?"kassa":"kassabuch"))));
+ out.push(h("p",{class:"note",id:"ar-erklaerung"},"Archiv: Kassabücher aus der Zeit vor der App. Nur du siehst es. Es zählt nirgends mit, nicht beim Kassastand, nicht bei offenen Beträgen und nicht im Bericht."));
+ if(archivFehlt) out.push(h("div",{class:"note",id:"ar-fehlt",style:"border-left-color:var(--bad)"},"Das Archiv ist in der Datenbank noch nicht freigeschaltet. Bitte später nochmal öffnen."));
+ else if(canEdit()) out.push(archivImportKarte());
+ if(!jahre.length) out.push(leer("Noch keine alten Jahre im Archiv."));
+ for(const j of jahre) out.push(archivJahrKarte(j,alle[j]));
+ return out;
+}
+const zumArchiv=von=>btn(von==="kassa"?"zu-archiv-abschluss":"zu-archiv","Archiv: alte Jahre",()=>{state.zurueck=von;state.archivEdit=null;state.archivAnfang=null;geheZu("archiv")});
+async function makeArchivPdf(j){
+ try{
+  const a=docs("archiv")[j]; if(!a) return;
+  const s=archivSumme(a), doc=neuesPdf("portrait"), minus=t=>t.replace("−","-"), zeilen=a.zeilen||[];
+  let y=pdfKopf(doc,"Kassabuch "+j+" (Archiv)",(a.quelle?"Eingelesen aus „"+a.quelle+"“  ·  ":"")+"Stand: "+dlong(today()));
+  y=pdfKennzahlen(doc,y,[["Einnahmen",eur(s.ein),"ein"],["Ausgaben",eur(s.aus),"aus"],[s.ein-s.aus<0?"Verlust":"Ergebnis",minus(eur(s.ein-s.aus)),"ergebnis"]]);
+  for(const k of ["kassa","giro"]){
+   const reihen=zeilen.filter(z=>(z.konto==="giro"?"giro":"kassa")===k); if(!reihen.length&&s.anfang[k]===null) continue;
+   const mit=s.anfang[k]!==null; let stand=mit?s.anfang[k]:0;
+   y=pdfTitel(doc,y,(k==="giro"?"Girokonto ":"Handkassa ")+j,k==="giro"?"giro":"bestand");
+   doc.autoTable(Object.assign({},PDF_STYLE,rechts(...(mit?[4,5,6]:[4,5])),{startY:y,showFoot:"lastPage",
+    head:[["Nr.","Datum","Text","Kategorie","Einnahme","Ausgabe"].concat(mit?["Stand"]:[])],
+    body:(mit?[["",dlong(j+"-01-01"),"Anfangsstand","","","",minus(eur(stand))]]:[]).concat(reihen.map((z,i)=>{stand+=z.art==="aus"?-z.c:z.c;
+     return [i+1,dlong(z.d),(z.t||"")+(z.beleg?" (Beleg "+z.beleg+")":""),z.kat||"",z.art==="aus"?"":eur(z.c),z.art==="aus"?eur(z.c):""].concat(mit?[minus(eur(stand))]:[])})),
+    foot:[["","",mit?"Summe und Endstand":"Summe","",eur(total(reihen.filter(z=>z.art!=="aus"),"c")),eur(total(reihen.filter(z=>z.art==="aus"),"c"))].concat(mit?[minus(eur(stand))]:[])]}));
+   y=doc.lastAutoTable.finalY+12;
+  }
+  const kat=s.kat.filter(x=>x.name!=="Ohne Kategorie");
+  if(kat.length){
+   y=pdfTitel(doc,y,"Nach Kategorien","ergebnis");
+   doc.autoTable(Object.assign({},PDF_STYLE,rechts(1,2),{startY:y,head:[["Kategorie","Einnahmen","Ausgaben"]],body:s.kat.map(x=>[x.name,x.ein?eur(x.ein):"",x.aus?eur(x.aus):""])}));
+   y=doc.lastAutoTable.finalY+12;
+  }
+  if(s.um) y=pdfKennzahlen(doc,y,[["Umbuchungen Handkassa und Girokonto (zählen nicht mit)",eur(s.um),"bestand"]]);
+  await pdfSpeichern(doc,"Stammtisch Karpfen Kassabuch "+j+" Archiv.pdf");
+ }catch(e){pdfFehler(e)}
+}
+const ANSICHT={chat:viewChat,abstimmungen:viewAbstimmungen,fischerei:viewFischerei,unterwegs:viewUnterwegs,geburtstage:viewGeburtstage,konto:viewKonto,strichliste:viewStrichliste,meldung:viewMeldung,uebernehmen:viewUebernehmen,start:viewStart,ausflug:viewAusflug,abend:viewAbend,monat:viewMonat,termine:viewTermine,mitteilungen:viewMitteilungen,offen:viewOffen,kassabuch:viewKassabuch,dorffest:viewDorffest,buchungen:viewBuchungen,versorger:viewVersorger,kassa:viewKassa,bericht:viewBericht,archiv:viewArchiv,uebergabe:viewUebergabe,abgleich:viewAbgleich,einstellungen:viewEinstellungen,mitglieder:viewMitglieder};
 /* Countdown links oben: Tage bis zum Dorffest und bis zum Ausflug */
 function zeigeCountdown(sichtbar){
  const naechst=art=>termine().find(t=>terminEnde(t)>=today()&&terminArtVon(t)===art);
@@ -12635,13 +13096,14 @@ async function start(saved){
  // Mitglieder abonnieren nur die Sammlungen, die sie lesen dürfen
  for(const col of meineCols()){
   db.collection(col).limit(1000).onSnapshot(snap=>{
-   server[col]={}; for(const s of snap.docs) server[col][s.id]=s.data();
+   server[col]={}; for(const s of snap.docs) server[col][s.id]=s.data(); if(col==="archiv") archivFehlt=false;
    if(col==="verein") vorgabenAnwenden();
    frisch[col]=!snap.metadata.fromCache;
    if(frisch[col]) loaded[col]=true;
    if(ready()) clearTimeout(timer);
    render(); holeGemerkte(); syncOeffentlich(); funkVeroeffentlicht();
-  },()=>{$("status").hidden=false;$("status").textContent="Die Daten konnten nicht geladen werden. Bitte die Seite neu öffnen."});
+  },()=>{if(col==="archiv"){server.archiv={}; loaded.archiv=true; frisch.archiv=true; archivFehlt=true; render(); return}
+   $("status").hidden=false;$("status").textContent="Die Daten konnten nicht geladen werden. Bitte die Seite neu öffnen."});
  }
 }
 const hot=window.claude&&window.claude.hot;
