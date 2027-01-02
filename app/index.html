@@ -6703,14 +6703,14 @@ function datenschutzKarte(){
 /* Anleitungen zum Lesen und Speichern, je nach Rolle. Sie liegen ohne Mitgliederdaten neben der App. */
 const ANLEITUNG_URL="https://stammtisch-hub.github.io/Stammtisch-App/anleitungen/";
 const LOGO_URL="https://stammtisch-hub.github.io/Stammtisch-App/logos/";
-const APP_STAND="31.12.2026, 10:11 Uhr";
+const APP_STAND="02.01.2027, 09:46 Uhr";
 let verstecktSeit=0;
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){verstecktSeit=Date.now(); return}
  if(ONLINE&&!HANDY&&verstecktSeit&&Date.now()-verstecktSeit>6*3600000&&!document.querySelector("#angeln,#sp-ov,#stk-sperre")){try{location.reload()}catch(e){}}
  verstecktSeit=0;
 });
-const APP_VERSION="3.22.0";
+const APP_VERSION="3.22.1";
 const standZeile=()=>h("div",{class:"pad small",id:"app-stand",style:"opacity:.75"},APP_VERSION.indexOf("__")===0?"Version: Entwicklung":"Version "+APP_VERSION+" · Stand "+APP_STAND);
 function anleitungenKarte(){
  if(HANDY||state.vorschau) return null;
@@ -8074,6 +8074,25 @@ function ausflugAbst(){
   k&&tag?btn("ausflug-abst-termin","Als Termin übernehmen",()=>ergebnisEintragen("ausflug",tag),"primary"):null,k&&!tag?starten:null];
  return [h("div",{id:"ausflug-abst"},"Noch offen. Über den Tag stimmen alle in der App ab."),starten];
 }
+/* 3.22.1: Den ganzen Ausflug löschen (z. B. den Testausflug); nur der Kassier. Geld (Teilnahme-Beitrag) bleibt stehen. */
+const AUSFLUG_DOCS=["plan","programm","blatt1","blatt2","blatt3","wege"];
+function ausflugLoeschPfade(){
+ const t=ausflugTermin(), d=docs("ausflug"), z=docs("zusagen"), pfade=[];
+ if(t){pfade.push("termine/"+t.id); const k=zusageKey(t); for(const id of [k,"mf-"+k,"mb-"+k]) if(z[id]) pfade.push("zusagen/"+id)}
+ for(const id of AUSFLUG_DOCS) if(d[id]) pfade.push("ausflug/"+id);
+ return pfade;
+}
+function ausflugLoeschKarte(){
+ const pfade=ausflugLoeschPfade(), t=ausflugTermin(), geld=t&&umlagen().some(u=>u.id===t.id);
+ if(!pfade.length) return null;
+ return card("Ausflug löschen",h("div",{class:"pad form"},
+  h("div",{},"Löscht "+(t?"den Ausflug am "+dlong(t.datum)+" mit Zusagen und Mitbringen, dazu ":"")+"Organisatoren, Erinnerung, Programm, Bilder und alles unter „Unterwegs“: Hotel, Taxi, Wegpunkte und Mitfahren. Zum Beispiel für einen Testausflug."),
+  geld?h("div",{class:"note",id:"ausflug-geld",style:"margin:0"},"Für diesen Ausflug gibt es einen Teilnahme-Beitrag. Der bleibt stehen. Ändern oder entfernen kannst du ihn bei „Wer ist dabei? Betrag festlegen“."):null,
+  confirmButton("del-ausflug","Ausflug löschen","Wirklich den ganzen Ausflug löschen?",()=>{
+   const weg=ausflugLoeschPfade(); if(!weg.length) return;
+   mitRueckgaengig("Ausflug gelöscht.",weg,()=>{for(const x of weg) save(x,null)});
+  })));
+}
 function viewAusflug(){
  const p=ausflugPlan(), schreibt=chef()||alsFunk(), liste=wahlListe(), t=ausflugTermin(), namen=planerNamen(p), out=[];
  out.push(h("div",{class:"chips"},btn("zurueck","‹ Zurück",()=>geheZu("start"))));
@@ -8094,6 +8113,7 @@ function viewAusflug(){
   schreibt||istOrganisator()?btn("zu-ergebnis",t?"Neues Ergebnis eintragen":"Ergebnis der Abstimmung eintragen",()=>ergebnisEintragen("ausflug"),t||abstGeht()?"":"primary")
    :h("div",{class:"small"},"Das Ergebnis tragen die Organisatoren oder der Kassier ein."))));
  out.push(programmKarte(p,schreibt));
+ if(chef()&&canEdit()) out.push(ausflugLoeschKarte());
  return out;
 }
 const BLAETTER=["blatt1","blatt2","blatt3"];
@@ -9340,7 +9360,10 @@ function wegeEinstellen(w){
    const neu={orte}; if(f.hotel.trim()&&f.hotelZiel.trim()) neu.hotel={name:sauber(f.hotel,60),ziel:sauber(f.hotelZiel,120)};
    if(f.taxiTel.trim()){if(!TEL_FORM.test(f.taxiTel.trim())) return toast(TEL_FEHLER); neu.taxi={name:sauber(f.taxi,40),tel:f.taxiTel.trim()}}
    if(save("ausflug/wege",neu)){state.wegeForm=null; toast("Gespeichert.")}
-  },"primary")));
+  },"primary"),
+  w.hotel||w.taxi||w.orte.length?confirmButton("del-wege","Hotel, Taxi und Wegpunkte löschen","Wirklich alles unter „Unterwegs“ löschen?",()=>{
+   mitRueckgaengig("Hotel, Taxi und Wegpunkte gelöscht.",["ausflug/wege"],()=>{state.wegeForm=null; return save("ausflug/wege",null)});
+  }):null));
 }
 /* Von „Mein Stammtisch-Jahr“ direkt zur Monatsliste der Anwesenheit, im laufenden Monat, für jeden */
 function zurMonatsliste(){
